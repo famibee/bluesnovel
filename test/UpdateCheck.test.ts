@@ -10,7 +10,12 @@
 
 import {updateCheck, type T_UpdateCheckDeps, type T_MessageBoxOptions} from '../src/UpdateCheck';
 
-import {expect, it} from 'bun:test';
+import {afterEach, expect, it, mock, spyOn} from 'bun:test';
+
+// 異常系テストでは UpdateCheck.ts が本番向けに console.error を出す。テスト出力が実エラーと
+//	紛らわしいので握り潰し、代わりに「出たこと」を expect で確かめる
+function muteErr() {return spyOn(console, 'error').mockImplementation(()=> {})}
+afterEach(()=> {mock.restore()});
 
 
 function mkDeps(over: Partial<T_UpdateCheckDeps> = {}): T_UpdateCheckDeps & {
@@ -182,6 +187,7 @@ it('upd_url.jsonがあればシナリオ指定のurlより優先して使う', a
 });
 
 it('upd_url.jsonのurlが末尾/無しなら不正として既定urlへフォールバックする', async ()=> {
+	const spyErr = muteErr();
 	const deps = mkDeps({
 		fetchText	: async _u=> ({ok: true, txt: IDX_JSON_MATCH}),
 		existsSync	: async _p=> true,
@@ -190,6 +196,7 @@ it('upd_url.jsonのurlが末尾/無しなら不正として既定urlへフォー
 	await updateCheck('https://example.com/upd/', deps);
 
 	expect(deps.aFetchText).toEqual(['https://example.com/upd/_index.json']);
+	expect(spyErr).toHaveBeenCalledWith(expect.stringContaining('末尾/が必要'));
 });
 
 it('upd_url.jsonが無ければ既定urlのまま進む', async ()=> {
@@ -203,6 +210,7 @@ it('upd_url.jsonが無ければ既定urlのまま進む', async ()=> {
 });
 
 it('upd_url.jsonの読込・復号に失敗しても既定urlへフォールバックする', async ()=> {
+	const spyErr = muteErr();
 	const deps = mkDeps({
 		fetchText	: async _u=> ({ok: true, txt: IDX_JSON_MATCH}),
 		existsSync	: async _p=> true,
@@ -211,9 +219,11 @@ it('upd_url.jsonの読込・復号に失敗しても既定urlへフォールバ�
 	await updateCheck('https://example.com/upd/', deps);	// throwしない
 
 	expect(deps.aFetchText).toEqual(['https://example.com/upd/_index.json']);
+	expect(spyErr).toHaveBeenCalledWith(expect.stringContaining('read error'));
 });
 
 it('パッチサーバーに接続できない（fetchTextが例外）場合は親切なメッセージのダイアログを1つ出す', async ()=> {
+	const spyErr = muteErr();
 	const deps = mkDeps({
 		fetchText: async ()=> { throw new TypeError('fetch failed') },
 	});
@@ -223,9 +233,11 @@ it('パッチサーバーに接続できない（fetchTextが例外）場合は�
 	expect(deps.aMbo.length).toBe(1);
 	expect(deps.aMbo[0]?.buttons).toEqual(['OK']);
 	expect(deps.aMbo[0]?.message).toContain('更新確認に失敗しました');
+	expect(spyErr).toHaveBeenCalledWith('[update_check] TypeError: fetch failed');
 });
 
 it('パッチサーバーに接続できない場合、homepageがあれば案内文に含める', async ()=> {
+	const spyErr = muteErr();
 	const deps = mkDeps({
 		fetchText: async ()=> { throw new TypeError('fetch failed') },
 		homepage: 'https://example.com/game/',
@@ -233,9 +245,11 @@ it('パッチサーバーに接続できない場合、homepageがあれば案�
 	await updateCheck('https://example.com/upd/', deps);
 
 	expect(deps.aMbo[0]?.detail).toContain('https://example.com/game/');
+	expect(spyErr).toHaveBeenCalledWith('[update_check] TypeError: fetch failed');
 });
 
 it('パッチサーバーに接続できない場合、pubUrlが無ければサイトを開くか確認しない', async ()=> {
+	const spyErr = muteErr();
 	const deps = mkDeps({
 		fetchText: async ()=> { throw new TypeError('fetch failed') },
 	});
@@ -243,9 +257,11 @@ it('パッチサーバーに接続できない場合、pubUrlが無ければサ�
 
 	expect(deps.aMbo.length).toBe(1);
 	expect(deps.aNavigateTo).toEqual([]);
+	expect(spyErr).toHaveBeenCalledWith('[update_check] TypeError: fetch failed');
 });
 
 it('パッチサーバーに接続できない場合、pubUrlがあればサイトを開くか確認しOKならnavigateToを呼ぶ', async ()=> {
+	const spyErr = muteErr();
 	const deps = mkDeps({
 		fetchText: async ()=> { throw new TypeError('fetch failed') },
 		pubUrl	: 'https://example.com/publisher/',
@@ -256,9 +272,11 @@ it('パッチサーバーに接続できない場合、pubUrlがあればサイ�
 	expect(deps.aMbo[1]?.buttons).toEqual(['OK', 'Cancel']);
 	expect(deps.aMbo[1]?.message).toBe('出版者サイトを開きますか？');
 	expect(deps.aNavigateTo).toEqual(['https://example.com/publisher/']);
+	expect(spyErr).toHaveBeenCalledWith('[update_check] TypeError: fetch failed');
 });
 
 it('サイトを開くか確認してCancelされたらnavigateToを呼ばない', async ()=> {
+	const spyErr = muteErr();
 	const deps = mkDeps({
 		fetchText: async ()=> { throw new TypeError('fetch failed') },
 		pubUrl	: 'https://example.com/publisher/',
@@ -267,6 +285,7 @@ it('サイトを開くか確認してCancelされたらnavigateToを呼ばない
 	await updateCheck('https://example.com/upd/', deps);
 
 	expect(deps.aNavigateTo).toEqual([]);
+	expect(spyErr).toHaveBeenCalledWith('[update_check] TypeError: fetch failed');
 });
 
 it('ダウンロード先のファイルが見つからなければ黙って諦める（機種不一致時）', async ()=> {
