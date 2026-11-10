@@ -1,4 +1,4 @@
-//#region src/ts/Fx.ts
+// src/ts/Fx.ts
 var e = [
 	"wave",
 	"rgbShift",
@@ -115,7 +115,6 @@ function c(c, l) {
 		...g ? { keep: !0 } : {}
 	};
 }
-//#endregion
 export { e as n, c as r, i as t };
 
 //# sourceMappingURL=Fx.js.map

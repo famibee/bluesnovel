@@ -1,5 +1,5 @@
 import { l as e, u as t } from "./CmnLib.js";
-//#region src/ts/Blendmode.ts
+// src/ts/Blendmode.ts
 var n = {
 	normal: "normal",
 	add: "plus-lighter",
@@ -25,8 +25,7 @@ function r(e) {
 	if (!t) throw `${e} はサポートされない blendmode です`;
 	return t;
 }
-//#endregion
-//#region src/ts/Filter.ts
+// src/ts/Filter.ts
 function i(t, n, r) {
 	let i = t[n];
 	return i === void 0 ? r : e(i, `[add_filter] ${n}`);
@@ -472,8 +471,7 @@ function v(e) {
 function y(e) {
 	return e.filter((e) => e.enabled).map((e) => e.css).join(" ");
 }
-//#endregion
-//#region src/components/Lay.ts
+// src/components/Lay.ts
 var b = [
 	"visible",
 	"alpha",
@@ -598,8 +596,7 @@ function V(e) {
 		}
 	};
 }
-//#endregion
-//#region src/ts/PageLog.ts
+// src/ts/PageLog.ts
 var H = [
 	"oldest",
 	"prev",
@@ -673,7 +670,6 @@ var H = [
 		})));
 	}
 };
-//#endregion
 export { u as C, r as D, _ as E, l as S, p as T, S as _, A as a, f as b, V as c, x as d, D as f, E as g, w as h, k as i, P as l, C as m, U as n, j as o, O as p, W as r, B as s, H as t, b as u, m as v, h as w, g as x, d as y };
 
 //# sourceMappingURL=PageLog.js.map

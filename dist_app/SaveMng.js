@@ -1,4 +1,4 @@
-//#region src/ts/SaveMng.ts
+// src/ts/SaveMng.ts
 function e() {
 	return {
 		sys: {},
@@ -41,13 +41,9 @@ var r = class {
 		};
 	}
 	flush() {
-		if (this.#n) {
-			this.#r = !0;
-			return;
-		}
-		this.#a(), this.#n = setTimeout(() => {
+		this.#n ? this.#r = !0 : (this.#a(), this.#n = setTimeout(() => {
 			this.#n = void 0, this.#r && (this.#r = !1, this.flush());
-		}, 500);
+		}, 500));
 	}
 	#n;
 	#r = !1;
@@ -124,7 +120,6 @@ function i() {
 	let e = /* @__PURE__ */ new Date(), t = (e) => String(e).padStart(2, "0");
 	return `${String(e.getFullYear())}-${t(e.getMonth() + 1)}-${t(e.getDate())}_${t(e.getHours())}-${t(e.getMinutes())}-${t(e.getSeconds())}`;
 }
-//#endregion
 export { n, r as t };
 
 //# sourceMappingURL=SaveMng.js.map

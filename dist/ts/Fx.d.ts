@@ -1,5 +1,5 @@
-export declare const A_FX_PRESET: readonly ["wave", "rgbShift", "snow", "rain", "fireworks", "blur", "grayscale", "sepia", "negative", "tint"];
-export declare const A_FX_PARAM: readonly ["amp", "freq", "shift", "p1", "p2", "p3", "p4"];
+export declare const A_FX_PRESET: readonly ['wave', 'rgbShift', 'snow', 'rain', 'fireworks', 'blur', 'grayscale', 'sepia', 'negative', 'tint'];
+export declare const A_FX_PARAM: readonly ['amp', 'freq', 'shift', 'p1', 'p2', 'p3', 'p4'];
 export type T_FX = {
     name: string;
     fx: string;

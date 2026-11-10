@@ -1,4 +1,4 @@
-//#region src/ts/FocusMng.ts
+// src/ts/FocusMng.ts
 var e = "mouse";
 globalThis.addEventListener("keydown", () => {
 	e = "keyboard";
@@ -134,7 +134,6 @@ var t = new class t {
 		this.#e[this.#t]?.blur(), this.#t = -1, document.activeElement?.blur(), globalThis.focus();
 	}
 }();
-//#endregion
 export { t };
 
 //# sourceMappingURL=FocusMng.js.map

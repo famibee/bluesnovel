@@ -67,7 +67,14 @@
 
 		/* Other */
 		// experimentalDecorators
-		"incremental": true
+		// **false固定**。型チェックは常に`tsc --noEmit --incremental false`で呼ぶため
+		//	trueにしてもCLIからは使われず、VSCodeのtsserver等が裏でdist/tsconfig.tsbuildinfoへ
+		//	書くだけになる。しかも書き込み中にプロセスが落ちると
+		//	`dist/tsconfig.<乱数>.tsbuildinfo`という一時ファイルが消えずに残る
+		//	（2026-11時点で1261個・148MB蓄積していた。.gitignore済みで無害だが要クリーン）。
+		//	このプロジェクトではproject references等でビルド高速化を使っておらず恩恵が無いので、
+		//	発生源を断つ
+		"incremental": false
 	},
 	"include": ["src/**/*", "test/**/*"],
 	// E2E（test/e2e/）は専用の test/e2e/tsconfig.json で型チェックする。

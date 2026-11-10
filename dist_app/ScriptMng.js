@@ -1,17 +1,17 @@
-import { i as e, t } from "./CmnLib.js";
-import { t as n } from "./SaveMng.js";
-import { t as r } from "./FocusMng.js";
-import { h as i, m as a, n as o, r as s } from "./PageLog.js";
-import { DEF_BTN_FONT as c } from "./store.js";
-import { o as l, r as u } from "./Sprite.js";
-import { n as d } from "./ConfigBase.js";
-import { PROTOCOL_USERDATA as f } from "./Config.js";
-import { n as p } from "./LayCls.js";
-import { t as m } from "./fxRegistry.js";
-import { ScriptEngine as h, a as g, c as _, i as v, n as y, o as b, r as x, s as S, t as ee } from "./ScriptEngine.js";
-import { a as te, i as ne, n as re, r as ie, t as ae } from "./Snapshot.js";
-//#region src/ts/FrameMng.ts
-var oe = class e {
+import { ScriptEngine as e, a as t, c as n, i as r, n as i, o as a, r as o, s, t as c } from "./ScriptEngine.js";
+import { i as l, t as u } from "./CmnLib.js";
+import { PROTOCOL_USERDATA as d } from "./Config.js";
+import { n as f } from "./ConfigBase.js";
+import { t as p } from "./fxRegistry.js";
+import { o as m, r as h } from "./Sprite.js";
+import { n as g } from "./LayCls.js";
+import { t as _ } from "./FocusMng.js";
+import { a as v, i as y, n as b, r as x, t as S } from "./Snapshot.js";
+import { t as C } from "./SaveMng.js";
+import { h as w, m as T, n as ee, r as te } from "./PageLog.js";
+import "./store.js";
+// src/ts/FrameMng.ts
+var ne = class e {
 	searchPath;
 	fetch;
 	dec;
@@ -48,31 +48,31 @@ var oe = class e {
 		if (!n) throw `[${e}] frame【${t}】の中身がありません`;
 		return n;
 	}
-	async add(n, r, i) {
-		if (this.#r[n]) throw `[add_frame] frame【${n}】はすでにあります`;
-		let a = this.#e ?? await this.#n, o = this.searchPath(r, d.HTML), s = await this.fetch(o);
-		if (!s.ok) throw `[add_frame] HTMLの読込に失敗しました src:${r} ${s.statusText}`;
-		let c = e.#m(await this.dec(o, await s.text()), o), l = document.createElement("iframe");
-		l.id = n, l.style.cssText = "position: absolute; border: 0; overflow: hidden; pointer-events: auto;", a.appendChild(l), this.#r[n] = l, this.#i[n] = !1, this.#l(l, this.#a[n] = {
+	async add(t, n, r) {
+		if (this.#r[t]) throw `[add_frame] frame【${t}】はすでにあります`;
+		let i = this.#e ?? await this.#n, a = this.searchPath(n, f.HTML), o = await this.fetch(a);
+		if (!o.ok) throw `[add_frame] HTMLの読込に失敗しました src:${n} ${o.statusText}`;
+		let s = e.#m(await this.dec(a, await o.text()), a), c = document.createElement("iframe");
+		c.id = t, c.style.cssText = "position: absolute; border: 0; overflow: hidden; pointer-events: auto;", i.appendChild(c), this.#r[t] = c, this.#i[t] = !1, this.#l(c, this.#a[t] = {
 			visible: !0,
 			alpha: 1,
 			x: 0,
 			y: 0,
-			width: t.stageW,
-			height: t.stageH,
+			width: u.stageW,
+			height: u.stageH,
 			scale_x: 1,
 			scale_y: 1,
 			rotate: 0,
-			...i
-		}), await new Promise((e, t) => {
-			l.onload = () => e(), l.onerror = () => t(/* @__PURE__ */ Error(`[add_frame] frame【${n}】の表示に失敗しました`)), l.srcdoc = c;
+			...r
+		}), await new Promise((e, n) => {
+			c.onload = () => e(), c.onerror = () => n(/* @__PURE__ */ Error(`[add_frame] frame【${t}】の表示に失敗しました`)), c.srcdoc = s;
 		});
-		let u = e.#d(o);
-		l.contentWindow.sn_repRes?.((e) => {
-			this.#f(u, e.dataset.src ?? "").then((t) => {
+		let l = e.#d(a);
+		c.contentWindow.sn_repRes?.((e) => {
+			this.#f(l, e.dataset.src ?? "").then((t) => {
 				e.src = t;
 			});
-		}), l.contentDocument?.addEventListener("keydown", (e) => {
+		}), c.contentDocument?.addEventListener("keydown", (e) => {
 			document.dispatchEvent(new KeyboardEvent("keydown", {
 				key: e.key,
 				code: e.code,
@@ -82,7 +82,7 @@ var oe = class e {
 				metaKey: e.metaKey,
 				shiftKey: e.shiftKey
 			}));
-		}), l.contentDocument?.addEventListener("contextmenu", (e) => {
+		}), c.contentDocument?.addEventListener("contextmenu", (e) => {
 			e.preventDefault(), document.dispatchEvent(new MouseEvent("contextmenu", {
 				bubbles: !0,
 				altKey: e.altKey,
@@ -91,18 +91,18 @@ var oe = class e {
 				shiftKey: e.shiftKey
 			}));
 		});
-		let f = `const.sn.frm.${n}`;
+		let d = `const.sn.frm.${t}`;
 		return {
-			[f]: !0,
-			[`${f}.alpha`]: i.alpha ?? 1,
-			[`${f}.x`]: i.x ?? 0,
-			[`${f}.y`]: i.y ?? 0,
-			[`${f}.width`]: i.width ?? t.stageW,
-			[`${f}.height`]: i.height ?? t.stageH,
-			[`${f}.scale_x`]: i.scale_x ?? 1,
-			[`${f}.scale_y`]: i.scale_y ?? 1,
-			[`${f}.rotate`]: i.rotate ?? 0,
-			[`${f}.visible`]: i.visible ?? !0
+			[d]: !0,
+			[`${d}.alpha`]: r.alpha ?? 1,
+			[`${d}.x`]: r.x ?? 0,
+			[`${d}.y`]: r.y ?? 0,
+			[`${d}.width`]: r.width ?? u.stageW,
+			[`${d}.height`]: r.height ?? u.stageH,
+			[`${d}.scale_x`]: r.scale_x ?? 1,
+			[`${d}.scale_y`]: r.scale_y ?? 1,
+			[`${d}.rotate`]: r.rotate ?? 0,
+			[`${d}.visible`]: r.visible ?? !0
 		};
 	}
 	frame(e, t, n, r) {
@@ -182,8 +182,8 @@ var oe = class e {
 		if (!t) return "";
 		if (/^(?:[a-z][a-z\d+\-.]*:|\/)/i.test(t)) return t;
 		try {
-			let e = this.searchPath(t, d.SP_GSM);
-			return await l(e, this.crypto, this.fetch, this.decAB);
+			let e = this.searchPath(t, f.SP_GSM);
+			return await m(e, this.crypto, this.fetch, this.decAB);
 		} catch {
 			return e + t.replace(/^\.\//, "");
 		}
@@ -193,7 +193,7 @@ var oe = class e {
 		let r = e.#d(n);
 		return t.replaceAll(e.#p, (e, t, n) => n.startsWith("../") ? r + e.slice(3) : e.replace("./", "").replace(t, t + r));
 	}
-}, se = class {
+}, re = class {
 	#e = Object.create(null);
 	#t = Object.create(null);
 	#n = 0;
@@ -206,7 +206,7 @@ var oe = class e {
 		for (let e of Object.keys(this.#e)) this.#e[e].setActive(this.#i(+!e.endsWith(":0")));
 	}
 	add(e, t) {
-		let n = p(t);
+		let n = g(t);
 		if (!n) throw `[add_lay] 属性 class【${t}】が不正です`;
 		for (let r of [0, 1]) {
 			let i = n();
@@ -259,23 +259,21 @@ var oe = class e {
 		this.#n = 0, this.#r = !1;
 	}
 };
-//#endregion
-//#region src/ts/Font.ts
-function ce(e) {
-	return e.matchPath(".+", d.FONT).flatMap((e) => Object.values(e)).filter((e) => typeof e == "string").map((t) => `@font-face {
+// src/ts/Font.ts
+function ie(e) {
+	return e.matchPath(".+", f.FONT).flatMap((e) => Object.values(e)).filter((e) => typeof e == "string").map((t) => `@font-face {
 	font-family: ${JSON.stringify(t)};
-	src: url(${JSON.stringify(e.searchPath(t, d.FONT))});
+	src: url(${JSON.stringify(e.searchPath(t, f.FONT))});
 }`).join("\n");
 }
-function le(e, t = document) {
-	let n = ce(e);
+function ae(e, t = document) {
+	let n = ie(e);
 	if (!n) return;
 	let r = t.createElement("style");
 	r.dataset.sn = "font", r.textContent = n, t.head.appendChild(r);
 }
-//#endregion
-//#region src/ts/SndBuf.ts
-var ue = 999e3, de = class {
+// src/ts/SndBuf.ts
+var oe = 999e3, se = class {
 	ctx;
 	src;
 	opt;
@@ -331,7 +329,7 @@ var ue = 999e3, de = class {
 	set volume(e) {
 		this.gn.gain.value = e;
 	}
-}, fe = {
+}, ce = {
 	mp3: "audio/mpeg",
 	mpeg: "audio/mpeg",
 	opus: "audio/ogg; codecs=\"opus\"",
@@ -346,7 +344,7 @@ var ue = 999e3, de = class {
 	webm: "audio/webm; codecs=\"vorbis\"",
 	dolby: "audio/mp4; codecs=\"ec-3\"",
 	flac: "audio/flac"
-}, pe = class {
+}, E = class {
 	trace;
 	fetch;
 	decAB;
@@ -378,7 +376,7 @@ var ue = 999e3, de = class {
 	}
 	codecs() {
 		let e = document.createElement("audio"), t = {};
-		for (let [n, r] of Object.entries(fe)) t[n] = e.canPlayType(r) !== "";
+		for (let [n, r] of Object.entries(ce)) t[n] = e.canPlayType(r) !== "";
 		return JSON.stringify(t);
 	}
 	#r = /* @__PURE__ */ new Map();
@@ -399,7 +397,7 @@ var ue = 999e3, de = class {
 		let i = this.#a[e];
 		if (i && !i.destroyed && i.src === t) return;
 		this.stop(e);
-		let { ctx: a, gn: o } = this.#n(), s = new de(a, o, e, t, n);
+		let { ctx: a, gn: o } = this.#n(), s = new se(a, o, e, t, n);
 		this.#a[e] = s, s.onEnd = () => {
 			let e = s.buf;
 			this.#a[e] === s && delete this.#a[e];
@@ -443,55 +441,48 @@ var ue = 999e3, de = class {
 		delete this.#o[e];
 	}
 };
-//#endregion
-//#region node_modules/motion-utils/dist/es/array.mjs
-function me(e, t) {
+// node_modules/motion-utils/dist/es/array.mjs
+function le(e, t) {
 	e.indexOf(t) === -1 && e.push(t);
 }
-function he(e, t) {
+function ue(e, t) {
 	let n = e.indexOf(t);
 	n > -1 && e.splice(n, 1);
 }
-//#endregion
-//#region node_modules/motion-utils/dist/es/clamp.mjs
-var C = (e, t, n) => n > t ? t : n < e ? e : n;
-//#endregion
-//#region node_modules/motion-utils/dist/es/format-error-message.mjs
-function ge(e, t) {
+// node_modules/motion-utils/dist/es/clamp.mjs
+var D = (e, t, n) => n > t ? t : n < e ? e : n;
+// node_modules/motion-utils/dist/es/format-error-message.mjs
+function de(e, t) {
 	return t ? `${e}. For more information and steps for solving, visit https://motion.dev/troubleshooting/${t}` : e;
 }
-//#endregion
-//#region node_modules/motion-utils/dist/es/errors.mjs
-var w = () => {}, T = () => {};
-typeof process < "u" && process.env.NODE_ENV !== "production" && (w = (e, t, n) => {
-	!e && typeof console < "u" && console.warn(ge(t, n));
-}, T = (e, t, n) => {
-	if (!e) throw Error(ge(t, n));
+// node_modules/motion-utils/dist/es/errors.mjs
+var O = () => {}, k = () => {};
+typeof process < "u" && process.env.NODE_ENV !== "production" && (O = (e, t, n) => {
+	!e && typeof console < "u" && console.warn(de(t, n));
+}, k = (e, t, n) => {
+	if (!e) throw Error(de(t, n));
 });
-//#endregion
-//#region node_modules/motion-utils/dist/es/global-config.mjs
-var E = {}, _e = (e) => /^-?(?:\d+(?:\.\d+)?|\.\d+)$/u.test(e), ve = (e) => typeof e == "object" && !!e, ye = (e) => /^0[^.\s]+$/u.test(e);
-//#endregion
-//#region node_modules/motion-utils/dist/es/memo.mjs
+// node_modules/motion-utils/dist/es/global-config.mjs
+var A = {}, fe = (e) => /^-?(?:\d+(?:\.\d+)?|\.\d+)$/u.test(e), pe = (e) => typeof e == "object" && !!e, me = (e) => /^0[^.\s]+$/u.test(e);
+// node_modules/motion-utils/dist/es/memo.mjs
 /*#__NO_SIDE_EFFECTS__*/
-function be(e) {
+function he(e) {
 	let t;
 	return () => (t === void 0 && (t = e()), t);
 }
-//#endregion
-//#region node_modules/motion-utils/dist/es/noop.mjs
-var D = /* @__NO_SIDE_EFFECTS__ */ (e) => e, xe = (...e) => e.reduce((e, t) => (n) => t(e(n))), Se = /* @__NO_SIDE_EFFECTS__ */ (e, t, n) => {
+// node_modules/motion-utils/dist/es/noop.mjs
+var ge = /* @__NO_SIDE_EFFECTS__ */ (e) => e, _e = (...e) => e.reduce((e, t) => (n) => t(e(n))), ve = /* @__NO_SIDE_EFFECTS__ */ (e, t, n) => {
 	let r = t - e;
 	return r ? (n - e) / r : 1;
-}, Ce = class {
+}, ye = class {
 	constructor() {
 		this.subscriptions = [];
 	}
 	add(e) {
-		return me(this.subscriptions, e), () => this.remove(e);
+		return le(this.subscriptions, e), () => this.remove(e);
 	}
 	remove(e) {
-		he(this.subscriptions, e);
+		ue(this.subscriptions, e);
 	}
 	notify(e, t, n) {
 		let r = this.subscriptions.length;
@@ -509,223 +500,152 @@ var D = /* @__NO_SIDE_EFFECTS__ */ (e) => e, xe = (...e) => e.reduce((e, t) => (
 	clear() {
 		this.subscriptions.length = 0;
 	}
-}, O = /* @__NO_SIDE_EFFECTS__ */ (e) => e * 1e3, k = /* @__NO_SIDE_EFFECTS__ */ (e) => e / 1e3, we = /* @__NO_SIDE_EFFECTS__ */ (e, t) => t ? 1e3 / t * e : 0, Te = /* @__PURE__ */ new Set();
-function Ee(e, t, n) {
-	e || Te.has(t) || (console.warn(ge(t, n)), Te.add(t));
+}, j = /* @__NO_SIDE_EFFECTS__ */ (e) => e * 1e3, M = /* @__NO_SIDE_EFFECTS__ */ (e) => e / 1e3, be = /* @__NO_SIDE_EFFECTS__ */ (e, t) => t ? 1e3 / t * e : 0, xe = /* @__PURE__ */ new Set();
+function Se(e, t, n) {
+	e || xe.has(t) || (console.warn(de(t, n)), xe.add(t));
 }
-//#endregion
-//#region node_modules/motion-utils/dist/es/wrap.mjs
-var De = (e, t, n) => {
+// node_modules/motion-utils/dist/es/wrap.mjs
+var Ce = (e, t, n) => {
 	let r = t - e;
 	return ((n - e) % r + r) % r + e;
-}, Oe = (e, t, n) => (((1 - 3 * n + 3 * t) * e + (3 * n - 6 * t)) * e + 3 * t) * e, ke = 1e-7, Ae = 12;
-function je(e, t, n, r, i) {
-	let a, o, s = 0;
-	do
-		o = t + (n - t) / 2, a = Oe(o, r, i) - e, a > 0 ? n = o : t = o;
-	while (Math.abs(a) > ke && ++s < Ae);
-	return o;
-}
+}, we = (e, t, n) => e * (3 * (1 - e) * ((1 - e) * t + e * n) + e * e);
 /*#__NO_SIDE_EFFECTS__*/
-function A(e, t, n, r) {
-	if (e === t && n === r) return D;
-	let i = (t) => je(t, 0, 1, e, n);
-	return (e) => e === 0 || e === 1 ? e : Oe(i(e), t, r);
-}
-//#endregion
-//#region node_modules/motion-utils/dist/es/easing/modifiers/mirror.mjs
-var Me = /* @__NO_SIDE_EFFECTS__ */ (e) => (t) => t <= .5 ? e(2 * t) / 2 : (2 - e(2 * (1 - t))) / 2, Ne = /* @__NO_SIDE_EFFECTS__ */ (e) => (t) => 1 - e(1 - t), Pe = /*@__PURE__*/ A(.33, 1.53, .69, .99), Fe = /*@__PURE__*/ Ne(Pe), Ie = /*@__PURE__*/ Me(Fe), Le = (e) => e >= 1 ? 1 : (e *= 2) < 1 ? .5 * Fe(e) : .5 * (2 - 2 ** (-10 * (e - 1))), Re = (e) => 1 - Math.sin(Math.acos(e)), ze = /* @__PURE__ */ Ne(Re), Be = /* @__PURE__ */ Me(Re), Ve = /*@__PURE__*/ A(.42, 0, 1, 1), He = /*@__PURE__*/ A(0, 0, .58, 1), Ue = /*@__PURE__*/ A(.42, 0, .58, 1), We = /* @__NO_SIDE_EFFECTS__ */ (e) => Array.isArray(e) && typeof e[0] != "number";
-//#endregion
-//#region node_modules/motion-utils/dist/es/easing/utils/get-easing-for-segment.mjs
-/*#__NO_SIDE_EFFECTS__*/
-function Ge(e, t) {
-	return /* @__PURE__ */ We(e) ? e[De(0, e.length, t)] : e;
-}
-//#endregion
-//#region node_modules/motion-utils/dist/es/easing/utils/is-bezier-definition.mjs
-var Ke = /* @__NO_SIDE_EFFECTS__ */ (e) => Array.isArray(e) && typeof e[0] == "number", qe = {
-	linear: D,
-	easeIn: Ve,
-	easeInOut: Ue,
-	easeOut: He,
-	circIn: Re,
-	circInOut: Be,
-	circOut: ze,
-	backIn: Fe,
-	backInOut: Ie,
-	backOut: Pe,
-	anticipate: Le
-}, Je = (e) => typeof e == "string", Ye = (e) => {
-	if (/* @__PURE__ */ Ke(e)) {
-		T(e.length === 4, "Cubic bezier arrays must contain four numerical values.", "cubic-bezier-length");
-		let [t, n, r, i] = e;
-		return /* @__PURE__ */ A(t, n, r, i);
-	}
-	return Je(e) ? (T(qe[e] !== void 0, `Invalid easing type '${e}'`, "invalid-easing-type"), qe[e]) : e;
-}, Xe = [
-	"setup",
-	"read",
-	"resolveKeyframes",
-	"preUpdate",
-	"update",
-	"preRender",
-	"render",
-	"postRender"
-];
-//#endregion
-//#region node_modules/motion-dom/dist/es/frameloop/render-step.mjs
-function Ze(e) {
-	let t = /* @__PURE__ */ new Set(), n = /* @__PURE__ */ new Set(), r = !1, i = !1, a = /* @__PURE__ */ new Set(), o = {
-		delta: 0,
-		timestamp: 0,
-		isProcessing: !1
-	};
-	function s(t) {
-		a.has(t) && (n.add(t), e()), t(o);
-	}
-	let c = {
-		schedule: (e, i = !1, o = !1) => {
-			let s = o && r ? t : n;
-			return i && a.add(e), s.add(e), e;
-		},
-		cancel: (e) => {
-			n.delete(e), a.delete(e);
-		},
-		process: (e) => {
-			if (o = e, r) {
-				i = !0;
-				return;
-			}
-			r = !0;
-			let a = t;
-			t = n, n = a, t.forEach(s), t.clear(), r = !1, i && (i = !1, c.process(e));
+function Te(e, t, n, r) {
+	return e === t && n === r ? ge : (i) => {
+		let a = 0, o = 1, s = i;
+		for (let t = 0;; t++) {
+			s >= a && s <= o || (s = (a + o) / 2);
+			let r = we(s, e, n) - i;
+			if (r * r < 1e-28 || t === 40) break;
+			r > 0 ? o = s : a = s, s -= r * 1e-7 / (we(s + 1e-7, e, n) - i - r);
 		}
-	};
-	return c;
-}
-//#endregion
-//#region node_modules/motion-dom/dist/es/frameloop/batcher.mjs
-var Qe = 40;
-function $e(e, t) {
-	let n = !1, r = !0, i = {
-		delta: 0,
-		timestamp: 0,
-		isProcessing: !1
-	}, a = () => n = !0, o = Xe.reduce((e, t) => (e[t] = Ze(a), e), {}), { setup: s, read: c, resolveKeyframes: l, preUpdate: u, update: d, preRender: f, render: p, postRender: m } = o, h = () => {
-		let a = E.useManualTiming, o = a ? i.timestamp : performance.now();
-		n = !1, a || (i.delta = r ? 1e3 / 60 : Math.max(Math.min(o - i.timestamp, Qe), 1)), i.timestamp = o, i.isProcessing = !0, s.process(i), c.process(i), l.process(i), u.process(i), d.process(i), f.process(i), p.process(i), m.process(i), i.isProcessing = !1, n && t && (r = !1, e(h));
-	}, g = () => {
-		n = !0, r = !0, i.isProcessing || e(h);
-	};
-	return {
-		schedule: Xe.reduce((e, t) => {
-			let r = o[t];
-			return e[t] = (e, t = !1, i = !1) => (n || g(), r.schedule(e, t, i)), e;
-		}, {}),
-		cancel: (e) => {
-			for (let t = 0; t < Xe.length; t++) o[Xe[t]].cancel(e);
-		},
-		state: i,
-		steps: o
+		return we(s, t, r);
 	};
 }
-//#endregion
-//#region node_modules/motion-dom/dist/es/frameloop/frame.mjs
-var { schedule: j, cancel: et, state: M, steps: tt } = /* @__PURE__ */ $e(typeof requestAnimationFrame < "u" ? requestAnimationFrame : D, !0), nt;
-function rt() {
-	nt = void 0;
+// node_modules/motion-utils/dist/es/easing/modifiers/mirror.mjs
+var Ee = /* @__NO_SIDE_EFFECTS__ */ (e) => (t) => t <= .5 ? e(2 * t) / 2 : (2 - e(2 * (1 - t))) / 2, De = /* @__NO_SIDE_EFFECTS__ */ (e) => (t) => 1 - e(1 - t), Oe = /*@__PURE__*/ Te(.33, 1.53, .69, .99), ke = /*@__PURE__*/ De(Oe), Ae = /*@__PURE__*/ Ee(ke), je = (e) => e >= 1 ? 1 : (e *= 2) < 1 ? .5 * ke(e) : .5 * (2 - 2 ** (-10 * (e - 1))), Me = (e) => 1 - Math.sin(Math.acos(e)), Ne = /* @__PURE__ */ De(Me), Pe = /* @__PURE__ */ Ee(Me), Fe = /*@__PURE__*/ Te(.42, 0, 1, 1), Ie = /*@__PURE__*/ Te(0, 0, .58, 1), Le = /*@__PURE__*/ Te(.42, 0, .58, 1), Re = /* @__NO_SIDE_EFFECTS__ */ (e) => Array.isArray(e) && typeof e[0] != "number";
+// node_modules/motion-utils/dist/es/easing/utils/get-easing-for-segment.mjs
+/*#__NO_SIDE_EFFECTS__*/
+function ze(e, t) {
+	return /* @__PURE__ */ Re(e) ? e[Ce(0, e.length, t)] : e;
 }
-var N = {
-	now: () => (nt === void 0 && N.set(M.isProcessing || E.useManualTiming ? M.timestamp : performance.now()), nt),
-	set: (e) => {
-		nt = e, queueMicrotask(rt);
+// node_modules/motion-utils/dist/es/easing/utils/is-bezier-definition.mjs
+var Be = /* @__NO_SIDE_EFFECTS__ */ (e) => Array.isArray(e) && typeof e[0] == "number", Ve = {
+	linear: ge,
+	easeIn: Fe,
+	easeInOut: Le,
+	easeOut: Ie,
+	circIn: Me,
+	circInOut: Pe,
+	circOut: Ne,
+	backIn: ke,
+	backInOut: Ae,
+	backOut: Oe,
+	anticipate: je
+}, He = (e) => typeof e == "string", Ue = (e) => {
+	if (/* @__PURE__ */ Be(e)) {
+		typeof process < "u" && process.env.NODE_ENV !== "production" && k(e.length === 4, "Cubic bezier arrays must contain four numerical values.", "cubic-bezier-length");
+		let [t, n, r, i] = e;
+		return /* @__PURE__ */ Te(t, n, r, i);
 	}
-}, P = (e) => Math.round(e * 1e5) / 1e5, it = /*@__PURE__*/ ((e) => (t) => typeof t == "string" && t.startsWith(e))("var(--"), at = (e) => it(e) ? ot.test(e.split("/*")[0].trim()) : !1, ot = /var\(--(?:[\w-]+\s*|[\w-]+\s*,(?:\s*[^)(\s]|\s*\((?:[^)(]|\([^)(]*\))*\))+\s*)\)$/iu;
-function st(e) {
+	return He(e) ? (typeof process < "u" && process.env.NODE_ENV !== "production" && k(Ve[e] !== void 0, `Invalid easing type '${e}'`, "invalid-easing-type"), Ve[e]) : e;
+}, N = {
+	delta: 0,
+	timestamp: 0,
+	isProcessing: !1
+}, We;
+function Ge() {
+	We = void 0;
+}
+var P = {
+	now: () => (We === void 0 && P.set(N.isProcessing || A.useManualTiming ? N.timestamp : performance.now()), We),
+	set: (e) => {
+		We = e, queueMicrotask(Ge);
+	}
+}, Ke = (e) => Math.round(e * 1e5) / 1e5, qe = /*@__PURE__*/ ((e) => (t) => typeof t == "string" && t.startsWith(e))("var(--"), Je = (e) => qe(e) ? Ye.test(e.split("/*")[0].trim()) : !1, Ye = /var\(--(?:[\w-]+\s*|[\w-]+\s*,(?:\s*[^)(\s]|\s*\((?:[^)(]|\([^)(]*\))*\))+\s*)\)$/iu;
+function Xe(e) {
 	return typeof e == "string" && e.split("/*")[0].includes("var(--");
 }
-//#endregion
-//#region node_modules/motion-dom/dist/es/value/types/numbers/index.mjs
+// node_modules/motion-dom/dist/es/value/types/numbers/index.mjs
 var F = {
 	test: (e) => typeof e == "number",
 	parse: parseFloat,
 	transform: (e) => e
-}, ct = {
+}, Ze = {
 	...F,
-	transform: (e) => C(0, 1, e)
-}, lt = {
+	transform: (e) => D(0, 1, e)
+}, Qe = {
 	...F,
 	default: 1
-}, ut = /-?(?:\d+(?:\.\d+)?|\.\d+)/gu;
-//#endregion
-//#region node_modules/motion-dom/dist/es/value/types/utils/is-nullish.mjs
-function dt(e) {
+}, $e = /-?(?:\d+(?:\.\d+)?|\.\d+)/gu;
+// node_modules/motion-dom/dist/es/value/types/utils/is-nullish.mjs
+function et(e) {
 	return e == null;
 }
-//#endregion
-//#region node_modules/motion-dom/dist/es/value/types/utils/single-color-regex.mjs
-var ft = /^(?:#[\da-f]{3,8}|(?:rgb|hsl)a?\((?:-?[\d.]+%?[,\s]+){2}-?[\d.]+%?\s*(?:[,/]\s*)?(?:\b\d+(?:\.\d+)?|\.\d+)?%?\))$/iu, pt = (e, t) => (n) => !!(typeof n == "string" && ft.test(n) && n.startsWith(e) || t && !dt(n) && Object.prototype.hasOwnProperty.call(n, t)), mt = (e, t, n) => (r) => {
+// node_modules/motion-dom/dist/es/value/types/utils/single-color-regex.mjs
+var tt = /^(?:#[\da-f]{3,8}|(?:rgb|hsl)a?\((?:-?[\d.]+%?[,\s]+){2}-?[\d.]+%?\s*(?:[,/]\s*)?(?:\b\d+(?:\.\d+)?|\.\d+)?%?\))$/iu, nt = (e, t) => (n) => !!(typeof n == "string" && tt.test(n) && n.startsWith(e) || t && !et(n) && Object.prototype.hasOwnProperty.call(n, t)), rt = (e, t, n) => (r) => {
 	if (typeof r != "string") return r;
-	let [i, a, o, s] = r.match(ut);
+	let [i, a, o, s] = r.match($e);
 	return {
 		[e]: parseFloat(i),
 		[t]: parseFloat(a),
 		[n]: parseFloat(o),
 		alpha: s === void 0 ? 1 : parseFloat(s)
 	};
-}, ht = (e) => C(0, 255, e), gt = {
+}, it = (e) => D(0, 255, e), at = {
 	...F,
-	transform: (e) => Math.round(ht(e))
+	transform: (e) => Math.round(it(e))
 }, I = {
-	test: /*@__PURE__*/ pt("rgb", "red"),
-	parse: /*@__PURE__*/ mt("red", "green", "blue"),
-	transform: ({ red: e, green: t, blue: n, alpha: r = 1 }) => "rgba(" + gt.transform(e) + ", " + gt.transform(t) + ", " + gt.transform(n) + ", " + P(ct.transform(r)) + ")"
+	test: /*@__PURE__*/ nt("rgb", "red"),
+	parse: /*@__PURE__*/ rt("red", "green", "blue"),
+	transform: ({ red: e, green: t, blue: n, alpha: r = 1 }) => "rgba(" + at.transform(e) + ", " + at.transform(t) + ", " + at.transform(n) + ", " + Ke(Ze.transform(r)) + ")"
+}, ot = (e, t, n) => {
+	let r = e.substring(1 + t * n, 1 + (t + 1) * n);
+	return n > 1 ? r : r + r;
 };
-//#endregion
-//#region node_modules/motion-dom/dist/es/value/types/color/hex.mjs
-function _t(e) {
-	let t = "", n = "", r = "", i = "";
-	return e.length > 5 ? (t = e.substring(1, 3), n = e.substring(3, 5), r = e.substring(5, 7), i = e.substring(7, 9)) : (t = e.substring(1, 2), n = e.substring(2, 3), r = e.substring(3, 4), i = e.substring(4, 5), t += t, n += n, r += r, i += i), {
-		red: parseInt(t, 16),
-		green: parseInt(n, 16),
-		blue: parseInt(r, 16),
-		alpha: i ? parseInt(i, 16) / 255 : 1
+function st(e) {
+	let t = e.length > 5 ? 2 : 1, n = ot(e, 3, t);
+	return {
+		red: parseInt(ot(e, 0, t), 16),
+		green: parseInt(ot(e, 1, t), 16),
+		blue: parseInt(ot(e, 2, t), 16),
+		alpha: n ? parseInt(n, 16) / 255 : 1
 	};
 }
-var vt = {
-	test: /*@__PURE__*/ pt("#"),
-	parse: _t,
+var ct = {
+	test: /*@__PURE__*/ nt("#"),
+	parse: st,
 	transform: I.transform
-}, L = /* @__NO_SIDE_EFFECTS__ */ (e) => ({
+}, lt = /* @__NO_SIDE_EFFECTS__ */ (e) => ({
 	test: (t) => typeof t == "string" && t.endsWith(e) && t.split(" ").length === 1,
 	parse: parseFloat,
 	transform: (t) => `${t}${e}`
-}), R = /*@__PURE__*/ L("deg"), z = /*@__PURE__*/ L("%"), B = /*@__PURE__*/ L("px"), yt = /*@__PURE__*/ L("vh"), bt = /*@__PURE__*/ L("vw"), xt = {
-	...z,
-	parse: (e) => z.parse(e) / 100,
-	transform: (e) => z.transform(e * 100)
-}, V = {
-	test: /*@__PURE__*/ pt("hsl", "hue"),
-	parse: /*@__PURE__*/ mt("hue", "saturation", "lightness"),
-	transform: ({ hue: e, saturation: t, lightness: n, alpha: r = 1 }) => "hsla(" + Math.round(e) + ", " + z.transform(P(t)) + ", " + z.transform(P(n)) + ", " + P(ct.transform(r)) + ")"
-}, H = {
-	test: (e) => I.test(e) || vt.test(e) || V.test(e),
-	parse: (e) => I.test(e) ? I.parse(e) : V.test(e) ? V.parse(e) : vt.parse(e),
-	transform: (e) => typeof e == "string" ? e : e.hasOwnProperty("red") ? I.transform(e) : V.transform(e),
+}), L = /*@__PURE__*/ lt("deg"), ut = /*@__PURE__*/ lt("%"), R = /*@__PURE__*/ lt("px"), dt = /*@__PURE__*/ lt("vh"), ft = /*@__PURE__*/ lt("vw"), pt = {
+	...ut,
+	parse: (e) => ut.parse(e) / 100,
+	transform: (e) => ut.transform(e * 100)
+}, z = {
+	test: /*@__PURE__*/ nt("hsl", "hue"),
+	parse: /*@__PURE__*/ rt("hue", "saturation", "lightness"),
+	transform: ({ hue: e, saturation: t, lightness: n, alpha: r = 1 }) => "hsla(" + Math.round(e) + ", " + ut.transform(Ke(t)) + ", " + ut.transform(Ke(n)) + ", " + Ke(Ze.transform(r)) + ")"
+}, B = {
+	test: (e) => I.test(e) || ct.test(e) || z.test(e),
+	parse: (e) => I.test(e) ? I.parse(e) : z.test(e) ? z.parse(e) : ct.parse(e),
+	transform: (e) => typeof e == "string" ? e : e.hasOwnProperty("red") ? I.transform(e) : z.transform(e),
 	getAnimatableNone: (e) => {
-		let t = H.parse(e);
-		return t.alpha = 0, H.transform(t);
+		let t = B.parse(e);
+		return t.alpha = 0, B.transform(t);
 	}
-}, St = /(?:#[\da-f]{3,8}|(?:rgb|hsl)a?\((?:-?[\d.]+%?[,\s]+){2}-?[\d.]+%?\s*(?:[,/]\s*)?(?:\b\d+(?:\.\d+)?|\.\d+)?%?\))/giu, Ct = /*@__PURE__*/ new RegExp(ut.source), wt = /*@__PURE__*/ new RegExp(St.source, "i");
-function Tt(e) {
-	return isNaN(e) && typeof e == "string" && (Ct.test(e) || wt.test(e));
+}, mt = /(?:#[\da-f]{3,8}|(?:rgb|hsl)a?\((?:-?[\d.]+%?[,\s]+){2}-?[\d.]+%?\s*(?:[,/]\s*)?(?:\b\d+(?:\.\d+)?|\.\d+)?%?\))/giu, ht = /*@__PURE__*/ new RegExp($e.source), gt = /*@__PURE__*/ new RegExp(mt.source, "i");
+function _t(e) {
+	return isNaN(e) && typeof e == "string" && (ht.test(e) || gt.test(e));
 }
-var Et = "number", Dt = "color", Ot = "var", kt = "var(", At = "${}", jt = /var\s*\(\s*--(?:[\w-]+\s*|[\w-]+\s*,(?:\s*[^)(\s]|\s*\((?:[^)(]|\([^)(]*\))*\))+\s*)\)|#[\da-f]{3,8}|(?:rgb|hsl)a?\((?:-?[\d.]+%?[,\s]+){2}-?[\d.]+%?\s*(?:[,/]\s*)?(?:\b\d+(?:\.\d+)?|\.\d+)?%?\)|-?(?:\d+(?:\.\d+)?|\.\d+)/giu;
-function Mt(e) {
+var vt = "number", yt = "color", bt = "var", xt = "var(", St = "${}", Ct = /var\s*\(\s*--(?:[\w-]+\s*|[\w-]+\s*,(?:\s*[^)(\s]|\s*\((?:[^)(]|\([^)(]*\))*\))+\s*)\)|#[\da-f]{3,8}|(?:rgb|hsl)a?\((?:-?[\d.]+%?[,\s]+){2}-?[\d.]+%?\s*(?:[,/]\s*)?(?:\b\d+(?:\.\d+)?|\.\d+)?%?\)|-?(?:\d+(?:\.\d+)?|\.\d+)(?![a-z]*\()/giu;
+function wt(e) {
 	let t = e.toString();
-	return Ct.test(t) || wt.test(t);
+	return ht.test(t) || gt.test(t);
 }
-function U(e) {
+function Tt(e) {
 	let t = e.toString(), n = [], r = {
 		color: [],
 		number: [],
@@ -733,51 +653,50 @@ function U(e) {
 	}, i = [], a = 0;
 	return {
 		values: n,
-		split: t.replace(jt, (e) => (H.test(e) ? (r.color.push(a), i.push(Dt), n.push(H.parse(e))) : e.startsWith(kt) ? (r.var.push(a), i.push(Ot), n.push(e)) : (r.number.push(a), i.push(Et), n.push(parseFloat(e))), ++a, At)).split(At),
+		split: t.replace(Ct, (e) => (B.test(e) ? (r.color.push(a), i.push(yt), n.push(B.parse(e))) : e.startsWith(xt) ? (r.var.push(a), i.push(bt), n.push(e)) : (r.number.push(a), i.push(vt), n.push(parseFloat(e))), ++a, St)).split(St),
 		indexes: r,
 		types: i
 	};
 }
-function Nt(e) {
-	return U(e).values;
+function Et(e) {
+	return Tt(e).values;
 }
-function Pt({ split: e, types: t }) {
+function Dt({ split: e, types: t }) {
 	let n = e.length;
 	return (r) => {
 		let i = "";
 		for (let a = 0; a < n; a++) if (i += e[a], r[a] !== void 0) {
 			let e = t[a];
-			i += e === Et ? P(r[a]) : e === Dt ? H.transform(r[a]) : r[a];
+			i += e === vt ? Ke(r[a]) : e === yt ? B.transform(r[a]) : r[a];
 		}
 		return i;
 	};
 }
-function Ft(e) {
-	return Pt(U(e));
+function Ot(e) {
+	return Dt(Tt(e));
 }
-var It = (e) => typeof e == "number" ? 0 : H.test(e) ? H.getAnimatableNone(e) : e, Lt = (e, t) => typeof e == "number" ? t?.trim().endsWith("/") ? e : 0 : It(e);
-function Rt(e) {
-	let t = U(e);
-	return Pt(t)(t.values.map((e, n) => Lt(e, t.split[n])));
+var kt = (e) => typeof e == "number" ? 0 : B.test(e) ? B.getAnimatableNone(e) : e, At = (e, t) => typeof e == "number" ? t?.trim().endsWith("/") ? e : 0 : kt(e);
+function jt(e) {
+	let t = Tt(e);
+	return Dt(t)(t.values.map((e, n) => At(e, t.split[n])));
 }
-var W = {
-	test: Tt,
-	parse: Nt,
-	createTransformer: Ft,
-	getAnimatableNone: Rt
+var V = {
+	test: _t,
+	parse: Et,
+	createTransformer: Ot,
+	getAnimatableNone: jt
 };
-//#endregion
-//#region node_modules/motion-dom/dist/es/value/types/color/hsla-to-rgba.mjs
-function zt(e, t, n) {
+// node_modules/motion-dom/dist/es/value/types/color/hsla-to-rgba.mjs
+function Mt(e, t, n) {
 	return n < 0 && (n += 1), n > 1 && --n, n < 1 / 6 ? e + (t - e) * 6 * n : n < 1 / 2 ? t : n < 2 / 3 ? e + (t - e) * (2 / 3 - n) * 6 : e;
 }
-function Bt({ hue: e, saturation: t, lightness: n, alpha: r }) {
+function Nt({ hue: e, saturation: t, lightness: n, alpha: r }) {
 	e /= 360, t /= 100, n /= 100;
 	let i = 0, a = 0, o = 0;
 	if (!t) i = a = o = n;
 	else {
 		let r = n < .5 ? n * (1 + t) : n + t - n * t, s = 2 * n - r;
-		i = zt(s, r, e + 1 / 3), a = zt(s, r, e), o = zt(s, r, e - 1 / 3);
+		i = Mt(s, r, e + 1 / 3), a = Mt(s, r, e), o = Mt(s, r, e - 1 / 3);
 	}
 	return {
 		red: Math.round(i * 255),
@@ -786,63 +705,60 @@ function Bt({ hue: e, saturation: t, lightness: n, alpha: r }) {
 		alpha: r
 	};
 }
-//#endregion
-//#region node_modules/motion-dom/dist/es/utils/mix/immediate.mjs
-function Vt(e, t) {
+// node_modules/motion-dom/dist/es/utils/mix/immediate.mjs
+function Pt(e, t) {
 	return (n) => n > 0 ? t : e;
 }
-//#endregion
-//#region node_modules/motion-dom/dist/es/utils/mix/number.mjs
-var G = (e, t, n) => e + (t - e) * n, Ht = (e, t, n) => {
+// node_modules/motion-dom/dist/es/utils/mix/number.mjs
+var H = (e, t, n) => e + (t - e) * n, Ft = (e, t, n) => {
 	let r = e * e, i = n * (t * t - r) + r;
 	return i < 0 ? 0 : Math.sqrt(i);
-}, Ut = [
-	vt,
+}, It = [
+	ct,
 	I,
-	V
-], Wt = (e) => Ut.find((t) => t.test(e));
-function Gt(e) {
-	let t = Wt(e);
-	if (!t) return w(!1, `'${e}' is not an animatable color. Use the equivalent color code instead.`, "color-not-animatable"), !1;
+	z
+], Lt = (e) => It.find((t) => t.test(e));
+function Rt(e) {
+	let t = Lt(e);
+	if (!t) return process.env.NODE_ENV !== "production" && O(!1, `'${e}' is not an animatable color. Use the equivalent color code instead.`, "color-not-animatable"), !1;
 	let n = t.parse(e);
-	return t === V && (n = Bt(n)), n;
+	return t === z && (n = Nt(n)), n;
 }
-var Kt = (e, t) => {
-	let n = Gt(e), r = Gt(t);
-	if (!n || !r) return Vt(e, t);
+var zt = (e, t) => {
+	let n = Rt(e), r = Rt(t);
+	if (!n || !r) return Pt(e, t);
 	let i = { ...n };
-	return (e) => (i.red = Ht(n.red, r.red, e), i.green = Ht(n.green, r.green, e), i.blue = Ht(n.blue, r.blue, e), i.alpha = G(n.alpha, r.alpha, e), I.transform(i));
-}, qt = /* @__PURE__ */ new Set(["none", "hidden"]);
-function Jt(e, t) {
-	return qt.has(e) ? (n) => n <= 0 ? e : t : (n) => n >= 1 ? t : e;
+	return (e) => (i.red = Ft(n.red, r.red, e), i.green = Ft(n.green, r.green, e), i.blue = Ft(n.blue, r.blue, e), i.alpha = H(n.alpha, r.alpha, e), I.transform(i));
+}, Bt = /* @__PURE__ */ new Set(["none", "hidden"]);
+function Vt(e, t) {
+	return Bt.has(e) ? (n) => n <= 0 ? e : t : (n) => n >= 1 ? t : e;
 }
-//#endregion
-//#region node_modules/motion-dom/dist/es/utils/mix/complex.mjs
-function Yt(e, t) {
-	return (n) => G(e, t, n);
+// node_modules/motion-dom/dist/es/utils/mix/complex.mjs
+function Ht(e, t) {
+	return (n) => H(e, t, n);
 }
-function Xt(e) {
-	return typeof e == "number" ? Yt : typeof e == "string" ? at(e) ? Vt : H.test(e) ? Kt : en : Array.isArray(e) ? Zt : typeof e == "object" ? H.test(e) ? Kt : Qt : Vt;
+function Ut(e) {
+	return typeof e == "number" ? Ht : typeof e == "string" ? Je(e) ? Pt : B.test(e) ? zt : qt : Array.isArray(e) ? Wt : typeof e == "object" ? B.test(e) ? zt : Gt : Pt;
 }
-function Zt(e, t) {
-	let n = [...e], r = n.length, i = e.map((e, n) => Xt(e)(e, t[n]));
+function Wt(e, t) {
+	let n = [...e], r = n.length, i = e.map((e, n) => Ut(e)(e, t[n]));
 	return (e) => {
 		for (let t = 0; t < r; t++) n[t] = i[t](e);
 		return n;
 	};
 }
-function Qt(e, t) {
+function Gt(e, t) {
 	let n = {
 		...e,
 		...t
 	}, r = {};
-	for (let i in n) e[i] !== void 0 && t[i] !== void 0 && (r[i] = Xt(e[i])(e[i], t[i]));
+	for (let i in n) e[i] !== void 0 && t[i] !== void 0 && (r[i] = Ut(e[i])(e[i], t[i]));
 	return (e) => {
 		for (let t in r) n[t] = r[t](e);
 		return n;
 	};
 }
-function $t(e, t) {
+function Kt(e, t) {
 	let n = [], r = {
 		color: 0,
 		var: 0,
@@ -854,158 +770,182 @@ function $t(e, t) {
 	}
 	return n;
 }
-var en = (e, t) => {
-	let n = W.createTransformer(t), r = U(e), i = U(t);
-	return r.indexes.var.length === i.indexes.var.length && r.indexes.color.length === i.indexes.color.length && r.indexes.number.length >= i.indexes.number.length ? qt.has(e) && !i.values.length || qt.has(t) && !r.values.length ? Jt(e, t) : xe(Zt($t(r, i), i.values), n) : (w(!0, `Complex values '${e}' and '${t}' too different to mix. Ensure all colors are of the same type, and that each contains the same quantity of number and color values. Falling back to instant transition.`, "complex-values-different"), Vt(e, t));
-}, tn = /^(-?(?:\d+(?:\.\d*)?|\.\d+))([a-z%]*)$/iu;
-function nn(e, t) {
-	let n = tn.exec(e);
+var qt = (e, t) => {
+	let n = Tt(e), r = Tt(t);
+	return n.indexes.var.length === r.indexes.var.length && n.indexes.color.length === r.indexes.color.length && n.indexes.number.length >= r.indexes.number.length ? Bt.has(e) && !r.values.length || Bt.has(t) && !n.values.length ? Vt(e, t) : _e(Wt(Kt(n, r), r.values), Dt(r)) : (process.env.NODE_ENV !== "production" && O(!0, `Complex values '${e}' and '${t}' too different to mix. Ensure all colors are of the same type, and that each contains the same quantity of number and color values. Falling back to instant transition.`, "complex-values-different"), Pt(e, t));
+}, Jt = /^(-?(?:\d+(?:\.\d*)?|\.\d+))([a-z%]*)$/iu;
+function Yt(e, t) {
+	let n = Jt.exec(e);
 	if (!n) return;
-	let r = tn.exec(t);
+	let r = Jt.exec(t);
 	if (!r || n[2] !== r[2]) return;
 	let i = n[2], a = parseFloat(n[1]), o = parseFloat(r[1]);
-	return (e) => P(G(a, o, e)) + i;
+	return (e) => Ke(H(a, o, e)) + i;
 }
-function rn(e, t, n) {
-	if (typeof e == "number" && typeof t == "number" && typeof n == "number") return G(e, t, n);
+function Xt(e, t, n) {
+	if (typeof e == "number" && typeof t == "number" && typeof n == "number") return H(e, t, n);
 	if (typeof e == "string" && typeof t == "string") {
-		let n = nn(e, t);
+		let n = Yt(e, t);
 		if (n) return n;
 	}
-	return Xt(e)(e, t);
+	return Ut(e)(e, t);
 }
-//#endregion
-//#region node_modules/motion-dom/dist/es/animation/drivers/frame.mjs
-var an = (e) => {
+// node_modules/motion-dom/dist/es/frameloop/order.mjs
+var Zt = [
+	"setup",
+	"read",
+	"resolveKeyframes",
+	"preUpdate",
+	"update",
+	"preRender",
+	"render",
+	"postRender"
+];
+// node_modules/motion-dom/dist/es/frameloop/render-step.mjs
+function Qt(e) {
+	let t = /* @__PURE__ */ new Set(), n = /* @__PURE__ */ new Set(), r = !1, i = !1, a, o = /* @__PURE__ */ new Set(), s = {
+		delta: 0,
+		timestamp: 0,
+		isProcessing: !1
+	};
+	function c(t) {
+		o.has(t) && (n.add(t), e()), (a = t)(s);
+	}
+	let l = {
+		schedule: (e, i = !1, s = !1) => {
+			let c = s && r, l = c ? t : n;
+			return i && o.add(e), c && e !== a && l.delete(e), l.add(e), e;
+		},
+		cancel: (e) => {
+			n.delete(e), o.delete(e);
+		},
+		process: (e) => {
+			if (s = e, r) {
+				i = !0;
+				return;
+			}
+			r = !0;
+			let o = t;
+			t = n, n = o, t.forEach(c), t.clear(), a = void 0, r = !1, i && (i = !1, l.process(e));
+		}
+	};
+	return l;
+}
+// node_modules/motion-dom/dist/es/frameloop/batcher.mjs
+var $t = 40;
+function en(e, t, n = {
+	delta: 0,
+	timestamp: 0,
+	isProcessing: !1
+}) {
+	let r = !1, i = !0, a = () => r = !0, o = Zt.reduce((e, t) => (e[t] = Qt(a), e), {}), { setup: s, read: c, resolveKeyframes: l, preUpdate: u, update: d, preRender: f, render: p, postRender: m } = o, h = () => {
+		let a = A.useManualTiming, o = a ? n.timestamp : performance.now();
+		r = !1, a || (n.delta = i ? 1e3 / 60 : Math.max(Math.min(o - n.timestamp, $t), 1)), n.timestamp = o, n.isProcessing = !0, s.process(n), c.process(n), l.process(n), u.process(n), d.process(n), f.process(n), p.process(n), m.process(n), n.isProcessing = !1, r && t && (i = !1, e(h));
+	}, g = () => {
+		r = !0, i = !0, n.isProcessing || e(h);
+	};
+	return {
+		schedule: Zt.reduce((e, t) => {
+			let n = o[t];
+			return e[t] = (e, t = !1, i = !1) => (r || g(), n.schedule(e, t, i)), e;
+		}, {}),
+		cancel: (e) => {
+			for (let t = 0; t < Zt.length; t++) o[Zt[t]].cancel(e);
+		},
+		state: n,
+		steps: o
+	};
+}
+// node_modules/motion-dom/dist/es/frameloop/frame.mjs
+var { schedule: U, cancel: tn, steps: nn } = /* @__PURE__ */ en(typeof requestAnimationFrame < "u" ? requestAnimationFrame : ge, !0, N), rn = (e) => {
 	let t = ({ timestamp: t }) => e(t);
 	return {
-		start: (e = !0) => j.update(t, e),
-		stop: () => et(t),
-		now: () => M.isProcessing ? M.timestamp : N.now()
+		start: (e = !0) => U.update(t, e),
+		stop: () => tn(t),
+		now: () => N.isProcessing ? N.timestamp : P.now()
 	};
-}, on = (e, t, n = 10) => {
+}, an = (e, t, n = 10) => {
 	let r = "", i = Math.max(Math.round(t / n), 2);
 	for (let t = 0; t < i; t++) r += Math.round(e(t / (i - 1)) * 1e4) / 1e4 + ", ";
 	return `linear(${r.substring(0, r.length - 2)})`;
-}, sn = 2e4;
-function cn(e, t = 50, n = sn, r) {
+}, on = 2e4;
+function sn(e, t = 50, n = on, r) {
 	let i = 0, a = e.next(i);
 	for (r?.push(a.value); !a.done && i < n;) i += t, a = e.next(i), r?.push(a.value);
 	return i >= n ? Infinity : i;
 }
-//#endregion
-//#region node_modules/motion-dom/dist/es/animation/generators/utils/create-generator-easing.mjs
-function ln(e, t = 100, n) {
-	let r = n({
+// node_modules/motion-dom/dist/es/animation/generators/utils/create-generator-easing.mjs
+function cn(e, t = 100, n) {
+	let { keyframes: r, velocity: i } = e, a = r && r[r.length - 1] - r[0], o = n({
 		...e,
+		velocity: i && a ? i * t / a : i,
 		keyframes: [0, t]
-	}), i = Math.min(cn(r), sn);
+	}), s = Math.min(sn(o), on);
 	return {
 		type: "keyframes",
-		ease: (e) => r.next(i * e).value / t,
-		duration: /* @__PURE__ */ k(i)
+		ease: (e) => o.next(s * e).value / t,
+		duration: /* @__PURE__ */ M(s)
 	};
 }
-//#endregion
-//#region node_modules/motion-dom/dist/es/animation/generators/spring.mjs
-var K = {
-	stiffness: 100,
-	damping: 10,
-	mass: 1,
-	velocity: 0,
-	duration: 800,
-	bounce: .3,
-	visualDuration: .3,
-	restSpeed: {
-		granular: .01,
-		default: 2
-	},
-	restDelta: {
-		granular: .005,
-		default: .5
-	},
-	minDuration: .01,
-	maxDuration: 10,
-	minDamping: .05,
-	maxDamping: 1
-};
-function un(e, t) {
+// node_modules/motion-dom/dist/es/animation/generators/spring.mjs
+var ln = 100, un = 10, dn = 1, fn = 800, pn = .3, mn = .3, hn = .01, gn = 2, _n = .005, vn = .5, yn = .01, bn = 10, xn = .05, Sn = (e) => e < 0 ? 1 / Math.max(1 + e, xn) : Math.max(1 - e, xn);
+function Cn(e, t) {
+	if (!(e > 1)) return 1;
+	let n = Math.sqrt(e * e - 1), r = e - n, i = e + n, a = 2 * n * Math.exp(-t) * (1 + t);
+	return En((e) => i * Math.exp(-r * e) - r * Math.exp(-i * e) - a, (e) => Math.exp(-i * e) - Math.exp(-r * e), t) / t;
+}
+function wn(e, t) {
 	return e * Math.sqrt(1 - t * t);
 }
-var dn = 12;
-function fn(e, t, n) {
+var Tn = 12;
+function En(e, t, n) {
 	let r = n;
-	for (let n = 1; n < dn; n++) r -= e(r) / t(r);
+	for (let n = 1; n < Tn; n++) r -= e(r) / t(r);
 	return r;
 }
-var pn = .001;
-function mn({ duration: e = K.duration, bounce: t = K.bounce, velocity: n = K.velocity, mass: r = K.mass }) {
-	let i, a;
-	w(e <= /* @__PURE__ */ O(K.maxDuration), "Spring duration must be 10 seconds or less", "spring-duration-limit");
-	let o = 1 - t;
-	o = C(K.minDamping, K.maxDamping, o), e = C(K.minDuration, K.maxDuration, /* @__PURE__ */ k(e)), o < 1 ? (i = (t) => {
-		let r = t * o, i = r * e, a = r - n, s = un(t, o), c = Math.exp(-i);
-		return pn - a / s * c;
-	}, a = (t) => {
-		let r = t * o * e, a = r * n + n, s = o * o * t * t * e, c = Math.exp(-r), l = un(t * t, o);
-		return (-i(t) + pn > 0 ? -1 : 1) * ((a - s) * c) / l;
-	}) : (i = (t) => -.001 + Math.exp(-t * e) * ((t - n) * e + 1), a = (t) => Math.exp(-t * e) * ((n - t) * (e * e)));
-	let s = 5 / e, c = fn(i, a, s);
-	if (e = /* @__PURE__ */ O(e), isNaN(c)) return {
-		stiffness: K.stiffness,
-		damping: K.damping,
-		duration: e
+var Dn = .001;
+function On({ duration: e = fn, bounce: t = pn }) {
+	let n, r;
+	process.env.NODE_ENV !== "production" && O(e <= /* @__PURE__ */ j(bn), "Spring duration must be 10 seconds or less", "spring-duration-limit");
+	let i = Sn(t);
+	e = D(yn, bn, /* @__PURE__ */ M(e)), i < 1 ? (n = (t) => {
+		let n = t * i, r = n * e, a = wn(t, i), o = Math.exp(-r);
+		return Dn - n / a * o;
+	}, r = (t) => {
+		let r = t * i * e, a = i * i * t * t * e, o = Math.exp(-r), s = wn(t * t, i);
+		return (-n(t) + Dn > 0 ? -1 : 1) * -a * o / s;
+	}) : (n = (t) => -.001 + Math.exp(-t * e) * (t * e + 1), r = (t) => Math.exp(-t * e) * (-t * (e * e)));
+	let a = 5 / e, o = En(n, r, a), s = o * Cn(i, o * e), c = s * s;
+	return {
+		stiffness: c,
+		damping: i * 2 * Math.sqrt(c),
+		duration: /* @__PURE__ */ j(e)
 	};
-	{
-		let t = c * c * r;
-		return {
-			stiffness: t,
-			damping: o * 2 * Math.sqrt(r * t),
-			duration: e
-		};
-	}
 }
-var hn = ["duration", "bounce"], gn = [
-	"stiffness",
-	"damping",
-	"mass"
-];
-function _n(e, t) {
-	return t.some((t) => e[t] !== void 0);
+var kn = (e, t) => (t ? e >= 0 : e > 0) && e < Infinity;
+function An(e, t) {
+	if (kn(e, t)) return e;
+	process.env.NODE_ENV !== "production" && O(e === void 0, "Spring stiffness and mass must be positive, damping 0 or greater", "spring-invalid-physics");
 }
-function vn(e) {
-	let t = {
-		velocity: K.velocity,
-		stiffness: K.stiffness,
-		damping: K.damping,
-		mass: K.mass,
+function jn(e) {
+	let t = An(e.stiffness), n = An(e.damping, !0), r = An(e.mass), i = {
+		...e,
+		stiffness: t ?? ln,
+		damping: n ?? un,
+		mass: r ?? dn,
 		isResolvedFromDuration: !1,
-		...e
+		isTimeDefined: (t ?? n ?? r) === void 0 && (e.duration !== void 0 || e.bounce !== void 0)
 	};
-	if (!_n(e, gn) && _n(e, hn)) {
-		if (t.velocity = 0, e.visualDuration) {
-			let n = e.visualDuration, r = 2 * Math.PI / (n * 1.2), i = r * r, a = 2 * C(.05, 1, 1 - (e.bounce || 0)) * Math.sqrt(i);
-			t = {
-				...t,
-				mass: K.mass,
-				stiffness: i,
-				damping: a
-			};
-		} else {
-			let n = mn({
-				...e,
-				velocity: 0
-			});
-			t = {
-				...t,
-				...n,
-				mass: K.mass
-			}, t.isResolvedFromDuration = !0;
-		}
+	if (i.isTimeDefined) {
+		if (e.visualDuration) {
+			let t = Sn(e.bounce || 0), n = 2 * Math.PI / (e.visualDuration * 1.2) * Cn(t, 2 * Math.PI / 1.2);
+			i.stiffness = n * n, i.damping = 2 * t * Math.sqrt(i.stiffness);
+		} else Object.assign(i, On(i)), i.isResolvedFromDuration = !0;
+		kn(i.stiffness) && kn(i.damping, !0) || (i.stiffness = ln, i.damping = un);
 	}
-	return t;
+	return i;
 }
-function q(e = K.visualDuration, t = K.bounce) {
+function Mn(e = mn, t = pn) {
 	let n = typeof e == "object" ? e : {
 		visualDuration: e,
 		keyframes: [0, 1],
@@ -1013,23 +953,20 @@ function q(e = K.visualDuration, t = K.bounce) {
 	}, r = n.keyframes[0], i = n.keyframes[n.keyframes.length - 1], a = {
 		done: !1,
 		value: r
-	}, { stiffness: o, damping: s, mass: c, duration: l, velocity: u, isResolvedFromDuration: d } = vn({
-		...n,
-		velocity: -/* @__PURE__ */ k(n.velocity || 0)
-	}), f = s / (2 * Math.sqrt(o * c)), p = /* @__PURE__ */ k(Math.sqrt(o / c)), m = f * p, h = {
+	}, { stiffness: o, damping: s, mass: c, duration: l, isResolvedFromDuration: u, isTimeDefined: d } = jn({ ...n }), f = (e) => d ? 0 : -/* @__PURE__ */ M(e), p = s / (2 * Math.sqrt(o * c)), m = /* @__PURE__ */ M(Math.sqrt(o / c)), h = p * m, g = {
 		target: i,
 		delta: i - r,
-		velocity: u || 0,
+		velocity: f(n.velocity || 0) || 0,
 		restSpeed: 0,
 		restDelta: 0
-	}, g = () => {
-		let e = Math.abs(h.delta) < 5;
-		h.restSpeed = n.restSpeed || (e ? K.restSpeed.granular : K.restSpeed.default), h.restDelta = n.restDelta || (e ? K.restDelta.granular : K.restDelta.default);
+	}, _ = () => {
+		let e = Math.abs(g.delta) < 5;
+		g.restSpeed = n.restSpeed || (e ? hn : gn), g.restDelta = n.restDelta || (e ? _n : vn);
 	};
-	g();
-	let _, v, y;
-	if (f < 1) {
-		let e = un(p, f), t = {
+	_();
+	let v, y, b;
+	if (p < 1) {
+		let e = wn(m, p), t = {
 			A: 0,
 			sinC: 0,
 			cosC: 0,
@@ -1038,78 +975,69 @@ function q(e = K.visualDuration, t = K.bounce) {
 			sin: 0,
 			cos: 0
 		};
-		y = () => {
-			t.A = (h.velocity + m * h.delta) / e, t.sinC = m * t.A + h.delta * e, t.cosC = m * h.delta - t.A * e;
+		b = () => {
+			t.A = (g.velocity + h * g.delta) / e, t.sinC = h * t.A + g.delta * e, t.cosC = h * g.delta - t.A * e;
 		};
 		let n = (n) => {
-			n !== t.t && (t.t = n, t.env = Math.exp(-m * n), t.sin = Math.sin(e * n), t.cos = Math.cos(e * n));
+			n !== t.t && (t.t = n, t.env = Math.exp(-h * n), t.sin = Math.sin(e * n), t.cos = Math.cos(e * n));
 		};
-		_ = (e) => (n(e), h.target - t.env * (t.A * t.sin + h.delta * t.cos)), v = (e) => (n(e), t.env * (t.sinC * t.sin + t.cosC * t.cos));
-	} else if (f === 1) {
-		_ = (e) => h.target - Math.exp(-p * e) * (h.delta + (h.velocity + p * h.delta) * e);
+		v = (e) => (n(e), g.target - t.env * (t.A * t.sin + g.delta * t.cos)), y = (e) => (n(e), t.env * (t.sinC * t.sin + t.cosC * t.cos));
+	} else if (p === 1) {
+		v = (e) => g.target - Math.exp(-m * e) * (g.delta + (g.velocity + m * g.delta) * e);
 		let e = { C: 0 };
-		y = () => {
-			e.C = h.velocity + p * h.delta;
-		}, v = (t) => Math.exp(-p * t) * (p * e.C * t - h.velocity);
+		b = () => {
+			e.C = g.velocity + m * g.delta;
+		}, y = (t) => Math.exp(-m * t) * (m * e.C * t - g.velocity);
 	} else {
-		let e = p * Math.sqrt(f * f - 1);
-		_ = (t) => {
-			let n = Math.exp(-m * t), r = Math.min(e * t, 300);
-			return h.target - n * ((h.velocity + m * h.delta) * Math.sinh(r) + e * h.delta * Math.cosh(r)) / e;
+		let e = m * Math.sqrt(p * p - 1), t = h - e, n = h + e, r = e < 1 || d ? Infinity : 300 / e, i = (e, t) => Math.exp(t > r ? (h - e) * r - h * t : -e * t), a = {
+			S: 0,
+			F: 0
 		};
-		let t = {
-			P: 0,
-			sinh: 0,
-			cosh: 0
-		};
-		y = () => {
-			t.P = (h.velocity + m * h.delta) / e, t.sinh = m * t.P - h.delta * e, t.cosh = m * h.delta - t.P * e;
-		}, v = (n) => {
-			let r = Math.exp(-m * n), i = Math.min(e * n, 300);
-			return r * (t.sinh * Math.sinh(i) + t.cosh * Math.cosh(i));
-		};
+		b = () => {
+			let t = (g.velocity + h * g.delta) / e;
+			a.S = (g.delta + t) / 2, a.F = (g.delta - t) / 2;
+		}, v = (e) => g.target - a.S * i(t, e) - a.F * i(n, e), y = (e) => t * a.S * i(t, e) + n * a.F * i(n, e);
 	}
-	y();
-	let b = !_n(n, gn) && _n(n, hn), x = d && l || null, S = {
+	b();
+	let x = u && l || null, S = {
 		calculatedDuration: x,
 		retarget: (e, t) => {
-			h.target = e[e.length - 1], h.delta = h.target - e[0], h.velocity = b ? 0 : -/* @__PURE__ */ k(t), n.restSpeed && n.restDelta || g(), S.calculatedDuration = x, a.done = !1, y();
+			g.target = e[e.length - 1], g.delta = g.target - e[0], g.velocity = f(t), n.restSpeed && n.restDelta || _(), S.calculatedDuration = x, a.done = !1, b();
 		},
-		velocity: (e) => /* @__PURE__ */ O(v(e)),
+		velocity: (e) => /* @__PURE__ */ j(y(e)),
 		next: (e) => {
-			let t = _(e);
-			if (d) a.done = e >= l;
+			let t = v(e);
+			if (u) a.done = e >= l;
 			else {
-				let n = /* @__PURE__ */ O(v(e));
-				a.done = Math.abs(n) <= h.restSpeed && Math.abs(h.target - t) <= h.restDelta;
+				let n = /* @__PURE__ */ j(y(e));
+				a.done = Math.abs(n) <= g.restSpeed && Math.abs(g.target - t) <= g.restDelta;
 			}
-			return a.value = a.done ? h.target : t, a;
+			return a.value = a.done ? g.target : t, a;
 		},
 		toString: () => {
-			let e = Math.min(cn(S), sn), t = on((t) => S.next(e * t).value, e, 30);
+			let e = Math.min(sn(S), on), t = an((t) => S.next(e * t).value, e, 30);
 			return e + "ms " + t;
 		},
 		toTransition: () => {}
 	};
 	return S;
 }
-q.applyToOptions = (e) => {
-	let t = ln(e, 100, q);
-	return e.ease = t.ease, e.duration = /* @__PURE__ */ O(t.duration), e.type = "keyframes", e;
-};
-//#endregion
-//#region node_modules/motion-dom/dist/es/animation/generators/inertia.mjs
-function yn({ keyframes: e, velocity: t = 0, power: n = .8, timeConstant: r = 325, bounceDamping: i = 10, bounceStiffness: a = 500, modifyTarget: o, min: s, max: c, restDelta: l = .5, restSpeed: u }) {
+var Nn = /* @__PURE__ */ Object.assign(Mn, { applyToOptions: (e) => {
+	let t = cn(e, 100, Mn);
+	return e.ease = t.ease, e.duration = /* @__PURE__ */ j(t.duration), e.type = "keyframes", e;
+} });
+// node_modules/motion-dom/dist/es/animation/generators/inertia.mjs
+function Pn({ keyframes: e, velocity: t = 0, power: n = .8, timeConstant: r = 325, bounceDamping: i = 10, bounceStiffness: a = 500, modifyTarget: o, min: s, max: c, restDelta: l = .5, restSpeed: u }) {
 	let d = e[0], f = {
 		done: !1,
 		value: d
-	}, p = (e) => e < s || e > c, m = (e) => s === void 0 ? c : c === void 0 || Math.abs(s - e) < Math.abs(c - e) ? s : c, h = n * t, g = d + h, _ = o === void 0 ? g : o(g);
+	}, p = (e) => e < s || e > c, m = (e) => s === void 0 ? c : c === void 0 || Math.abs(s - e) < Math.abs(c - e) ? s : c, h = n * t, g = d + h, _ = o ? o(g) : g;
 	_ !== g && (h = _ - d);
 	let v = (e) => -h * Math.exp(-e / r), y = (e) => {
 		let t = v(e);
-		f.done = Math.abs(t) <= l, f.value = f.done ? _ : _ + t;
+		f.done = Math.abs(t) <= l, f.value = f.done ? _ : e ? _ + t : d;
 	}, b, x, S = (e) => {
-		p(f.value) && (b = e, x = q({
+		p(f.value) && (b = e, x = Nn({
 			keyframes: [f.value, m(f.value)],
 			velocity: -v(e) / r * 1e3,
 			damping: i,
@@ -1126,119 +1054,128 @@ function yn({ keyframes: e, velocity: t = 0, power: n = .8, timeConstant: r = 32
 		}
 	};
 }
-//#endregion
-//#region node_modules/motion-dom/dist/es/utils/interpolate.mjs
-function bn(e, t, n) {
-	let r = [], i = n || E.mix || rn, a = e.length - 1;
-	for (let n = 0; n < a; n++) {
-		let a = i(e[n], e[n + 1]);
-		t && (a = xe(Array.isArray(t) ? t[n] || D : t, a)), r.push(a);
+// node_modules/motion-dom/dist/es/utils/interpolate.mjs
+function Fn(e, t, n) {
+	let r = [], i = A.mix || Xt, a = e.length - 1;
+	for (let o = 0; o < a; o++) {
+		let a = n?.(e[o], e[o + 1]) || i(e[o], e[o + 1]);
+		t && (a = _e(Array.isArray(t) ? t[o] || ge : t, a)), r.push(a);
 	}
 	return r;
 }
-function xn(e, t, { clamp: n = !0, ease: r, mixer: i } = {}) {
+function In(e, t, { clamp: n = !0, ease: r, mixer: i } = {}) {
 	let a = e.length;
-	if (T(a === t.length, "Both input and output ranges must be the same length", "range-length"), a === 1) return () => t[0];
+	if (process.env.NODE_ENV !== "production" && k(a === t.length, "Both input and output ranges must be the same length", "range-length"), a === 1) return () => t[0];
 	if (a === 2 && t[0] === t[1]) return () => t[1];
 	let o = e[0] === e[1];
 	e[0] > e[a - 1] && (e = [...e].reverse(), t = [...t].reverse());
-	let s = bn(t, r, i), c = s.length, l = (n) => {
+	let s = Fn(t, r, i), c = s.length, l = (n) => {
 		if (o && n < e[0]) return t[0];
 		let r = 0;
 		if (c > 1) for (; r < e.length - 2 && !(n < e[r + 1]); r++);
-		let i = /* @__PURE__ */ Se(e[r], e[r + 1], n);
+		let i = /* @__PURE__ */ ve(e[r], e[r + 1], n);
 		return s[r](i);
 	};
-	return n ? (t) => l(C(e[0], e[a - 1], t)) : l;
+	return n ? (t) => l(D(e[0], e[a - 1], t)) : l;
 }
-//#endregion
-//#region node_modules/motion-dom/dist/es/animation/keyframes/offsets/fill.mjs
-function Sn(e, t) {
+// node_modules/motion-dom/dist/es/animation/keyframes/offsets/fill.mjs
+function Ln(e, t) {
 	let n = e[e.length - 1];
 	for (let r = 1; r <= t; r++) {
-		let i = /* @__PURE__ */ Se(0, t, r);
-		e.push(G(n, 1, i));
+		let i = /* @__PURE__ */ ve(0, t, r);
+		e.push(H(n, 1, i));
 	}
 }
-//#endregion
-//#region node_modules/motion-dom/dist/es/animation/keyframes/offsets/default.mjs
-function Cn(e) {
+// node_modules/motion-dom/dist/es/animation/keyframes/offsets/default.mjs
+function W(e) {
 	let t = [0];
-	return Sn(t, e.length - 1), t;
+	return Ln(t, e.length - 1), t;
 }
-//#endregion
-//#region node_modules/motion-dom/dist/es/animation/keyframes/offsets/time.mjs
-function wn(e, t) {
+// node_modules/motion-dom/dist/es/animation/keyframes/offsets/time.mjs
+function Rn(e, t) {
 	return e.map((e) => e * t);
 }
-//#endregion
-//#region node_modules/motion-dom/dist/es/animation/generators/keyframes.mjs
-function Tn(e, t) {
-	return e.map(() => t || Ue).splice(0, e.length - 1);
+// node_modules/motion-dom/dist/es/animation/generators/keyframes.mjs
+function zn(e, t) {
+	return e.map(() => t || Le).splice(0, e.length - 1);
 }
-function J({ duration: e = 300, keyframes: t, times: n, ease: r = "easeInOut" }) {
-	let i = /* @__PURE__ */ We(r) ? r.map(Ye) : Ye(r), a = {
+function G({ duration: e = 300, keyframes: t, times: n, ease: r = "easeInOut", mixer: i }) {
+	let a = typeof t[0] == "number" ? void 0 : i, o = /* @__PURE__ */ Re(r) ? r.map(Ue) : Ue(r) || Le, s = {
 		done: !1,
 		value: t[0]
-	};
-	if (t.length === 2 && !Array.isArray(i) && (!n || n.length !== 2 || n[0] === 0 && n[1] === 1)) {
-		let [n, r] = t, o = n === r ? void 0 : (E.mix || rn)(n, r);
+	}, c = -1;
+	if (!a) {
+		for (let e = 1; e < t.length; e++) if (t[e] !== t[e - 1]) {
+			if (c >= 0) {
+				c = -2;
+				break;
+			}
+			c = e - 1;
+		}
+	}
+	if (c >= 0) {
+		let r = n && n.length === t.length ? n : W(t), i = r[c] * e, a = r[c + 1] * e, l = t[c], u = t[c + 1], d = Array.isArray(o) ? o[c] : o, f = (A.mix || Xt)(l, u), p = t.length - 2;
 		return {
 			calculatedDuration: e,
-			next: (t) => (a.value = o ? o(i(e > 0 ? C(0, 1, t / e) : 1)) : r, a.done = t >= e, a)
+			next: (t) => (s.value = c && t < i ? f(0) : c < p && (t >= a || !e) ? typeof u == "number" ? u : f(1) : f(d(t >= a || !e ? 1 : t <= i ? 0 : (t - i) / (a - i))), s.done = t >= e, s)
 		};
 	}
-	let o = xn(wn(n && n.length === t.length ? n : Cn(t), e), t, { ease: Array.isArray(i) ? i : Tn(t, i) });
+	let l = In(Rn(n && n.length === t.length ? n : W(t), e), t, {
+		ease: Array.isArray(o) ? o : zn(t, o),
+		mixer: a
+	});
 	return {
 		calculatedDuration: e,
-		next: (t) => (a.value = o(t), a.done = t >= e, a)
+		next: (t) => (s.value = l(t), s.done = t >= e, s)
 	};
 }
-//#endregion
-//#region node_modules/motion-dom/dist/es/animation/generators/utils/velocity.mjs
-var En = 5;
-function Dn(e, t, n) {
-	let r = Math.max(t - En, 0);
-	return /* @__PURE__ */ we(n - e(r), t - r);
+// node_modules/motion-dom/dist/es/animation/generators/utils/velocity.mjs
+var Bn = 5;
+function Vn(e, t, n) {
+	let r = Math.max(t - Bn, 0);
+	return /* @__PURE__ */ be(n - e(r), t - r);
 }
-function On(e, t, n = 0) {
-	return t <= 0 ? n : e.velocity ? e.velocity(t) : Dn((t) => e.next(t).value, t, e.next(t).value);
+function Hn(e, t, n = 0) {
+	return t <= 0 ? n : e.velocity ? e.velocity(t) : Vn((t) => e.next(t).value, t, e.next(t).value);
 }
-//#endregion
-//#region node_modules/motion-dom/dist/es/animation/keyframes/get-final.mjs
-var kn = (e) => e !== null;
-function An(e, { repeat: t, repeatType: n = "loop" }, r, i = 1) {
-	let a = e.filter(kn), o = i < 0 || t && n !== "loop" && t % 2 == 1 ? 0 : a.length - 1;
-	return !o || r === void 0 ? a[o] : r;
+// node_modules/motion-dom/dist/es/animation/keyframes/get-final.mjs
+function Un(e, { repeat: t, repeatType: n = "loop" }, r, i = 1) {
+	let a, o, s = 0;
+	for (let t = 0; t < e.length; t++) {
+		let n = e[t];
+		n !== null && (s++ || (a = n), o = n);
+	}
+	let c = i < 0 || t && n !== "loop" && t % 2 == 1 ? 0 : s - 1;
+	return !c || r === void 0 ? c ? o : a : r;
 }
-//#endregion
-//#region node_modules/motion-dom/dist/es/animation/utils/replace-transition-type.mjs
-var jn = {
-	decay: yn,
-	inertia: yn,
-	tween: J,
-	keyframes: J,
-	spring: q
+// node_modules/motion-dom/dist/es/animation/utils/replace-transition-type.mjs
+var Wn = {
+	decay: Pn,
+	inertia: Pn,
+	tween: G,
+	keyframes: G,
+	spring: Nn
 };
-function Mn(e) {
-	typeof e.type == "string" && (e.type = jn[e.type]);
+function Gn(e) {
+	typeof e.type == "string" && (e.type = Wn[e.type]);
 }
-//#endregion
-//#region node_modules/motion-dom/dist/es/animation/utils/notify-inspector.mjs
-function Nn(e, t) {
+// node_modules/motion-dom/dist/es/animation/utils/resolve-start-time.mjs
+var Kn = 40, qn = (e, t) => t - e > Kn && !A.useManualTiming ? t : e;
+// node_modules/motion-dom/dist/es/animation/utils/notify-inspector.mjs
+function Jn(e, t) {
 	return {
 		kind: e,
 		animation: t,
-		timestamp: N.now(),
-		frameTimestamp: M.timestamp,
-		frameIsProcessing: M.isProcessing
+		timestamp: P.now(),
+		frameTimestamp: N.timestamp,
+		frameIsProcessing: N.isProcessing
 	};
 }
-function Pn(e, t, n) {
+function Yn(e, t, n) {
 	let r = globalThis.__MOTION_INSPECT__;
 	if (r) try {
 		r({
-			...Nn("animation-start", e),
+			...Jn("animation-start", e),
 			options: n ? {
 				...t,
 				...n
@@ -1246,9 +1183,8 @@ function Pn(e, t, n) {
 		});
 	} catch {}
 }
-//#endregion
-//#region node_modules/motion-dom/dist/es/animation/utils/WithPromise.mjs
-var Fn = class {
+// node_modules/motion-dom/dist/es/animation/utils/WithPromise.mjs
+var Xn = class {
 	constructor() {
 		this.isResolved = !1;
 	}
@@ -1266,21 +1202,21 @@ var Fn = class {
 	then(e, t) {
 		return this.finished.then(e, t);
 	}
-}, In = (e) => e / 100, Ln = class extends Fn {
+}, Zn = (e) => e / 100, Qn = (e) => Math.round(e * 1e4) / 1e4, K = class extends Xn {
 	constructor(e) {
 		super(), this.state = "idle", this.startTime = null, this.isStopped = !1, this.currentTime = 0, this.holdTime = null, this.playbackSpeed = 1, this.delayState = {
 			done: !1,
 			value: void 0
 		}, this.stop = () => {
 			let { motionValue: e } = this.options;
-			e && e.updatedAt !== N.now() && this.tick(N.now()), this.isStopped = !0, this.state !== "idle" && (this.teardown(), this.options.onStop?.());
-		}, this.options = e, this.initAnimation(), this.play(), e.autoplay === !1 && this.pause(), Pn(this, this.options);
+			e && e.updatedAt !== P.now() && this.tick(P.now()), this.isStopped = !0, this.state !== "idle" && (this.teardown(), this.options.onStop?.());
+		}, this.options = e, this.initAnimation(), this.play(), e.autoplay === !1 && this.pause(), Yn(this, this.options);
 	}
 	initAnimation() {
 		let { options: e } = this;
-		Mn(e);
-		let { type: t = J, repeat: n = 0, repeatDelay: r = 0, repeatType: i, velocity: a = 0 } = e, { keyframes: o } = e, s = t || J;
-		process.env.NODE_ENV !== "production" && s !== J && T(o.length <= 2, `Only two keyframes currently supported with spring and inertia animations. Trying to animate ${o}`, "spring-two-frames"), s !== J && typeof o[0] != "number" && (this.mixKeyframes = xe(In, rn(o[0], o[1])), o = [0, 100]);
+		Gn(e);
+		let { type: t = G, repeat: n = 0, repeatDelay: r = 0, repeatType: i, velocity: a = 0 } = e, { keyframes: o } = e, s = t || G;
+		process.env.NODE_ENV !== "production" && s !== G && k(o.length <= 2, `Only two keyframes currently supported with spring and inertia animations. Trying to animate ${o}`, "spring-two-frames"), this.mixKeyframes = void 0, s !== G && typeof o[0] != "number" && (this.mixKeyframes = _e(Zn, e.mixer?.(o[0], o[1]) || Xt(o[0], o[1])), o = [0, 100]);
 		let c = s(o === e.keyframes ? e : {
 			...e,
 			keyframes: o
@@ -1289,68 +1225,72 @@ var Fn = class {
 			...e,
 			keyframes: [...o].reverse(),
 			velocity: -a
-		})), c.calculatedDuration === null && (c.calculatedDuration = cn(c));
+		})), c.calculatedDuration === null && (c.calculatedDuration = sn(c));
 		let { calculatedDuration: l } = c;
 		this.calculatedDuration = l, this.resolvedDuration = l + r, this.totalDuration = this.resolvedDuration * (n + 1) - r, this.generator = c;
 	}
 	updateTime(e) {
-		let t = Math.round(e - this.startTime) * this.playbackSpeed;
-		this.currentTime = this.holdTime === null ? t : this.holdTime;
+		this.currentTime = this.holdTime ?? Math.round(e - this.startTime) * this.playbackSpeed;
 	}
 	tick(e, t = !1) {
-		let { generator: n, totalDuration: r, mixKeyframes: i, mirroredGenerator: a, resolvedDuration: o, calculatedDuration: s } = this;
+		let { generator: n, totalDuration: r, calculatedDuration: i } = this;
 		if (this.startTime === null) return n.next(0);
-		let { delay: c = 0, keyframes: l, repeat: u, repeatType: d, repeatDelay: f, type: p, onUpdate: m, finalKeyframe: h } = this.options;
-		this.speed > 0 ? this.startTime = Math.min(this.startTime, e) : this.speed < 0 && (this.startTime = Math.min(e - r / this.speed, this.startTime)), t ? this.currentTime = e : this.updateTime(e);
-		let g = this.currentTime - c * (this.playbackSpeed >= 0 ? 1 : -1), _ = this.playbackSpeed >= 0 ? g < 0 : g > r;
-		this.currentTime = Math.max(g, 0), this.state === "finished" && this.holdTime === null && (this.currentTime = r);
-		let v = this.currentTime, y = n;
-		if (u) {
-			let e = Math.min(this.currentTime, r) / o, t = Math.floor(e), n = e % 1;
-			!n && e >= 1 && (n = 1), n === 1 && t--, t = Math.min(t, u + 1), t % 2 && (d === "reverse" ? (n = 1 - n, f && (n -= f / o)) : d === "mirror" && (y = a)), v = C(0, 1, n) * o;
-		}
-		let b;
-		_ ? (this.delayState.value = l[0], b = this.delayState) : b = y.next(v), i && !_ && (b.value = i(b.value));
-		let { done: x } = b;
-		!_ && s !== null && (x = this.playbackSpeed >= 0 ? this.currentTime >= r : this.currentTime <= 0);
-		let S = this.holdTime === null && (this.state === "finished" || this.state === "running" && x);
-		return S && p !== yn && (b.value = An(l, this.options, h, this.speed)), m && m(b.value), S && this.finish(), b;
+		let { delay: a = 0, keyframes: o, type: s, onUpdate: c, finalKeyframe: l } = this.options;
+		this.startTime === this.pendingStartTime && (this.startTime = qn(this.startTime, e)), this.pendingStartTime = void 0, this.speed > 0 ? this.startTime = Math.min(this.startTime, e) : this.speed < 0 && (this.startTime = Math.min(e - r / this.speed, this.startTime)), t ? this.currentTime = e : this.updateTime(e);
+		let u = this.currentTime - a * (this.playbackSpeed >= 0 ? 1 : -1), d = this.playbackSpeed >= 0 ? u < 0 : u > r;
+		this.currentTime = Math.max(u, 0), this.state === "finished" && this.holdTime === null && (this.currentTime = r);
+		let f = this.generate(this.currentTime, d), { done: p } = f;
+		d || (p = this.playbackSpeed >= 0 ? i < Infinity ? this.currentTime >= r : p : this.currentTime <= 0);
+		let m = this.holdTime === null && (this.state === "finished" || this.state === "running" && p);
+		return m && s !== Pn && (f.value = Un(o, this.options, l, this.speed)), c && c(f.value), m && this.finish(), f;
 	}
-	then(e, t) {
-		return this.finished.then(e, t);
+	at(e) {
+		return this.holdTime ?? Qn((e - this.startTime) * this.playbackSpeed);
+	}
+	sampleAt(e, t) {
+		let { options: n, totalDuration: r } = this, i = this.at(e) - (n.delay || 0);
+		return i >= r && n.type !== Pn ? Un(n.keyframes, n, t ? void 0 : n.finalKeyframe) : this.generate(Math.max(i, 0), i < 0).value;
+	}
+	generate(e, t) {
+		let { generator: n, totalDuration: r, mixKeyframes: i, mirroredGenerator: a, resolvedDuration: o } = this, { keyframes: s, repeat: c, repeatType: l, repeatDelay: u } = this.options, d = e, f = n;
+		if (c) {
+			let t = Math.min(e, r) / o, n = Math.floor(t), i = t % 1;
+			!i && t >= 1 && (i = 1), i === 1 && n--, n = Math.min(n, c + 1), n % 2 && (l === "reverse" ? (i = 1 - i, u && (i -= u / o)) : l === "mirror" && (f = a)), d = D(0, 1, i) * o;
+		}
+		let p;
+		return t ? (this.delayState.value = s[0], p = this.delayState) : p = f.next(d), i && !t && (p.value = i(p.value)), p;
 	}
 	get duration() {
-		return /* @__PURE__ */ k(this.calculatedDuration);
+		return /* @__PURE__ */ M(this.calculatedDuration);
 	}
 	get iterationDuration() {
-		let { delay: e = 0 } = this.options || {};
-		return this.duration + /* @__PURE__ */ k(e);
+		return this.duration + /* @__PURE__ */ M(this.options.delay ?? 0);
 	}
 	get time() {
-		return /* @__PURE__ */ k(this.currentTime);
+		return /* @__PURE__ */ M(this.currentTime);
 	}
 	set time(e) {
-		e = /* @__PURE__ */ O(e), this.currentTime = e, this.startTime === null || this.holdTime !== null || this.playbackSpeed === 0 ? this.holdTime = e : this.driver && (this.startTime = this.driver.now() - e / this.playbackSpeed), this.driver ? this.driver.start(!1) : (this.startTime = 0, this.state = "paused", this.holdTime = e, this.tick(e));
+		this.state === "finished" && this.updateFinished(), e = /* @__PURE__ */ j(e), this.currentTime = e, this.startTime === null || this.holdTime !== null || this.playbackSpeed === 0 ? this.holdTime = e : this.driver && (this.startTime = this.driver.now() - e / this.playbackSpeed), this.driver ? this.driver.start(!1) : (this.startTime = 0, this.state = "paused", this.holdTime = e, this.tick(e));
 	}
 	getGeneratorVelocity() {
-		return On(this.generator, this.currentTime, this.options.velocity);
+		return Hn(this.generator, this.currentTime, this.options.velocity);
 	}
 	get speed() {
 		return this.playbackSpeed;
 	}
 	set speed(e) {
 		let t = this.playbackSpeed !== e;
-		t && this.driver && this.updateTime(N.now()), this.playbackSpeed = e, t && this.driver && (this.time = /* @__PURE__ */ k(this.currentTime));
+		t && this.driver && this.updateTime(P.now()), this.playbackSpeed = e, t && this.driver && (this.time = /* @__PURE__ */ M(this.currentTime));
 	}
 	play() {
 		if (this.isStopped) return;
-		let { driver: e = an, startTime: t } = this.options;
+		let { driver: e = rn, startTime: t } = this.options;
 		this.driver ||= e((e) => this.tick(e)), this.options.onPlay?.();
 		let n = this.driver.now();
-		this.state === "finished" ? (this.updateFinished(), this.startTime = n) : this.holdTime === null ? this.startTime ||= t ?? n : this.startTime = n - this.holdTime, this.state === "finished" && this.speed < 0 && (this.startTime += this.calculatedDuration), this.holdTime = null, this.state = "running", this.driver.start();
+		this.state === "finished" ? (this.updateFinished(), this.startTime = n) : this.holdTime === null ? this.startTime ||= t ?? (this.pendingStartTime = n) : this.startTime = n - this.holdTime / (this.playbackSpeed || 1), this.state === "finished" && this.speed < 0 && (this.startTime += this.calculatedDuration), this.holdTime = null, this.state = "running", this.driver.start();
 	}
 	pause() {
-		this.state = "paused", this.updateTime(N.now()), this.holdTime = this.currentTime;
+		this.state = "paused", this.updateTime(P.now()), this.holdTime = this.currentTime;
 	}
 	complete() {
 		this.state !== "running" && this.play(), this.state = "finished", this.holdTime = null;
@@ -1362,10 +1302,7 @@ var Fn = class {
 		this.holdTime = null, this.startTime = 0, this.tick(0), this.teardown(), this.options.onCancel?.();
 	}
 	teardown() {
-		this.state = "idle", this.stopDriver(), this.startTime = this.holdTime = null;
-	}
-	stopDriver() {
-		this.driver &&= (this.driver.stop(), void 0);
+		this.state = "idle", this.driver?.stop(), this.driver = void 0, this.startTime = this.holdTime = null;
 	}
 	sample(e) {
 		return this.startTime = 0, this.tick(e, !0);
@@ -1373,204 +1310,194 @@ var Fn = class {
 	attachTimeline(e) {
 		return this.options.allowFlatten && (this.options.type = "keyframes", this.options.ease = "linear", this.initAnimation()), this.driver?.stop(), e.observe(this);
 	}
-}, Rn = /* @__PURE__ */ new Set([
+}, $n = /* @__PURE__ */ new Set([
 	"brightness",
 	"contrast",
 	"saturate",
 	"opacity"
 ]);
-function zn(e) {
+function er(e) {
 	let [t, n] = e.slice(0, -1).split("(");
 	if (t === "drop-shadow") return e;
-	let [r] = n.match(ut) || [];
+	let [r] = n.match($e) || [];
 	if (!r) return e;
-	let i = n.replace(r, ""), a = +!!Rn.has(t);
+	let i = n.replace(r, ""), a = +!!$n.has(t);
 	return r !== n && (a *= 100), t + "(" + a + i + ")";
 }
-var Bn = /\b([a-z-]*)\(.*?\)/gu, Vn = {
-	...W,
+var tr = /\b([a-z-]*)\(.*?\)/gu, nr = {
+	...V,
 	getAnimatableNone: (e) => {
-		let t = e.match(Bn);
-		return t ? t.map(zn).join(" ") : e;
+		let t = e.match(tr);
+		return t ? t.map(er).join(" ") : e;
 	}
-}, Hn = {
-	...W,
+}, rr = {
+	...V,
 	getAnimatableNone: (e) => {
-		let t = W.parse(e);
-		return W.createTransformer(e)(t.map((e) => typeof e == "number" ? 0 : typeof e == "object" ? {
+		let t = V.parse(e);
+		return V.createTransformer(e)(t.map((e) => typeof e == "number" ? 0 : typeof e == "object" ? {
 			...e,
 			alpha: 1
 		} : e));
 	}
-}, Un = {
+}, ir = {
 	...F,
 	transform: Math.round
-}, Wn = {
-	rotate: R,
-	pathRotation: R,
-	rotateX: R,
-	rotateY: R,
-	rotateZ: R,
-	scale: lt,
-	scaleX: lt,
-	scaleY: lt,
-	scaleZ: lt,
-	skew: R,
-	skewX: R,
-	skewY: R,
-	distance: B,
-	translateX: B,
-	translateY: B,
-	translateZ: B,
-	x: B,
-	y: B,
-	z: B,
-	perspective: B,
-	transformPerspective: B,
-	opacity: ct,
-	originX: xt,
-	originY: xt,
-	originZ: B
-}, Y = {
-	borderWidth: B,
-	borderTopWidth: B,
-	borderRightWidth: B,
-	borderBottomWidth: B,
-	borderLeftWidth: B,
-	borderRadius: B,
-	borderTopLeftRadius: B,
-	borderTopRightRadius: B,
-	borderBottomRightRadius: B,
-	borderBottomLeftRadius: B,
-	width: B,
-	maxWidth: B,
-	height: B,
-	maxHeight: B,
-	top: B,
-	right: B,
-	bottom: B,
-	left: B,
-	inset: B,
-	insetBlock: B,
-	insetBlockStart: B,
-	insetBlockEnd: B,
-	insetInline: B,
-	insetInlineStart: B,
-	insetInlineEnd: B,
-	padding: B,
-	paddingTop: B,
-	paddingRight: B,
-	paddingBottom: B,
-	paddingLeft: B,
-	paddingBlock: B,
-	paddingBlockStart: B,
-	paddingBlockEnd: B,
-	paddingInline: B,
-	paddingInlineStart: B,
-	paddingInlineEnd: B,
-	margin: B,
-	marginTop: B,
-	marginRight: B,
-	marginBottom: B,
-	marginLeft: B,
-	marginBlock: B,
-	marginBlockStart: B,
-	marginBlockEnd: B,
-	marginInline: B,
-	marginInlineStart: B,
-	marginInlineEnd: B,
-	fontSize: B,
-	backgroundPositionX: B,
-	backgroundPositionY: B,
-	...Wn,
-	zIndex: Un,
-	fillOpacity: ct,
-	strokeOpacity: ct,
-	numOctaves: Un
-}, Gn = {
-	...Y,
-	color: H,
-	backgroundColor: H,
-	outlineColor: H,
-	fill: H,
-	stroke: H,
-	borderColor: H,
-	borderTopColor: H,
-	borderRightColor: H,
-	borderBottomColor: H,
-	borderLeftColor: H,
-	filter: Vn,
-	WebkitFilter: Vn,
-	mask: Hn,
-	WebkitMask: Hn
-}, Kn = (e) => Gn[e], qn = /*@__PURE__*/ new Set([Vn, Hn]);
-function Jn(e, t) {
-	let n = Kn(e);
-	return qn.has(n) || (n = W), n.getAnimatableNone ? n.getAnimatableNone(t) : void 0;
+}, ar = {
+	rotate: L,
+	pathRotation: L,
+	rotateX: L,
+	rotateY: L,
+	rotateZ: L,
+	scale: Qe,
+	scaleX: Qe,
+	scaleY: Qe,
+	scaleZ: Qe,
+	skew: L,
+	skewX: L,
+	skewY: L,
+	distance: R,
+	translateX: R,
+	translateY: R,
+	translateZ: R,
+	x: R,
+	y: R,
+	z: R,
+	perspective: R,
+	transformPerspective: R,
+	opacity: Ze,
+	originX: pt,
+	originY: pt,
+	originZ: R
+}, q = {
+	borderWidth: R,
+	borderTopWidth: R,
+	borderRightWidth: R,
+	borderBottomWidth: R,
+	borderLeftWidth: R,
+	borderRadius: R,
+	borderTopLeftRadius: R,
+	borderTopRightRadius: R,
+	borderBottomRightRadius: R,
+	borderBottomLeftRadius: R,
+	width: R,
+	maxWidth: R,
+	height: R,
+	maxHeight: R,
+	top: R,
+	right: R,
+	bottom: R,
+	left: R,
+	inset: R,
+	insetBlock: R,
+	insetBlockStart: R,
+	insetBlockEnd: R,
+	insetInline: R,
+	insetInlineStart: R,
+	insetInlineEnd: R,
+	padding: R,
+	paddingTop: R,
+	paddingRight: R,
+	paddingBottom: R,
+	paddingLeft: R,
+	paddingBlock: R,
+	paddingBlockStart: R,
+	paddingBlockEnd: R,
+	paddingInline: R,
+	paddingInlineStart: R,
+	paddingInlineEnd: R,
+	margin: R,
+	marginTop: R,
+	marginRight: R,
+	marginBottom: R,
+	marginLeft: R,
+	marginBlock: R,
+	marginBlockStart: R,
+	marginBlockEnd: R,
+	marginInline: R,
+	marginInlineStart: R,
+	marginInlineEnd: R,
+	fontSize: R,
+	backgroundPositionX: R,
+	backgroundPositionY: R,
+	...ar,
+	zIndex: ir,
+	fillOpacity: Ze,
+	strokeOpacity: Ze,
+	numOctaves: ir
+}, or = {
+	...q,
+	color: B,
+	backgroundColor: B,
+	outlineColor: B,
+	fill: B,
+	stroke: B,
+	borderColor: B,
+	borderTopColor: B,
+	borderRightColor: B,
+	borderBottomColor: B,
+	borderLeftColor: B,
+	filter: nr,
+	WebkitFilter: nr,
+	mask: rr,
+	WebkitMask: rr
+}, sr = (e) => or[e], cr = /*@__PURE__*/ new Set([nr, rr]), lr, ur, dr;
+function fr(e, t) {
+	if (e === lr && t === ur) return dr;
+	let n = sr(e);
+	return cr.has(n) || (n = V), dr = n.getAnimatableNone ? n.getAnimatableNone(t) : void 0, lr = e, ur = t, dr;
 }
-//#endregion
-//#region node_modules/motion-dom/dist/es/animation/keyframes/utils/fill-wildcards.mjs
-function Yn(e) {
+// node_modules/motion-dom/dist/es/animation/keyframes/utils/fill-wildcards.mjs
+function pr(e) {
 	for (let t = 1; t < e.length; t++) e[t] ?? (e[t] = e[t - 1]);
 }
-//#endregion
-//#region node_modules/motion-dom/dist/es/render/dom/parse-transform.mjs
-var X = (e) => e * 180 / Math.PI, Xn = (e) => Qn(X(Math.atan2(e[1], e[0]))), Zn = {
+// node_modules/motion-dom/dist/es/render/dom/parse-transform.mjs
+var J = (e) => e * 180 / Math.PI, mr = (e) => gr(J(Math.atan2(e[1], e[0]))), hr = {
 	x: 4,
 	y: 5,
 	translateX: 4,
 	translateY: 5,
 	scaleX: 0,
 	scaleY: 3,
+	scaleZ: () => 1,
 	scale: (e) => (Math.abs(e[0]) + Math.abs(e[3])) / 2,
-	rotate: Xn,
-	rotateZ: Xn,
-	skewX: (e) => X(Math.atan(e[1])),
-	skewY: (e) => X(Math.atan(e[2])),
+	rotate: mr,
+	rotateZ: mr,
+	skewX: (e) => J(Math.atan(e[1])),
+	skewY: (e) => J(Math.atan(e[2])),
 	skew: (e) => (Math.abs(e[1]) + Math.abs(e[2])) / 2
-}, Qn = (e) => (e %= 360, e < 0 && (e += 360), e), $n = Xn, er = (e) => Math.sqrt(e[0] * e[0] + e[1] * e[1]), tr = (e) => Math.sqrt(e[4] * e[4] + e[5] * e[5]), nr = {
+}, gr = (e) => (e %= 360, e < 0 && (e += 360), e), _r = mr, vr = (e) => Math.hypot(e[0], e[1]), yr = (e) => Math.hypot(e[4], e[5]), br = {
 	x: 12,
 	y: 13,
 	z: 14,
 	translateX: 12,
 	translateY: 13,
 	translateZ: 14,
-	scaleX: er,
-	scaleY: tr,
-	scale: (e) => (er(e) + tr(e)) / 2,
-	rotateX: (e) => Qn(X(Math.atan2(e[6], e[5]))),
-	rotateY: (e) => Qn(X(Math.atan2(-e[2], e[0]))),
-	rotateZ: $n,
-	rotate: $n,
-	skewX: (e) => X(Math.atan(e[4])),
-	skewY: (e) => X(Math.atan(e[1])),
+	scaleX: vr,
+	scaleY: yr,
+	scaleZ: (e) => Math.hypot(e[8], e[9], e[10]),
+	scale: (e) => (vr(e) + yr(e)) / 2,
+	rotateX: (e) => gr(J(Math.atan2(e[6], e[5]))),
+	rotateY: (e) => gr(J(Math.atan2(-e[2], e[0]))),
+	rotateZ: _r,
+	rotate: _r,
+	skewX: (e) => J(Math.atan(e[4])),
+	skewY: (e) => J(Math.atan(e[1])),
 	skew: (e) => (Math.abs(e[1]) + Math.abs(e[4])) / 2
 };
-function rr(e) {
+function xr(e) {
 	return +!!e.includes("scale");
 }
-function ir(e, t) {
-	if (!e || e === "none") return rr(t);
-	let n = e.match(/^matrix3d\(([-\d.e\s,]+)\)$/u), r, i;
-	if (n) r = nr, i = n;
-	else {
-		let t = e.match(/^matrix\(([-\d.e\s,]+)\)$/u);
-		r = Zn, i = t;
-	}
-	if (!i) return rr(t);
-	let a = r[t], o = i[1].split(",").map(or);
-	return typeof a == "function" ? a(o) : o[a];
+function Sr(e, t) {
+	if (!e || e === "none") return xr(t);
+	let n = e.match(/^matrix(3d)?\(([-\d.e\s,]+)\)$/u);
+	if (!n) return xr(t);
+	let r = (n[1] ? br : hr)[t], i = n[2].split(",").map((e) => parseFloat(e));
+	return typeof r == "function" ? r(i) : i[r];
 }
-var ar = (e, t) => {
+var Cr = (e, t) => {
 	let { transform: n = "none" } = getComputedStyle(e);
-	return ir(n, t);
-};
-function or(e) {
-	return parseFloat(e.trim());
-}
-//#endregion
-//#region node_modules/motion-dom/dist/es/render/utils/keys-transform.mjs
-var sr = [
+	return Sr(n, t);
+}, Y = [
 	"transformPerspective",
 	"x",
 	"y",
@@ -1581,6 +1508,7 @@ var sr = [
 	"scale",
 	"scaleX",
 	"scaleY",
+	"scaleZ",
 	"rotate",
 	"rotateX",
 	"rotateY",
@@ -1588,14 +1516,14 @@ var sr = [
 	"skew",
 	"skewX",
 	"skewY"
-], cr = /* @__PURE__ */ new Set([...sr, "pathRotation"]), lr = (e) => e === F || e === B, ur = /* @__PURE__ */ new Set([
+], X = /* @__PURE__ */ new Set([...Y, "pathRotation"]), wr = (e) => e === F || e === R, Tr = /* @__PURE__ */ new Set([
 	"x",
 	"y",
 	"z"
-]), dr = sr.filter((e) => !ur.has(e));
-function fr(e) {
+]), Er = /* @__PURE__ */ Y.filter((e) => !Tr.has(e));
+function Dr(e) {
 	let t = [];
-	return dr.forEach((n) => {
+	return Er.forEach((n) => {
 		let r = e.getValue(n);
 		if (r !== void 0) {
 			let e = r.get(), i = +!!n.startsWith("scale");
@@ -1604,16 +1532,16 @@ function fr(e) {
 		}
 	}), t;
 }
-var pr = /* @__PURE__ */ new Set(["bottom", "right"]);
-function mr(e, t, n, r, i, a) {
+var Or = /* @__PURE__ */ new Set(["bottom", "right"]);
+function kr(e, t, n, r, i, a) {
 	let o = parseFloat(e);
 	if (!isNaN(o)) return o;
 	let { min: s, max: c } = t()[n], l = c - s;
 	return a === "border-box" ? l : l - parseFloat(r) - parseFloat(i);
 }
-var Z = {
-	width: ({ width: e, paddingLeft: t = "0", paddingRight: n = "0", boxSizing: r }, i) => mr(e, i, "x", t, n, r),
-	height: ({ height: e, paddingTop: t = "0", paddingBottom: n = "0", boxSizing: r }, i) => mr(e, i, "y", t, n, r),
+var Ar = ({ transform: e }) => Sr(e, "x"), jr = ({ transform: e }) => Sr(e, "y"), Mr = {
+	width: ({ width: e, paddingLeft: t = "0", paddingRight: n = "0", boxSizing: r }, i) => kr(e, i, "x", t, n, r),
+	height: ({ height: e, paddingTop: t = "0", paddingBottom: n = "0", boxSizing: r }, i) => kr(e, i, "y", t, n, r),
 	top: ({ top: e }) => parseFloat(e),
 	left: ({ left: e }) => parseFloat(e),
 	bottom: ({ top: e }, t) => {
@@ -1624,22 +1552,20 @@ var Z = {
 		let { x: n } = t();
 		return parseFloat(e) + (n.max - n.min);
 	},
-	x: ({ transform: e }) => ir(e, "x"),
-	y: ({ transform: e }) => ir(e, "y")
-};
-Z.translateX = Z.x, Z.translateY = Z.y;
-//#endregion
-//#region node_modules/motion-dom/dist/es/animation/keyframes/KeyframesResolver.mjs
-var Q = /* @__PURE__ */ new Set(), hr = !1, gr = !1, _r = !1;
-function vr() {
-	if (gr) {
+	x: Ar,
+	y: jr,
+	translateX: Ar,
+	translateY: jr
+}, Z = /* @__PURE__ */ new Set(), Nr = !1, Pr = !1, Fr = !1;
+function Ir() {
+	if (Pr) {
 		let e = [], t = /* @__PURE__ */ new Set(), n = /* @__PURE__ */ new Set();
-		Q.forEach((r) => {
-			r.needsMeasurement && (e.push(r), t.add(r.element), pr.has(r.name) && n.add(r.element));
+		Z.forEach((r) => {
+			r.needsMeasurement && (e.push(r), t.add(r.element), Or.has(r.name) && n.add(r.element));
 		});
 		let r = /* @__PURE__ */ new Map();
 		n.forEach((e) => {
-			let t = fr(e);
+			let t = Dr(e);
 			t.length && (r.set(e, t), e.render());
 		}), e.forEach((e) => e.measureInitialState()), t.forEach((e) => {
 			e.render();
@@ -1651,29 +1577,29 @@ function vr() {
 			e.suspendedScrollY !== void 0 && window.scrollTo(0, e.suspendedScrollY);
 		});
 	}
-	gr = !1, hr = !1, Q.forEach((e) => e.complete(_r)), Q.clear();
+	Pr = !1, Nr = !1, Z.forEach((e) => e.complete(Fr)), Z.clear();
 }
-function yr() {
-	Q.forEach((e) => {
-		e.readKeyframes(), e.needsMeasurement && (gr = !0);
+function Lr() {
+	Z.forEach((e) => {
+		e.readKeyframes(), e.needsMeasurement && (Pr = !0);
 	});
 }
-function br() {
-	_r = !0, yr(), vr(), _r = !1;
+function Rr() {
+	Fr = !0, Lr(), Ir(), Fr = !1;
 }
-function xr(e, t, n) {
+function zr(e, t, n) {
 	if (typeof e == "string") {
-		if (_e(e) || ye(e)) return parseFloat(e);
-		if (!W.test(e) && W.test(n)) return Jn(t, n);
+		if (fe(e) || me(e)) return parseFloat(e);
+		if (!V.test(e) && V.test(n)) return fr(t, n);
 	}
 	return e ?? void 0;
 }
-var Sr = class {
+var Br = class {
 	constructor(e, t, n, r, i, a = !1) {
 		this.state = "pending", this.isAsync = !1, this.needsMeasurement = !1, this.unresolvedKeyframes = [...e], this.onComplete = t, this.name = n, this.motionValue = r, this.element = i, this.isAsync = a;
 	}
 	scheduleResolve() {
-		this.state = "scheduled", this.isAsync ? (Q.add(this), hr || (hr = !0, j.read(yr), j.resolveKeyframes(vr))) : (this.readKeyframes(), this.complete());
+		this.state = "scheduled", this.isAsync ? (Z.add(this), Nr || (Nr = !0, U.read(Lr), U.resolveKeyframes(Ir))) : (this.readKeyframes(), this.complete());
 	}
 	readKeyframes() {
 		let { unresolvedKeyframes: e, name: t, element: n, motionValue: r } = this;
@@ -1681,92 +1607,86 @@ var Sr = class {
 			let i = r?.get(), a = e[e.length - 1];
 			if (i !== void 0) e[0] = i;
 			else if (n && t) {
-				let r = xr(n.readValue(t, a), t, a);
+				let r = zr(n.readValue(t, a), t, a);
 				r !== void 0 && (e[0] = r);
 			}
 			e[0] === void 0 && (e[0] = a), r && i === void 0 && r.set(e[0]);
 		}
-		Yn(e);
+		pr(e);
 	}
 	setFinalKeyframe() {}
 	measureInitialState() {}
 	renderEndStyles() {}
 	measureEndState() {}
 	complete(e = !1) {
-		this.state = "complete", this.onComplete(this.unresolvedKeyframes, this.finalKeyframe, e), Q.delete(this);
+		this.state = "complete", this.onComplete(this.unresolvedKeyframes, this.finalKeyframe, e), Z.delete(this);
 	}
 	cancel() {
-		this.state === "scheduled" && (Q.delete(this), this.state = "pending");
+		this.state === "scheduled" && (Z.delete(this), this.state = "pending");
 	}
 	resume() {
 		this.state === "pending" && this.scheduleResolve();
 	}
-}, Cr = (e) => e.startsWith("--");
-//#endregion
-//#region node_modules/motion-dom/dist/es/render/dom/style-set.mjs
-function wr(e, t, n) {
-	Cr(t) ? e.style.setProperty(t, n) : e.style[t] = n;
+}, Vr = (e) => e.startsWith("--");
+// node_modules/motion-dom/dist/es/render/dom/style-set.mjs
+function Hr(e, t, n) {
+	Vr(t) ? e.style.setProperty(t, n) : e.style[t] = n;
 }
-//#endregion
-//#region node_modules/motion-dom/dist/es/utils/supports/flags.mjs
-var Tr = {};
-//#endregion
-//#region node_modules/motion-dom/dist/es/utils/supports/memo.mjs
-function Er(e, t) {
-	let n = /* @__PURE__ */ be(e);
-	return () => Tr[t] ?? n();
+// node_modules/motion-dom/dist/es/utils/supports/flags.mjs
+var Ur = {};
+// node_modules/motion-dom/dist/es/utils/supports/memo.mjs
+function Wr(e, t) {
+	let n = /* @__PURE__ */ he(e);
+	return () => Ur[t] ?? n();
 }
-//#endregion
-//#region node_modules/motion-dom/dist/es/utils/supports/scroll-timeline.mjs
-var Dr = /* @__PURE__ */ Er(() => window.ScrollTimeline !== void 0, "scrollTimeline"), Or = /*@__PURE__*/ Er(() => {
+// node_modules/motion-dom/dist/es/utils/supports/scroll-timeline.mjs
+var Gr = /* @__PURE__ */ Wr(() => window.ScrollTimeline !== void 0, "scrollTimeline"), Kr = /*@__PURE__*/ Wr(() => {
 	try {
 		document.createElement("div").animate({ opacity: 0 }, { easing: "linear(0, 1)" });
 	} catch {
 		return !1;
 	}
 	return !0;
-}, "linearEasing"), kr = ([e, t, n, r]) => `cubic-bezier(${e}, ${t}, ${n}, ${r})`, Ar = {
+}, "linearEasing"), Q = ([e, t, n, r]) => `cubic-bezier(${e}, ${t}, ${n}, ${r})`, qr = {
 	linear: "linear",
 	ease: "ease",
 	easeIn: "ease-in",
 	easeOut: "ease-out",
 	easeInOut: "ease-in-out",
-	circIn: /*@__PURE__*/ kr([
+	circIn: /*@__PURE__*/ Q([
 		0,
 		.65,
 		.55,
 		1
 	]),
-	circOut: /*@__PURE__*/ kr([
+	circOut: /*@__PURE__*/ Q([
 		.55,
 		0,
 		1,
 		.45
 	]),
-	backIn: /*@__PURE__*/ kr([
+	backIn: /*@__PURE__*/ Q([
 		.31,
 		.01,
 		.66,
 		-.59
 	]),
-	backOut: /*@__PURE__*/ kr([
+	backOut: /*@__PURE__*/ Q([
 		.33,
 		1.53,
 		.69,
 		.99
 	])
 };
-//#endregion
-//#region node_modules/motion-dom/dist/es/animation/waapi/easing/map-easing.mjs
-function jr(e, t) {
-	if (e) return typeof e == "function" ? Or() ? on(e, t) : "ease-out" : /* @__PURE__ */ Ke(e) ? kr(e) : Array.isArray(e) ? e.map((e) => jr(e, t) || Ar.easeOut) : Ar[e];
+// node_modules/motion-dom/dist/es/animation/waapi/easing/map-easing.mjs
+function Jr(e, t) {
+	if (e) return typeof e == "function" ? Kr() ? an(e, t) : "ease-out" : /* @__PURE__ */ Be(e) ? Q(e) : Array.isArray(e) ? e.map((e) => Jr(e, t) || qr.easeOut) : qr[e];
 }
-//#endregion
-//#region node_modules/motion-dom/dist/es/animation/waapi/start-waapi-animation.mjs
-function Mr(e, t, n, { delay: r = 0, duration: i = 300, repeat: a = 0, repeatType: o = "loop", ease: s = "easeOut", times: c } = {}, l = void 0) {
+// node_modules/motion-dom/dist/es/animation/waapi/start-waapi-animation.mjs
+function Yr(e, t, n, { delay: r = 0, duration: i = 300, repeat: a = 0, repeatType: o = "loop", ease: s = "easeOut", times: c } = {}, l = void 0) {
 	let u = { [t]: n };
 	c && (u.offset = c);
-	let d = jr(s, i);
+	let d = Jr(s, i);
 	Array.isArray(d) && (u.easing = d);
 	let f = {
 		delay: r,
@@ -1778,51 +1698,46 @@ function Mr(e, t, n, { delay: r = 0, duration: i = 300, repeat: a = 0, repeatTyp
 	};
 	return l && (f.pseudoElement = l), e.animate(u, f);
 }
-//#endregion
-//#region node_modules/motion-dom/dist/es/animation/generators/utils/is-generator.mjs
-function Nr(e) {
+// node_modules/motion-dom/dist/es/animation/generators/utils/is-generator.mjs
+function Xr(e) {
 	return typeof e == "function" && "applyToOptions" in e;
 }
-//#endregion
-//#region node_modules/motion-dom/dist/es/animation/waapi/utils/apply-generator.mjs
-function Pr({ type: e, ...t }) {
-	return Nr(e) && Or() ? e.applyToOptions(t) : (t.duration ??= 300, t.ease ??= "easeOut", t);
+// node_modules/motion-dom/dist/es/animation/waapi/utils/apply-generator.mjs
+function Zr({ type: e, ...t }) {
+	return Xr(e) && Kr() ? e.applyToOptions(t) : (t.duration ??= 300, t.ease ??= "easeOut", t);
 }
-//#endregion
-//#region node_modules/motion-dom/dist/es/animation/NativeAnimation.mjs
-var Fr = class extends Fn {
+// node_modules/motion-dom/dist/es/animation/NativeAnimation.mjs
+var Qr = class extends Xn {
 	constructor(e) {
 		if (super(), this.finishedTime = null, this.isStopped = !1, this.manualStartTime = null, !e) return;
 		let { element: t, name: n, keyframes: r, pseudoElement: i, allowFlatten: a = !1, finalKeyframe: o, onComplete: s } = e;
-		this.isPseudoElement = !!i, this.allowFlatten = a, this.options = e, T(typeof e.type != "string", "Mini animate() doesn't support \"type\" as a string.", "mini-spring");
-		let c = Pr(e);
-		this.animation = Mr(t, n, r, c, i), c.autoplay === !1 && this.animation.pause(), this.animation.onfinish = () => {
-			if (this.finishedTime = this.time, !i) {
-				let e = An(r, this.options, o, this.speed);
-				this.updateMotionValue && this.updateMotionValue(e), wr(t, n, e), this.animation.cancel();
+		this.isPseudoElement = !!i, this.allowFlatten = a, this.options = e, typeof process < "u" && process.env.NODE_ENV !== "production" && k(typeof e.type != "string", "Mini animate() doesn't support \"type\" as a string.", "mini-spring");
+		let c = Zr(e);
+		this.animation = Yr(t, n, r, c, i), c.autoplay === !1 && this.animation.pause(), this.animation.onfinish = this.onFinish = () => {
+			if (this.animation.onfinish = null, this.finishedTime = this.time, !i) {
+				let e = Un(r, this.options, o, this.speed);
+				this.updateMotionValue?.(e), Hr(t, n, e), this.animation.cancel();
 			}
 			s?.(), this.notifyFinished();
-		}, Pn(this, e, c);
+		}, Yn(this, e, c);
 	}
 	play() {
-		this.isStopped || (this.manualStartTime = null, this.animation.play(), this.state === "finished" && this.updateFinished());
+		this.isStopped || (this.manualStartTime = null, this.animation.onfinish = this.onFinish, this.animation.play(), this.state === "finished" && this.updateFinished());
 	}
 	pause() {
 		this.animation.pause();
 	}
 	complete() {
-		this.animation.finish?.();
+		this.isStopped || (this.animation.onfinish = this.onFinish), this.animation.finish?.();
 	}
 	cancel() {
+		this.animation.onfinish = null;
 		try {
 			this.animation.cancel();
 		} catch {}
 	}
 	stop() {
-		if (this.isStopped) return;
-		this.isStopped = !0;
-		let { state: e } = this;
-		e !== "idle" && e !== "finished" && (this.updateMotionValue ? this.updateMotionValue() : this.commitStyles(), this.isPseudoElement || this.cancel());
+		this.isStopped || (this.isStopped = !0, this.state !== "idle" && this.finishedTime === null && (this.updateMotionValue ? this.updateMotionValue() : this.commitStyles(), this.isPseudoElement || this.cancel()));
 	}
 	commitStyles() {
 		let e = this.options?.element;
@@ -1830,18 +1745,18 @@ var Fr = class extends Fn {
 	}
 	get duration() {
 		let e = this.animation.effect?.getComputedTiming?.().duration || 0;
-		return /* @__PURE__ */ k(Number(e));
+		return /* @__PURE__ */ M(Number(e));
 	}
 	get iterationDuration() {
 		let { delay: e = 0 } = this.options || {};
-		return this.duration + /* @__PURE__ */ k(e);
+		return this.duration + /* @__PURE__ */ M(e);
 	}
 	get time() {
-		return /* @__PURE__ */ k(Number(this.animation.currentTime) || 0);
+		return /* @__PURE__ */ M(Number(this.animation.currentTime) || 0);
 	}
 	set time(e) {
 		let t = this.finishedTime !== null;
-		this.manualStartTime = null, this.finishedTime = null, this.animation.currentTime = /* @__PURE__ */ O(e), t && this.animation.pause();
+		this.manualStartTime = null, this.finishedTime = null, this.animation.currentTime = /* @__PURE__ */ j(e), t && (this.animation.pause(), this.updateFinished());
 	}
 	get speed() {
 		return this.animation.playbackRate;
@@ -1858,75 +1773,82 @@ var Fr = class extends Fn {
 	set startTime(e) {
 		this.manualStartTime = this.animation.startTime = e;
 	}
-	attachTimeline({ timeline: e, rangeStart: t, rangeEnd: n, observe: r }) {
-		return this.allowFlatten && this.animation.effect?.updateTiming({ easing: "linear" }), this.animation.onfinish = null, e && Dr() ? (this.animation.timeline = e, t && (this.animation.rangeStart = t), n && (this.animation.rangeEnd = n), D) : r(this);
+	attachTimeline({ timeline: e, onAttach: t, observe: n }) {
+		return this.allowFlatten && this.animation.effect?.updateTiming({ easing: "linear" }), this.animation.onfinish = this.onFinish = null, e && Gr() ? (this.animation.timeline = e, t?.(this.animation), ge) : n(this);
 	}
-}, Ir = {
-	anticipate: Le,
-	backInOut: Ie,
-	circInOut: Be
+}, $r = {
+	anticipate: je,
+	backInOut: Ae,
+	circInOut: Pe
 };
-function Lr(e) {
-	return e in Ir;
+function ei(e) {
+	return e in $r;
 }
-function Rr(e) {
-	typeof e.ease == "string" && Lr(e.ease) && (e.ease = Ir[e.ease]);
+function ti(e) {
+	typeof e.ease == "string" && ei(e.ease) && (e.ease = $r[e.ease]);
 }
-//#endregion
-//#region node_modules/motion-dom/dist/es/animation/NativeAnimationExtended.mjs
-var zr = 10, Br = class extends Fr {
+var ni = class extends Qr {
 	constructor(e) {
-		Rr(e), Mn(e), super(e), e.startTime !== void 0 && e.autoplay !== !1 && (this.startTime = e.startTime), this.options = e;
+		ti(e), Gn(e), super(e), e.startTime !== void 0 && e.autoplay !== !1 && (this.startTime = e.startTime), this.options = e;
+	}
+	elapsed() {
+		return this.state === "running" ? (P.now() - this.startTime) * this.speed : this.time * 1e3;
+	}
+	sample(e) {
+		if (!this.sampler) {
+			let { motionValue: e, onUpdate: t, onComplete: n, onPlay: r, onStop: i, element: a, ...o } = this.options;
+			this.sampler = new K({
+				...o,
+				autoplay: !1
+			}), this.sampler.stop();
+		}
+		return this.sampler.sample(Math.max(0, e)).value;
+	}
+	liveValue() {
+		let { state: e } = this;
+		if (e === "running" || e === "paused") return this.sample(this.elapsed());
 	}
 	updateMotionValue(e) {
-		let { motionValue: t, onUpdate: n, onComplete: r, element: i, ...a } = this.options;
+		let { motionValue: t, element: n, name: r } = this.options;
 		if (!t) return;
 		if (e !== void 0) {
 			t.set(e);
 			return;
 		}
-		let o = new Ln({
-			...a,
-			autoplay: !1
-		}), s = Math.max(zr, N.now() - this.startTime), c = C(0, zr, s - zr), l = o.sample(s).value, { name: u } = this.options;
-		i && u && wr(i, u, l), t.setWithVelocity(o.sample(Math.max(0, s - c)).value, l, c), o.stop();
+		let { speed: i } = this, a = this.elapsed(), o = this.state === "running" && i ? D(0, 10, a) : 0, s = this.sample(a);
+		n && r && Hr(n, r, s), t.setWithVelocity(this.sample(a - o * Math.sign(i)), s, o / Math.abs(i || 1));
 	}
-}, Vr = (e, t) => t !== "zIndex" && !!(typeof e == "number" || Array.isArray(e) || typeof e == "string" && (W.test(e) || e === "0") && !e.startsWith("url("));
-//#endregion
-//#region node_modules/motion-dom/dist/es/animation/utils/can-animate.mjs
-function Hr(e) {
+}, ri = (e, t) => t !== "zIndex" && !!(typeof e == "number" || Array.isArray(e) || typeof e == "string" && (V.test(e) || e === "0") && !e.startsWith("url("));
+// node_modules/motion-dom/dist/es/animation/utils/can-animate.mjs
+function ii(e) {
 	let t = e[0];
 	if (e.length === 1) return !0;
 	for (let n = 0; n < e.length; n++) if (e[n] !== t) return !0;
 }
-function Ur(e, t, n, r) {
+function ai(e, t, n, r) {
 	let i = e[0];
 	if (i === null) return !1;
 	if (t === "display" || t === "visibility") return !0;
-	let a = e[e.length - 1], o = Vr(i, t), s = Vr(a, t);
-	return !o || !s ? (o !== s && w(!1, `You are trying to animate ${t} from "${i}" to "${a}". "${o ? a : i}" is not an animatable value.`, "value-not-animatable"), !1) : Hr(e) || (n === "spring" || Nr(n)) && r;
+	let a = e[e.length - 1], o = ri(i, t), s = ri(a, t);
+	return !o || !s ? (o !== s && process.env.NODE_ENV !== "production" && O(!1, `You are trying to animate ${t} from "${i}" to "${a}". "${o ? a : i}" is not an animatable value.`, "value-not-animatable"), !1) : ii(e) || (n === "spring" || Xr(n)) && r;
 }
-//#endregion
-//#region node_modules/motion-dom/dist/es/animation/utils/make-animation-instant.mjs
-function Wr(e) {
+// node_modules/motion-dom/dist/es/animation/utils/make-animation-instant.mjs
+function oi(e) {
 	e.duration = 0, e.type = "keyframes";
 }
-//#endregion
-//#region node_modules/motion-dom/dist/es/animation/waapi/utils/accelerated-values.mjs
-var Gr = /* @__PURE__ */ new Set([
+// node_modules/motion-dom/dist/es/animation/waapi/utils/accelerated-values.mjs
+var si = /* @__PURE__ */ new Set([
 	"opacity",
 	"clipPath",
 	"filter",
-	"transform",
-	"backgroundColor"
-]), Kr = /^(?:oklch|oklab|lab|lch|color|color-mix|light-dark)\(/;
-function qr(e) {
-	for (let t = 0; t < e.length; t++) if (typeof e[t] == "string" && Kr.test(e[t])) return !0;
+	"transform"
+]), ci = /^(?:oklch|oklab|lab|lch|color|color-mix|light-dark)\(/;
+function li(e) {
+	for (let t = 0; t < e.length; t++) if (typeof e[t] == "string" && ci.test(e[t])) return !0;
 	return !1;
 }
-//#endregion
-//#region node_modules/motion-dom/dist/es/animation/waapi/supports/waapi.mjs
-var Jr = /* @__PURE__ */ new Set([
+// node_modules/motion-dom/dist/es/animation/waapi/utils/needs-mixer.mjs
+var ui = ({ mixer: e, keyframes: t }) => e && typeof t[0] != "number" && t.some((n, r) => r && e(t[r - 1], n)), di = /* @__PURE__ */ new Set([
 	"color",
 	"backgroundColor",
 	"outlineColor",
@@ -1937,46 +1859,428 @@ var Jr = /* @__PURE__ */ new Set([
 	"borderRightColor",
 	"borderBottomColor",
 	"borderLeftColor"
-]), Yr = /*@__PURE__*/ be(() => Object.hasOwnProperty.call(Element.prototype, "animate"));
-function Xr(e) {
+]), fi = () => !A.useManualTiming && Object.hasOwnProperty.call(Element.prototype, "animate");
+function pi(e) {
 	let { motionValue: t, name: n, repeatDelay: r, repeatType: i, damping: a, type: o, keyframes: s } = e;
-	if (!n || !(Gr.has(n) || Jr.has(n))) return !1;
+	if (!n || !(si.has(n) || di.has(n))) return !1;
 	let c = t?.owner?.current;
 	if (!(c instanceof HTMLElement) && !(c instanceof SVGElement)) return !1;
 	let { onUpdate: l, transformTemplate: u } = t.owner.getProps();
-	return Yr() && (Gr.has(n) || Jr.has(n) && qr(s)) && (n !== "transform" || !u) && !l && !r && i !== "mirror" && a !== 0 && o !== "inertia";
+	return fi() && (si.has(n) || di.has(n) && li(s)) && (n !== "transform" || !u) && !l && !r && i !== "mirror" && a !== 0 && o !== "inertia" && !ui(e);
 }
-//#endregion
-//#region node_modules/motion-dom/dist/es/animation/AsyncMotionValueAnimation.mjs
-var Zr = 40, Qr = class extends Fn {
+// node_modules/motion-dom/dist/es/value/types/utils/get-as-type.mjs
+var mi = (e, t) => t && typeof e == "number" ? t.transform(e) : e, hi = {
+	x: "translateX",
+	y: "translateY",
+	z: "translateZ",
+	transformPerspective: "perspective"
+};
+Y.length;
+var gi = {}, _i = (e, t, n = mi(t, ar[e])) => (gi[e] || (gi[e] = (hi[e] || e) + "(")) + n + ")", vi = (e, t) => (typeof t == "number" ? t : parseFloat(t)) === +!!e.startsWith("scale"), yi = /* @__PURE__ */ new WeakMap(), bi = 200, xi = .001, Si = .1, Ci = .001, wi = 100, Ti = 100, Ei = /* @__PURE__ */ new Set([
+	"linear",
+	"easeIn",
+	"easeOut",
+	"easeInOut"
+]), Di = (e) => Ei.has(e), Oi = /* @__PURE__ */ new WeakMap(), ki = (e, t) => {
+	let n = Oi.get(e);
+	return n?.[0] !== t && (n = [t, "linear(" + W(Array(t + 1)).map((t) => Qn(e(t)) + " " + Qn(t * 100) + "%") + ")"], Oi.set(e, n)), n[1];
+}, Ai = (e, t) => Math.min(bi, Math.max(2, Math.ceil((t - e) / 10))), ji = (e, t) => Math.abs(e - t) <= xi, Mi = (e, t) => e - t, Ni = (e, t, n) => W(Array(n + 1)).map((n) => H(e, t, n)), Pi = (e) => e.motionValue.owner, Fi = (e) => yi.get(e), Ii = ({ state: e }) => e === "idle" || e === "finished", Li = (e, t) => e.latestValues ? e.latestValues[t] : e.getValue(t)?.get(), Ri = ({ name: e, motionValue: t }) => e && Y.includes(e) && t?.owner?.current instanceof HTMLElement && fi() && Kr();
+function zi(e) {
+	let t = Pi(e), { onUpdate: n, transformTemplate: r } = t.getProps();
+	return !e.isHandoff && !n && !e.hasOnUpdate && !r && e.type !== "inertia" && (Li(t, "transform") || "none") === "none" && !Li(t, "pathRotation") && !t.projection?.isProjecting() && !ui(e);
+}
+var Bi = class {
+	constructor(e, t, n, r) {
+		this.element = e, this.update = t, this.makeDriver = n, this.animation = r;
+	}
+	get js() {
+		return this.driver ||= this.makeDriver(this.update);
+	}
+	now() {
+		return this.driver || this.makeDriver !== rn ? this.js.now() : N.isProcessing ? N.timestamp : P.now();
+	}
+	start(e = !0) {
+		let t = Fi(this.element);
+		!t || t.isJS ? this.js.start(e) : t.schedule(!1, !e);
+	}
+	stopJS() {
+		this.driver?.stop();
+	}
+	stop() {
+		this.stopJS();
+		let e = Fi(this.element);
+		e && !e.isFinishing && e.release(this.animation);
+	}
+}, Vi, Hi = class extends K {
+	constructor(e) {
+		let t = Pi(e).current, { driver: n = rn } = e, r, i = zi(e);
+		e.driver = (e) => new Bi(t, e, n, r), super(e), r = this;
+		let a = this.driver;
+		a && (a.animation = this), this.canAccelerate = i;
+		let { stop: o } = this;
+		this.stop = () => {
+			this.isAccelerated() && this.sync(), o();
+		};
+	}
+	offsets() {
+		let { keyframes: e, times: t } = this.options;
+		return t || (this.offsetsOf !== e && (this.offsetsOf = e, this.cachedOffsets = W(e)), this.cachedOffsets);
+	}
+	get group() {
+		return Fi(Pi(this.options).current);
+	}
+	get js() {
+		return this.driver?.js;
+	}
+	stopJS() {
+		this.driver?.stopJS();
+	}
+	get name() {
+		return this.options.name;
+	}
+	timing() {
+		let { startTime: e, speed: t, totalDuration: n } = this, { delay: r = 0, repeatType: i } = this.options;
+		return this.holdTime === null ? n === Infinity ? [e + r / t, this.resolvedDuration * (i === "loop" ? 1 : 2) / t || 1] : [e + (r + n) / t, 0] : [Infinity, 0];
+	}
+	isAccelerated() {
+		let { group: e, state: t } = this;
+		return e?.tracks.has(this) && !e.isJS && this.canAccelerate && (t === "running" || t === "paused");
+	}
+	liveValue() {
+		return this.isAccelerated() ? this.sampleAt(P.now()) : void 0;
+	}
+	tween() {
+		let { keyframes: e, type: t, repeat: n, delay: r = 0 } = this.options, i = -1;
+		if (n || t !== G || this.holdTime !== null) return;
+		for (let t = 1; t < e.length; t++) if (e[t] !== e[t - 1]) {
+			if (i >= 0) return;
+			i = t - 1;
+		}
+		let { ease: a } = this.options;
+		/* @__PURE__ */ Re(a) && (a = a[i]);
+		let o = this.offsets(), s = (e) => this.startTime + (r + o[e] * this.totalDuration) / this.speed;
+		if (i >= 0) {
+			let e = /* @__PURE__ */ Be(a) ? Q(a) : Di(a) ? qr[a] : Ue(a);
+			return [
+				s(i),
+				s(i + 1),
+				typeof e == "string" || ji(e(0), 0) && ji(e(1), 1) ? e : void 0
+			];
+		}
+	}
+	boundaries(e, t) {
+		let { startTime: n, speed: r, resolvedDuration: i, options: a } = this, { delay: o = 0, repeat: s = 0, repeatDelay: c = 0, repeatType: l, type: u } = a, d = (u || G) === G ? this.offsets() : [0, 1], f = n + o / r, p = [];
+		if (this.holdTime !== null || !(i > 0)) return p;
+		for (let n = Math.max(0, Math.floor((e - f) * r / i)); n <= s; n++) {
+			let a = f + n * i / r;
+			if (a > t) break;
+			for (let o of d) {
+				let s = a + (n % 2 && l && l !== "loop" ? 1 - o : o) * (i - c) / r;
+				s > e && s < t && p.push(s);
+			}
+		}
+		return p;
+	}
+	numberAt(e) {
+		return parseFloat(this.sampleAt(e, !0));
+	}
+	sync() {
+		let e = P.now(), t = this.sampleAt(e, !0);
+		this.options.motionValue.setWithVelocity(this.holdTime === null ? this.sampleAt(e - 10, !0) : t, t, 10);
+	}
+	play() {
+		this.isStopped || ((this.group || Gi(Pi(this.options))).tracks.add(this), super.play());
+	}
+	pause() {
+		super.pause(), this.isAccelerated() && this.group.schedule(!1);
+	}
+	complete() {
+		super.complete();
+		let { group: e } = this;
+		e && !e.isJS && this.tick(P.now());
+	}
+	get time() {
+		return this.isAccelerated() ? /* @__PURE__ */ M(D(0, this.totalDuration, this.at(P.now()) - (this.options.delay || 0))) : super.time;
+	}
+	set time(e) {
+		(Vi ??= Object.getOwnPropertyDescriptor(K.prototype, "time").set).call(this, e);
+	}
+	attachTimeline(e) {
+		return this.canAccelerate = !1, this.group?.demote(!0), super.attachTimeline(e);
+	}
+}, Ui, Wi = (e) => {
+	Ui || queueMicrotask(() => {
+		let e = Ui;
+		Ui = void 0, e.forEach((e) => e());
+	}), (Ui ||= []).push(e);
+};
+function Gi(e) {
+	let t = e.current, n = /* @__PURE__ */ new Set(), r = /* @__PURE__ */ new Map(), i = {}, a = [], o = /* @__PURE__ */ new Map(), s = [], c = !1, l = !1, u = !1, d = !1, f = -Infinity, p, m = Infinity, h, g = (e) => {
+		for (let t of n) if (t.name === e) return !0;
+	}, _ = (t, n) => {
+		let o = {};
+		for (let s of t === void 0 ? Y : a) {
+			let a = r.get(s), c = t === void 0 ? Li(e, s) : a ? a.sampleAt(n > t && !a.timing()[1] ? n : t) : i[s];
+			c !== void 0 && (o[s] = c);
+		}
+		return o;
+	}, v = (e, t) => {
+		let n = "";
+		for (let r in e) {
+			let i = e[r];
+			t && vi(r, i) || (n += _i(r, i) + " ");
+		}
+		return (t ? n.trim() : n) || "none";
+	}, y = (e, t) => v(_(e, t)), b = (e = _()) => {
+		t.style.transform = v(e, !0);
+	}, x = (e) => {
+		e.onfinish = e.oncancel = null, e.cancel();
+	}, S = (e = !0) => {
+		clearTimeout(p), m = Infinity, h = void 0, e && b(), s.forEach(({ animation: e }) => x(e)), s = [];
+	}, C = (e, n) => new Animation(new KeyframeEffect(t, e, n)), w = (e, t, n = Infinity) => {
+		let r = {
+			animation: e,
+			offset: t,
+			end: n
+		};
+		e.startTime = P.now() + t, n < Infinity && (e.onfinish = () => {
+			r.isDone = !0, s.some((e) => e.end === Infinity) && (x(e), s = s.filter((e) => e !== r)), E.schedule(!1);
+		}), e.oncancel = () => s.includes(r) && E.demote(), s.push(r);
+	}, T = (e, t, n) => {
+		let r = (t, n) => Math.abs(e(n) - e(t)), i = r(t, n);
+		for (; n - t > .01;) {
+			let e = (t + n) / 2;
+			r(t, e) > r(e, n) ? n = e : t = e;
+		}
+		return r(t, n) > i / 2 ? [t, n] : [];
+	}, ee = (e, t, n, r) => {
+		let i = Ai(t, n);
+		if (r.length * 4 > i) return;
+		let a;
+		for (let r of e) {
+			let e = r.numberAt(t), i = (r.numberAt((t + n) / 2) - e) / (r.numberAt(n) - e);
+			if (i === i) {
+				if (a === void 0) a = i;
+				else if (!ji(i, a)) return;
+			}
+		}
+		let o = Ni(t, n, i).concat(r).sort(Mi), s = (e) => /* @__PURE__ */ ve(t, n, e), c, l;
+		for (let n of e) {
+			let e = n.numberAt(t), r = o.map((t) => n.numberAt(t) - e), i = r[r.length - 1], a = r.some((e) => Math.abs(e) * xi > Math.abs(i)) ? 0 : i, s = r.map((e) => a ? e / a : e);
+			if (a && !c) c = s, l = (t) => (n.numberAt(t) - e) / a;
+			else if (s.some((e, t) => !ji(e, a && c[t]))) return;
+		}
+		if (!c || c.every((e, t) => ji(e, s(o[t])))) return "linear";
+		let u = [], d = (e, t = l(e)) => u.push(Qn(t) + " " + Qn(s(e) * 100) + "%");
+		return c.forEach((e, t) => {
+			t && Math.abs(e - c[t - 1]) > .2 && T(l, o[t - 1], o[t]).forEach((e) => d(e)), d(o[t], e);
+		}), "linear(" + u + ")";
+	}, te = (e, t, n, r) => {
+		let i = [t], a = [], o = n, s = t;
+		for (let r of e) {
+			let e = r.tween();
+			if (e?.[2] !== "linear") {
+				let [i, c] = r.timing(), [l, u] = e || [t, c ? n : i];
+				o = Math.min(o, l), s = Math.max(s, u), a.push(r);
+			}
+		}
+		o = Math.max(t, o), s = Math.min(n, s);
+		let c = (e, t) => a.every((n) => !(Math.abs(n.numberAt((e + t) / 2) - (n.numberAt(e) + n.numberAt(t)) / 2) > (n.name.startsWith("scale") ? Ci : Si))), l = (t, n, r) => {
+			if (n - t < 1 || c(t, n)) i.push(n);
+			else if (r < 4) l(t, (t + n) / 2, r + 1), l((t + n) / 2, n, r + 1);
+			else {
+				for (let r of e) i.push(...T((e) => r.numberAt(e), t, n));
+				i.push(n);
+			}
+		}, u = s > o ? Ni(o, s, Math.ceil((s - o) / 100)) : [];
+		u.push(n);
+		for (let e of r) u.push(e, Math.min(e + .01, n));
+		let d = t;
+		for (let e of u.sort(Mi)) e > d && l(d, e, 0), d = e;
+		return i.sort(Mi);
+	}, ne = (e) => {
+		let t;
+		for (let n of e) {
+			let e = n.tween();
+			if (!e || t && (Math.abs(e[0] - t[0]) > 1 || Math.abs(e[1] - t[1]) > 1)) return;
+			t = [
+				e[0],
+				e[1],
+				!t || e[2] === t[2] ? e[2] : void 0
+			];
+		}
+		return t;
+	}, re = (e, t, n, r, i = { fill: "both" }, a) => {
+		let o = r ? [] : e.flatMap((e) => e.boundaries(t, n)), s = r || ee(e, t, n, o), c = s ? [t, n] : te(e, t, n, o), l = c.map((e) => y(e, a)), u = { transform: l };
+		return s || (u.offset = c.map((e) => /* @__PURE__ */ ve(t, n, e))), l.every((e) => e === l[0]) && (b(_(t, a)), u = null), C(u, {
+			...i,
+			duration: n - t,
+			easing: s || "linear"
+		});
+	}, ie = (e) => {
+		let t = P.now() + e;
+		t < m && (clearTimeout(p), m = t, p = setTimeout(() => {
+			m = Infinity, E.schedule(!1);
+		}, e));
+	}, ae = (t) => {
+		let c = t, l = 0, u = 0, d = [], f = [], p = /* @__PURE__ */ new Set();
+		r.clear(), o = /* @__PURE__ */ new Map();
+		for (let e of n) {
+			r.set(e.name, e);
+			let [n, i] = e.timing(), a = n === Infinity;
+			if (o.set(e, [
+				e.at(t),
+				e.speed,
+				a
+			]), !a) {
+				if (e.speed < 0) return;
+				if (i) {
+					if (l) {
+						let e = (n - u) / i;
+						if (Math.abs(i - l) > 1 || Math.abs(e - Math.round(e)) * l > 1) return;
+					} else l = i, u = n;
+					f.push(e);
+				} else p.add(n);
+				d.push(e), c = Math.max(c, n);
+			}
+		}
+		i = {}, a = Y.filter((t) => {
+			if (r.has(t)) return !0;
+			let n = i[t] = Li(e, t);
+			return n !== void 0 && !vi(t, n);
+		}), S(!1);
+		let m = !l && ne(d);
+		try {
+			if (c > t) {
+				let e;
+				if (m && m[1] > t) {
+					let [n, r, i] = m;
+					if (n - t > Ti) return d.forEach((e) => e.sync()), ie(h = n - t - Ti), !0;
+					e = typeof i == "string" ? i : i ? ki(i, Ai(n, r)) : ee(d, n, r, []), e && w(re(d, n, r, e, {
+						fill: "both",
+						endDelay: c - r
+					}), n - t, c - n);
+				}
+				e || w(re(d, t, c), 0, c - t), p.forEach((e) => e < c - 1 && w(C(null, { duration: e - t }), 0, e - t));
+			}
+			if (l) {
+				let e = u + Math.floor((c - u) / l) * l;
+				w(re(f, e, e + l, void 0, {
+					iterations: Infinity,
+					iterationStart: (c - e) / l,
+					fill: "forwards"
+				}, c), c - t);
+			}
+		} catch {
+			return;
+		}
+		return s.length || S(), !0;
+	}, oe = (e, t) => {
+		let r, i = 0;
+		for (let t of n) {
+			let n = o.get(t);
+			if (!n) return !1;
+			let [a, c, l] = n, u = t.at(e), d = t.timing()[0] === Infinity;
+			if (l) {
+				if (d && (u === a || !s.length)) continue;
+				return !1;
+			}
+			let f = (u - a) / c, p = d ? 0 : t.speed / c;
+			if (r === void 0) r = f, i = p;
+			else if (Math.abs(f - r) > 1 || p !== i) return !1;
+		}
+		if (r === void 0) return !0;
+		if (!s.length) {
+			if (h === void 0 || t && i) return !1;
+			if (i) {
+				let e = (h - r) / i;
+				if (e < 1) return !1;
+				ie(e);
+			}
+			return !0;
+		}
+		for (let { offset: e, end: n, isDone: i } of s) {
+			let a = r - e;
+			if (n < Infinity && (i ? a < n - 1 : a < 0 && (t || e <= 0) || a >= n)) return !1;
+		}
+		for (let { animation: t, offset: n, isDone: a } of s) {
+			if (a) continue;
+			let o = r - n;
+			i && t.updatePlaybackRate && t.playState === "running" && Math.abs(Number(t.currentTime) - o) < 20 ? t.playbackRate !== i && t.updatePlaybackRate(i) : i ? (t.playbackRate !== i && (t.playbackRate = i), t.startTime = e - o / i) : (t.startTime = null, t.currentTime = o);
+		}
+		return !0;
+	}, se = () => !n.size && (u = !0, Fi(t) === E && yi.delete(t), E.isJS || S(), !0), ce = () => {
+		let t = P.now();
+		if (E.isJS || (E.isFinishing = !0, n.forEach((n) => {
+			let [r, a] = n.timing();
+			n.state === "running" && n.speed > 0 && !a && r <= t + 1 && (n.complete(), i[n.name] = Li(e, n.name), o.has(n) || (c = !0));
+		}), E.isFinishing = !1), l = !1, u || (n.forEach((e) => Ii(e) && n.delete(e)), se())) return;
+		for (let e of n) if (!e.canAccelerate) return E.demote(!0);
+		E.isJS && (E.isJS = !1, c = !0, n.forEach((e) => e.stopJS()));
+		let r = c, a = d;
+		if (c = d = !1, r || !oe(t, a)) {
+			if (a) {
+				if (t - f < wi) return E.demote();
+				f = t;
+			}
+			if (!ae(t)) return E.demote();
+		} else if (h !== void 0 && !a) return;
+		n.forEach((e) => e.timing()[0] === Infinity && e.sync());
+	}, E = {
+		tracks: n,
+		isJS: !1,
+		isFinishing: !1,
+		schedule(e, t) {
+			u || (c ||= e, d ||= !!t, l || (l = !0, N.isProcessing ? U.render(ce, !1, !0) : Wi(ce)));
+		},
+		release(e) {
+			Ii(e) && n.delete(e), se() || E.schedule(!0);
+		},
+		check() {
+			if (!E.isJS) {
+				for (let t in i) if (Li(e, t) !== i[t] && !g(t)) return E.schedule(!0, !0);
+			}
+		},
+		demote(e) {
+			if (!(E.isJS || u)) return n.forEach((t) => {
+				t.isAccelerated() && t.sync(), e || (t.canAccelerate = !1);
+			}), E.isJS = !0, o = /* @__PURE__ */ new Map(), S(), n.forEach((e) => e.state === "running" && e.js?.start()), !0;
+		}
+	};
+	return yi.set(t, E), E;
+}
+// node_modules/motion-dom/dist/es/animation/AsyncMotionValueAnimation.mjs
+var Ki = class extends Xn {
 	constructor(e) {
 		super(), this.stop = () => {
 			this._animation && (this._animation.stop(), this.stopTimeline?.()), this.keyframeResolver?.cancel();
-		}, this.createdAt = N.now();
+		}, this.createdAt = P.now();
 		let { keyframes: t, name: n, motionValue: r, element: i } = e, a = e;
 		a.autoplay ??= !0, a.delay ??= 0, a.type ??= "keyframes", a.repeat ??= 0, a.repeatDelay ??= 0, a.repeatType ??= "loop";
-		let o = i?.KeyframeResolver || Sr;
+		let o = i?.KeyframeResolver || Br;
 		this.keyframeResolver = new o(t, (e, t, n) => this.onKeyframesResolved(e, t, a, !n), n, r, i), this.keyframeResolver?.scheduleResolve();
 	}
 	onKeyframesResolved(e, t, n, r) {
 		this.keyframeResolver = void 0;
 		let { name: i, type: a, velocity: o, delay: s, isHandoff: c, onUpdate: l } = n;
-		this.resolvedAt = N.now();
-		let u = !0;
-		Ur(e, i, a, o) || (u = !1, (E.instantAnimations || !s) && l?.(An(e, n, t)), e[0] = e[e.length - 1], Wr(n), n.repeat = 0);
-		let d = r ? this.resolvedAt && this.resolvedAt - this.createdAt > Zr ? this.resolvedAt : this.createdAt : void 0, { onComplete: f } = n;
-		n.startTime ??= d, n.finalKeyframe = t, n.keyframes = e, n.onComplete = () => {
-			f?.(), this.notifyFinished();
+		this.resolvedAt = P.now();
+		let u = ai(e, i, a, o);
+		u || ((A.instantAnimations || !s) && l?.(Un(e, n, t)), e[0] = e[e.length - 1], oi(n), n.repeat = 0);
+		let { onComplete: d } = n;
+		n.finalKeyframe = t, n.keyframes = e, n.onComplete = () => {
+			d?.(), this.notifyFinished();
 		};
-		let p = u && !c && Xr(n), m;
-		if (p) {
+		let f = u && !c && pi(n), p = !f && Ri(n);
+		r && (f || p || this.resolvedAt !== this.createdAt) && (n.startTime ??= qn(this.createdAt, this.resolvedAt));
+		let m;
+		if (f) {
 			n.element = n.motionValue?.owner?.current;
 			try {
-				m = new Br(n);
+				m = new ni(n);
 			} catch {
-				m = new Ln(n);
+				m = new K(n);
 			}
-		} else m = new Ln(n);
+		} else m = p ? new Hi(n) : new K(n);
 		this.pendingTimeline &&= (this.stopTimeline = m.attachTimeline(this.pendingTimeline), void 0), this._animation = m;
 	}
 	get finished() {
@@ -1985,8 +2289,11 @@ var Zr = 40, Qr = class extends Fn {
 	then(e, t) {
 		return this.finished.finally(e).then(() => {});
 	}
+	liveValue() {
+		return this._animation?.liveValue?.();
+	}
 	get animation() {
-		return this._animation || (this.keyframeResolver?.resume(), br()), this._animation;
+		return this._animation || (this.keyframeResolver?.resume(), Rr()), this._animation;
 	}
 	get duration() {
 		return this.animation.duration;
@@ -2025,20 +2332,19 @@ var Zr = 40, Qr = class extends Fn {
 		this.animation.complete();
 	}
 	cancel() {
-		this._animation && this.animation.cancel(), this.keyframeResolver?.cancel();
+		this._animation?.cancel(), this.keyframeResolver?.cancel();
 	}
-}, $r = class {
+}, qi = class {
 	constructor(e) {
-		this.stop = () => this.runAll("stop"), this.animations = e.filter(Boolean);
+		this.stop = () => {
+			for (let e of this.animations) e.stop();
+		}, this.animations = e.filter(Boolean);
 	}
 	get finished() {
 		return Promise.all(this.animations.map((e) => e.finished));
 	}
 	getAll(e) {
 		return this.animations[0][e];
-	}
-	setAll(e, t) {
-		for (let n = 0; n < this.animations.length; n++) this.animations[n][e] = t;
 	}
 	attachTimeline(e) {
 		let t = this.animations.map((t) => t.attachTimeline(e));
@@ -2052,13 +2358,13 @@ var Zr = 40, Qr = class extends Fn {
 		return this.getAll("time");
 	}
 	set time(e) {
-		this.setAll("time", e);
+		for (let t of this.animations) t.time = e;
 	}
 	get speed() {
 		return this.getAll("speed");
 	}
 	set speed(e) {
-		this.setAll("speed", e);
+		for (let t of this.animations) t.speed = e;
 	}
 	get state() {
 		return this.getAll("state");
@@ -2067,28 +2373,25 @@ var Zr = 40, Qr = class extends Fn {
 		return this.getAll("startTime");
 	}
 	get duration() {
-		return ei(this.animations, "duration");
+		return Ji(this.animations, "duration");
 	}
 	get iterationDuration() {
-		return ei(this.animations, "iterationDuration");
-	}
-	runAll(e) {
-		this.animations.forEach((t) => t[e]());
+		return Ji(this.animations, "iterationDuration");
 	}
 	play() {
-		this.runAll("play");
+		for (let e of this.animations) e.play();
 	}
 	pause() {
-		this.runAll("pause");
+		for (let e of this.animations) e.pause();
 	}
 	cancel() {
-		this.runAll("cancel");
+		for (let e of this.animations) e.cancel();
 	}
 	complete() {
-		this.runAll("complete");
+		for (let e of this.animations) e.complete();
 	}
 };
-function ei(e, t) {
+function Ji(e, t) {
 	let n = 0;
 	for (let r = 0; r < e.length; r++) {
 		let i = e[r][t];
@@ -2096,40 +2399,39 @@ function ei(e, t) {
 	}
 	return n;
 }
-//#endregion
-//#region node_modules/motion-dom/dist/es/animation/GroupAnimationWithThen.mjs
-var ti = class extends $r {
+// node_modules/motion-dom/dist/es/animation/GroupAnimationWithThen.mjs
+var Yi = class extends qi {
 	then(e, t) {
 		return this.finished.finally(e).then(() => {});
 	}
-}, ni = 30, ri = (e) => !isNaN(parseFloat(e)), ii = { current: void 0 }, ai = class {
+}, Xi = 30, Zi = (e) => !isNaN(parseFloat(e)), Qi = { current: void 0 }, $i = class {
 	constructor(e, t = {}) {
 		this.canTrackVelocity = null, this.events = {}, this.updateAndNotify = (e) => {
-			let t = N.now();
-			if (this.updatedAt !== t && this.setPrevFrameValue(), this.prev = this.current, this.setCurrent(e), this.current !== this.prev && (this.notifyChange(), this.dependents)) for (let e of this.dependents) e.dirty();
+			let t = P.now();
+			if (this.updatedAt !== t && this.setPrevFrameValue(), this.prev = this.current, this.setCurrent(e), this.current !== this.prev && (this.dirty(), this.dependents)) for (let e of this.dependents) e.dirty();
 		}, this.hasAnimated = !1, this.setCurrent(e), this.owner = t.owner;
 	}
 	setCurrent(e) {
-		this.current = e, this.updatedAt = N.now(), this.canTrackVelocity === null && e !== void 0 && (this.canTrackVelocity = ri(this.current));
+		this.current = e, this.updatedAt = P.now(), this.canTrackVelocity === null && e !== void 0 && (this.canTrackVelocity = Zi(this.current));
 	}
 	setPrevFrameValue(e = this.current) {
 		this.prevFrameValue = e, this.prevUpdatedAt = this.updatedAt;
 	}
 	onChange(e) {
-		return process.env.NODE_ENV !== "production" && Ee(!1, "value.onChange(callback) is deprecated. Switch to value.on(\"change\", callback)."), this.on("change", e);
+		return process.env.NODE_ENV !== "production" && Se(!1, "value.onChange(callback) is deprecated. Switch to value.on(\"change\", callback)."), this.on("change", e);
 	}
 	on(e, t) {
 		var n;
-		return e === "change" ? this.onChangeSubscribe(t) : ((n = this.events)[e] || (n[e] = new Ce())).add(t);
+		return e === "change" ? this.onChangeSubscribe(t) : ((n = this.events)[e] || (n[e] = new ye())).add(t);
 	}
 	onChangeSubscribe(e) {
 		let { events: t } = this;
-		return !t.change && !this.changeSubscriber ? this.changeSubscriber = e : (t.change || (t.change = new Ce(), t.change.add(this.changeSubscriber), this.changeSubscriber = void 0), t.change.add(e)), () => {
+		return !t.change && !this.changeSubscriber ? this.changeSubscriber = e : (t.change || (t.change = new ye(), t.change.add(this.changeSubscriber), this.changeSubscriber = void 0), t.change.add(e)), () => {
 			this.changeSubscriber === e ? this.changeSubscriber = void 0 : t.change?.remove(e), this.stopIfUnobserved();
 		};
 	}
 	stopIfUnobserved() {
-		j.read(() => {
+		U.read(() => {
 			!this.changeSubscriber && !this.events.change?.getSize() && this.stop();
 		});
 	}
@@ -2147,61 +2449,60 @@ var ti = class extends $r {
 		this.set(t), this.prev = void 0, this.prevFrameValue = e, this.prevUpdatedAt = this.updatedAt - n;
 	}
 	jump(e, t = !0) {
-		this.updateAndNotify(e), this.prev = e, this.prevUpdatedAt = this.prevFrameValue = void 0, t && this.stop(), this.stopPassiveEffect && this.stopPassiveEffect();
+		t && (this.updatedAt = P.now(), this.stop()), this.updateAndNotify(e), this.prev = e, this.prevUpdatedAt = this.prevFrameValue = void 0, this.stopPassiveEffect?.();
 	}
 	dirty() {
-		this.notifyChange();
-	}
-	notifyChange() {
 		let { current: e, changeSubscriber: t } = this;
 		t ? t(e) : this.events.change?.notify(e);
 	}
 	addDependent(e) {
-		this.dependents ||= /* @__PURE__ */ new Set(), this.dependents.add(e);
+		(this.dependents ||= /* @__PURE__ */ new Set()).add(e);
 	}
 	removeDependent(e) {
-		this.dependents && this.dependents.delete(e);
+		this.dependents?.delete(e);
 	}
 	get() {
-		return ii.current && ii.current.push(this), this.current;
+		Qi.current?.push(this);
+		let e = this.animation?.liveValue?.();
+		return e === void 0 ? this.current : e;
+	}
+	getCurrent() {
+		return this.current;
 	}
 	getPrevious() {
 		return this.prev;
 	}
 	getVelocity() {
-		let e = N.now();
-		if (!this.canTrackVelocity || this.prevFrameValue === void 0 || e - this.updatedAt > ni) return 0;
-		let t = Math.min(this.updatedAt - this.prevUpdatedAt, ni);
-		return /* @__PURE__ */ we(parseFloat(this.current) - parseFloat(this.prevFrameValue), t);
+		let e = P.now();
+		if (!this.canTrackVelocity || this.prevFrameValue === void 0 || e - this.updatedAt > Xi) return 0;
+		let t = Math.min(this.updatedAt - this.prevUpdatedAt, Xi);
+		return /* @__PURE__ */ be(parseFloat(this.current) - parseFloat(this.prevFrameValue), t);
 	}
 	start(e) {
-		return this.stop(), new Promise((t) => {
-			this.hasAnimated = !0;
-			let n = !1, r;
-			r = e(() => {
-				n = !0, this.events.animationComplete?.notify(), this.animation === r && this.clearAnimation(), t();
-			}), n || (this.animation = r), this.events.animationStart?.notify();
-		});
+		return new Promise((t) => this.run(e, t));
+	}
+	run(e, t) {
+		this.stop(), this.hasAnimated = !0;
+		let n = !1, r;
+		r = e(() => {
+			n = !0, this.events.animationComplete?.notify(), this.animation === r && (this.animation = void 0), t?.();
+		}), n || (this.animation = r), this.events.animationStart?.notify();
 	}
 	stop() {
-		this.animation && (this.animation.stop(), this.events.animationCancel && this.events.animationCancel.notify()), this.clearAnimation();
+		this.animation && (this.animation.stop(), this.events.animationCancel?.notify()), this.animation = void 0;
 	}
 	isAnimating() {
 		return !!this.animation;
 	}
-	clearAnimation() {
-		this.animation = void 0;
-	}
 	destroy() {
-		this.dependents?.clear(), this.events.destroy?.notify(), this.clearListeners(), this.stop(), this.stopPassiveEffect && this.stopPassiveEffect();
+		this.dependents?.clear(), this.events.destroy?.notify(), this.clearListeners(), this.stop(), this.stopPassiveEffect?.();
 	}
 };
-function oi(e, t) {
-	return new ai(e, t);
+function ea(e, t) {
+	return new $i(e, t);
 }
-//#endregion
-//#region node_modules/motion-dom/dist/es/animation/utils/resolve-transition.mjs
-function si(e, t) {
+// node_modules/motion-dom/dist/es/animation/utils/resolve-transition.mjs
+function ta(e, t) {
 	if (e?.inherit && t) {
 		let { inherit: n, ...r } = e;
 		return {
@@ -2211,28 +2512,26 @@ function si(e, t) {
 	}
 	return e;
 }
-//#endregion
-//#region node_modules/motion-dom/dist/es/animation/utils/get-value-transition.mjs
-function ci(e, t) {
+// node_modules/motion-dom/dist/es/animation/utils/get-value-transition.mjs
+function na(e, t) {
 	let n = e?.[t] ?? e?.default ?? e;
-	return n === e ? n : si(n, e);
+	return n === e ? n : ta(n, e);
 }
-//#endregion
-//#region node_modules/motion-dom/dist/es/animation/utils/default-transitions.mjs
-var li = {
+// node_modules/motion-dom/dist/es/animation/utils/default-transitions.mjs
+var ra = {
 	type: "spring",
 	stiffness: 500,
 	damping: 25,
 	restSpeed: 10
-}, ui = (e) => ({
+}, ia = (e) => ({
 	type: "spring",
 	stiffness: 550,
 	damping: e === 0 ? 2 * Math.sqrt(550) : 30,
 	restSpeed: 10
-}), di = {
+}), aa = {
 	type: "keyframes",
 	duration: .8
-}, fi = {
+}, oa = {
 	type: "keyframes",
 	ease: [
 		.25,
@@ -2241,7 +2540,7 @@ var li = {
 		1
 	],
 	duration: .3
-}, pi = (e, { keyframes: t }) => t.length > 2 ? di : cr.has(e) ? e.startsWith("scale") ? ui(t[1]) : li : fi, mi = /* @__PURE__ */ new Set([
+}, sa = (e, { keyframes: t }) => t.length > 2 ? aa : X.has(e) ? e.startsWith("scale") ? ia(t[1]) : ra : oa, ca = /* @__PURE__ */ new Set([
 	"when",
 	"delay",
 	"delayChildren",
@@ -2251,17 +2550,18 @@ var li = {
 	"repeatType",
 	"repeatDelay",
 	"from",
-	"elapsed"
+	"elapsed",
+	"out",
+	"mixer"
 ]);
-function hi(e) {
-	for (let t in e) if (!mi.has(t)) return !0;
+function la(e) {
+	for (let t in e) if (!ca.has(t)) return !0;
 	return !1;
 }
-//#endregion
-//#region node_modules/motion-dom/dist/es/animation/interfaces/motion-value.mjs
-var gi = (e, t, n, r = {}, i, a) => (o) => {
-	let s = ci(r, e) || {}, c = s.delay || r.delay || 0, { elapsed: l = 0 } = r;
-	l -= /* @__PURE__ */ O(c);
+// node_modules/motion-dom/dist/es/animation/interfaces/motion-value.mjs
+var ua = (e, t, n, r = {}, i, a) => (o) => {
+	let s = na(r, e) || {}, c = s.delay || r.delay || 0, { elapsed: l = 0 } = r;
+	l -= /* @__PURE__ */ j(c);
 	let u = {
 		keyframes: Array.isArray(n) ? n : [null, n],
 		ease: "easeOut",
@@ -2276,227 +2576,212 @@ var gi = (e, t, n, r = {}, i, a) => (o) => {
 		},
 		name: e,
 		motionValue: t,
-		element: a ? void 0 : i
+		element: a ? void 0 : i,
+		hasOnUpdate: !!s.onUpdate
 	};
-	hi(s) || Object.assign(u, pi(e, u)), u.duration &&= /* @__PURE__ */ O(u.duration), u.repeatDelay &&= /* @__PURE__ */ O(u.repeatDelay), u.from !== void 0 && (u.keyframes[0] = u.from);
+	la(s) || Object.assign(u, sa(e, u)), u.duration &&= /* @__PURE__ */ j(u.duration), u.repeatDelay &&= /* @__PURE__ */ j(u.repeatDelay), u.from !== void 0 && (u.keyframes[0] = u.from);
 	let d = !1;
-	if ((u.type === !1 || u.duration === 0 && !u.repeatDelay) && (Wr(u), u.delay === 0 && (d = !0)), (E.instantAnimations || E.skipAnimations || i?.shouldSkipAnimations || s.skipAnimations) && (d = !0, Wr(u), u.delay = 0), u.allowFlatten = !s.type && !s.ease, d && !a && t.get() !== void 0) {
-		let e = An(u.keyframes, s);
+	if ((u.type === !1 || u.duration === 0 && !u.repeatDelay) && (oi(u), u.delay === 0 && (d = !0)), (A.instantAnimations || A.skipAnimations || i?.shouldSkipAnimations || s.skipAnimations) && (d = !0, oi(u), u.delay = 0), u.allowFlatten = !s.type && !s.ease, d && !a && t.get() !== void 0) {
+		let e = Un(u.keyframes, s);
 		if (e !== void 0) {
-			j.update(() => {
+			U.update(() => {
 				u.onUpdate(e), u.onComplete();
 			});
 			return;
 		}
 	}
-	return s.isSync ? new Ln(u) : new Qr(u);
-}, _i = /^var\(--(?:([\w-]+)|([\w-]+), ?([a-zA-Z\d ()%#.,-]+))\)/u;
-function vi(e) {
-	let t = _i.exec(e);
+	return s.isSync ? new K(u) : new Ki(u);
+}, da = /^var\(--(?:([\w-]+)|([\w-]+), ?([a-zA-Z\d ()%#.,-]+))\)/u;
+function fa(e) {
+	let t = da.exec(e);
 	if (!t) return [,];
 	let [, n, r, i] = t;
 	return [`--${n ?? r}`, i];
 }
-var yi = 4;
-function bi(e, t, n = 1) {
-	T(n <= yi, `Max CSS variable fallback depth detected in property "${e}". This may indicate a circular fallback dependency.`, "max-css-var-depth");
-	let [r, i] = vi(e);
+var pa = 4;
+function ma(e, t, n = 1) {
+	process.env.NODE_ENV !== "production" && k(n <= pa, `Max CSS variable fallback depth detected in property "${e}". This may indicate a circular fallback dependency.`, "max-css-var-depth");
+	let [r, i] = fa(e);
 	if (!r) return;
 	let a = window.getComputedStyle(t).getPropertyValue(r);
 	if (a) {
 		let e = a.trim();
-		return _e(e) ? parseFloat(e) : e;
+		return fe(e) ? parseFloat(e) : e;
 	}
-	return at(i) ? bi(i, t, n + 1) : i;
+	return Je(i) ? ma(i, t, n + 1) : i;
 }
-//#endregion
-//#region node_modules/motion-dom/dist/es/render/utils/keys-position.mjs
-var xi = /* @__PURE__ */ new Set([
+// node_modules/motion-dom/dist/es/render/utils/keys-position.mjs
+var ha = /* @__PURE__ */ new Set([
 	"width",
 	"height",
 	"top",
 	"left",
 	"right",
 	"bottom",
-	...sr
-]), Si = (e) => !!(e && e.getVelocity);
-//#endregion
-//#region node_modules/motion-dom/dist/es/render/dom/utils/camel-to-dash.mjs
-function Ci(e) {
-	return e.replace(/([A-Z])/g, (e) => `-${e.toLowerCase()}`);
-}
-//#endregion
-//#region node_modules/motion-dom/dist/es/value/types/auto.mjs
-var wi = {
+	...Y
+]), ga = (e) => !!(e && e.getVelocity), _a = {
 	test: (e) => e === "auto",
 	parse: (e) => e
-}, Ti = (e) => (t) => t.test(e), Ei = [
+}, va = (e) => (t) => t.test(e), ya = [
 	F,
-	B,
-	z,
 	R,
-	bt,
-	yt,
-	wi
-], Di = (e) => Ei.find(Ti(e));
-//#endregion
-//#region node_modules/motion-dom/dist/es/animation/keyframes/utils/is-none.mjs
-function Oi(e) {
-	return typeof e == "number" ? e === 0 : e === null || e === "none" || e === "0" || ye(e);
+	ut,
+	L,
+	ft,
+	dt,
+	_a
+], ba = (e) => ya.find(va(e));
+// node_modules/motion-dom/dist/es/animation/keyframes/utils/is-none.mjs
+function xa(e) {
+	return typeof e == "number" ? e === 0 : e === null || e === "none" || e === "0" || me(e);
 }
-//#endregion
-//#region node_modules/motion-dom/dist/es/animation/keyframes/utils/make-none-animatable.mjs
-var ki = /* @__PURE__ */ new Set([
+// node_modules/motion-dom/dist/es/animation/keyframes/utils/make-none-animatable.mjs
+var Sa = /* @__PURE__ */ new Set([
 	"auto",
 	"none",
 	"0"
 ]);
-function Ai(e, t, n) {
+function Ca(e, t, n) {
 	let r = 0, i;
 	for (; r < e.length && !i;) {
 		let t = e[r];
-		typeof t == "string" && !ki.has(t) && Mt(t) && (i = e[r]), r++;
+		typeof t == "string" && !Sa.has(t) && wt(t) && (i = e[r]), r++;
 	}
-	if (i && n) for (let r of t) e[r] !== i && (e[r] = Jn(n, i));
+	if (i && n) for (let r of t) e[r] !== i && (e[r] = fr(n, i));
 }
-//#endregion
-//#region node_modules/motion-dom/dist/es/animation/keyframes/DOMKeyframesResolver.mjs
-var ji = class extends Sr {
+// node_modules/motion-dom/dist/es/animation/keyframes/DOMKeyframesResolver.mjs
+var wa = class extends Br {
 	constructor(e, t, n, r, i) {
 		super(e, t, n, r, i, !0);
 	}
+	scheduleResolve() {
+		if (this.canReadNow() && (this.readKeyframes(), !this.needsMeasurement)) return this.complete();
+		super.scheduleResolve();
+	}
+	canReadNow() {
+		let { unresolvedKeyframes: e, element: t, motionValue: n } = this, r = e[0] ?? n?.get();
+		if (!t?.current || r === void 0) return !1;
+		for (let t = 0; t < e.length; t++) if (Xe(t ? e[t] : r)) return !1;
+		return !0;
+	}
 	readKeyframes() {
 		let { unresolvedKeyframes: e, element: t, name: n } = this;
-		if (!t || !t.current) return;
+		if (!t?.current) return;
 		super.readKeyframes();
 		for (let n = 0; n < e.length; n++) {
 			let r = e[n];
-			if (typeof r == "string" && (r = r.trim(), at(r))) {
-				let i = bi(r, t.current);
+			if (typeof r == "string" && (r = r.trim(), Je(r))) {
+				let i = ma(r, t.current);
 				i !== void 0 && (e[n] = i), n === e.length - 1 && (this.finalKeyframe = r);
 			}
 		}
-		if (this.resolveNoneKeyframes(), !xi.has(n) || e.length !== 2) return;
+		if (this.resolveNoneKeyframes(), !ha.has(n) || e.length !== 2) return;
 		let [r, i] = e;
 		if (typeof r == "number" && typeof i == "number") return;
-		let a = Di(r), o = Di(i);
-		if (st(r) !== st(i) && Z[n]) {
-			this.needsMeasurement = !0;
-			return;
-		}
-		if (a !== o) {
-			if (lr(a) && lr(o)) for (let t = 0; t < e.length; t++) {
+		let a = ba(r), o = ba(i);
+		if (Xe(r) !== Xe(i) && Mr[n]) this.needsMeasurement = !0;
+		else if (a !== o) {
+			if (wr(a) && wr(o)) for (let t = 0; t < e.length; t++) {
 				let n = e[t];
 				typeof n == "string" && (e[t] = parseFloat(n));
 			}
-			else Z[n] && (this.needsMeasurement = !0);
+			else Mr[n] && (this.needsMeasurement = !0);
 		}
 	}
 	resolveNoneKeyframes() {
 		let { unresolvedKeyframes: e, name: t } = this, n = [];
-		for (let t = 0; t < e.length; t++) (e[t] === null || Oi(e[t])) && n.push(t);
-		n.length && Ai(e, n, t);
+		for (let t = 0; t < e.length; t++) (e[t] === null || xa(e[t])) && n.push(t);
+		n.length && Ca(e, n, t);
 	}
 	measure() {
 		let { element: e, name: t } = this;
-		return Z[t](window.getComputedStyle(e.current), () => e.measureViewportBox());
+		return Mr[t](window.getComputedStyle(e.current), () => e.measureViewportBox());
 	}
 	measureInitialState() {
 		let { element: e, unresolvedKeyframes: t, name: n } = this;
-		if (!e || !e.current) return;
+		if (!e?.current) return;
 		n === "height" && (this.suspendedScrollY = window.pageYOffset), this.measuredOrigin = this.measure(), t[0] = this.measuredOrigin;
 		let r = t[t.length - 1];
 		r !== void 0 && this.motionValue?.jump(r, !1);
 	}
 	measureEndState() {
 		let { element: e, unresolvedKeyframes: t } = this;
-		if (!e || !e.current) return;
+		if (!e?.current) return;
 		this.motionValue?.jump(this.measuredOrigin, !1);
 		let n = t.length - 1, r = t[n];
-		t[n] = this.measure(), r !== null && this.finalKeyframe === void 0 && (this.finalKeyframe = r), this.removedTransforms?.length && this.removedTransforms.forEach(([t, n]) => {
-			e.getValue(t).set(n);
-		}), this.resolveNoneKeyframes();
+		t[n] = this.measure(), r !== null && this.finalKeyframe === void 0 && (this.finalKeyframe = r), this.resolveNoneKeyframes();
 	}
-}, Mi = [];
-function Ni(e) {
-	T(typeof e.test == "function" && typeof e.read == "function", "Effects passed to animate.addEffect() need test() and read().", "effect-missing-test"), Pi(e), Mi.unshift(e);
+}, Ta = [];
+function Ea(e) {
+	process.env.NODE_ENV !== "production" && k(typeof e.test == "function" && typeof e.read == "function", "Effects passed to animate.addEffect() need test() and read().", "effect-missing-test"), Da(e), Ta.unshift(e);
 }
-function Pi(e) {
-	he(Mi, e);
+function Da(e) {
+	ue(Ta, e);
 }
-function Fi(e) {
-	return Mi.find((t) => t.test(e));
+function Oa(e) {
+	return Ta.find((t) => t.test(e));
 }
-function Ii(e, t, n = {}, r) {
-	let i = [], { velocity: a } = n, o = n.reduceMotion ?? r?.shouldReduceMotion;
-	for (let s in t) {
-		if (s === "transition" || s === "transitionEnd") continue;
-		let c = t[s];
+function ka(e, t, n = {}, r) {
+	let i = [], { velocity: a, path: o } = n, s = n.reduceMotion ?? r?.shouldReduceMotion;
+	o?.animateValues && r && (t = { ...t }, o.animateValues(e, t, n, 0, i));
+	for (let o in t) {
+		if (o === "transition" || o === "transitionEnd") continue;
+		let c = t[o];
 		if (c === void 0) continue;
-		let l = e(s), u = l.get();
-		if (u !== void 0 && !l.isAnimating() && !Array.isArray(c) && c === u && !a) {
-			j.update(() => l.set(c));
-			continue;
-		}
-		l.start(gi(s, l, c, o && xi.has(s) ? { type: !1 } : n, r)), l.animation && i.push(l.animation);
+		let l = e(o), u = l.get();
+		u !== void 0 && !l.isAnimating() && !Array.isArray(c) && c === u && !a ? U.update(() => l.set(c)) : (l.run(ua(o, l, c, s && ha.has(o) ? { type: !1 } : n, r)), l.animation && i.push(l.animation));
 	}
-	let { transitionEnd: s } = t;
-	if (s) {
-		let t = () => j.update(() => {
-			for (let t in s) e(t).set(s[t]);
+	let { transitionEnd: c } = t;
+	if (c) {
+		let t = () => U.update(() => {
+			for (let t in c) e(t).set(c[t]);
 		});
 		i.length ? Promise.all(i).then(t) : t();
 	}
 	return i;
 }
-function Li(e, t, n, r, i) {
-	return Ii((r) => {
-		let a = e.get(t, r);
-		if (!a) {
-			let o;
+function Aa(e, t, n, r, i) {
+	let a, o = !1, s = ka((r) => {
+		let s = a?.[r] ?? e.get(t, r);
+		if (!s) {
+			let c;
 			if (!i) {
 				let i = n[r];
-				o = Ri(i) ?? e.read(t, r, i), T(o !== void 0, `"${r}" can't be read from the animated subject. Provide [from, to] keyframes.`, "effect-unreadable-value");
+				c = ja(i) ?? e.read(t, r, i), process.env.NODE_ENV !== "production" && k(c !== void 0, `"${r}" can't be read from the animated subject. Provide [from, to] keyframes.`, "effect-unreadable-value");
 			}
-			a = oi(o, { owner: i }), e(t, { [r]: a });
+			s = ea(c, { owner: i }), o ? e(t, { [r]: s }) : (a ||= {})[r] = s;
 		}
-		return a;
+		return s;
 	}, n, r, i);
+	return o = !0, a && e(t, a), s;
 }
-function Ri(e) {
+function ja(e) {
 	let t = Array.isArray(e) ? e[0] : void 0;
 	return t === null ? void 0 : t;
 }
-//#endregion
-//#region node_modules/motion-dom/dist/es/utils/is-html-element.mjs
-function zi(e) {
-	return ve(e) && "offsetHeight" in e && !("ownerSVGElement" in e);
+// node_modules/motion-dom/dist/es/utils/is-html-element.mjs
+function Ma(e) {
+	return pe(e) && "offsetHeight" in e && !("ownerSVGElement" in e);
 }
-//#endregion
-//#region node_modules/motion-dom/dist/es/utils/is-svg-element.mjs
-function Bi(e) {
-	return ve(e) && "ownerSVGElement" in e;
+// node_modules/motion-dom/dist/es/utils/is-svg-element.mjs
+function Na(e) {
+	return pe(e) && "ownerSVGElement" in e;
 }
-//#endregion
-//#region node_modules/motion-dom/dist/es/value/types/utils/get-as-type.mjs
-var $ = (e, t) => t && typeof e == "number" ? t.transform(e) : e;
-//#endregion
-//#region node_modules/motion-dom/dist/es/utils/resolve-elements.mjs
-function Vi(e, t, n) {
+// node_modules/motion-dom/dist/es/scope/active.mjs
+var $ = {};
+// node_modules/motion-dom/dist/es/utils/resolve-elements.mjs
+function Pa(e, t, n) {
 	if (e == null) return [];
 	if (e instanceof EventTarget) return [e];
 	if (typeof e == "string") {
-		let r = document;
-		t && (r = t.current);
-		let i = n?.[e] ?? r.querySelectorAll(e);
+		let r = t ? t.current : $.current?.root || document, i = n?.[e] ?? r.querySelectorAll(e);
 		return i ? Array.from(i) : [];
 	}
 	return Array.from(e).filter((e) => e != null);
 }
-//#endregion
-//#region node_modules/motion-dom/dist/es/effects/MotionValueState.mjs
-var Hi = class {
-	constructor(e = j.render) {
+// node_modules/motion-dom/dist/es/effects/MotionValueState.mjs
+var Fa = class {
+	constructor(e = U.render) {
 		this.step = e, this.values = /* @__PURE__ */ new Map(), this.pending = [], this.numPending = 0, this.flush = () => {
 			let { pending: e, numPending: t } = this;
 			this.numPending = 0;
@@ -2508,7 +2793,7 @@ var Hi = class {
 		let i = () => n && this.schedule(n);
 		t.get() !== void 0 && i();
 		let a = t.on("change", i), o = () => {
-			a(), n && !r && this.cancel(n), this.values.delete(e);
+			a(), n && !r && this.cancel(n), this.values.get(e)?.onRemove === o && this.values.delete(e);
 		};
 		return this.values.set(e, {
 			value: t,
@@ -2538,12 +2823,11 @@ var Hi = class {
 		}
 	}
 };
-//#endregion
-//#region node_modules/motion-dom/dist/es/effects/utils/create-effect.mjs
-function Ui(e, { step: t, ...n } = {}) {
+// node_modules/motion-dom/dist/es/effects/utils/create-effect.mjs
+function Ia(e, { step: t, ...n } = {}) {
 	let r = /* @__PURE__ */ new WeakMap();
 	return Object.assign((n, i) => {
-		let a = r.get(n) ?? new Hi(t);
+		let a = r.get(n) ?? new Fa(t);
 		r.set(n, a);
 		let o = [];
 		for (let t in i) {
@@ -2559,102 +2843,102 @@ function Ui(e, { step: t, ...n } = {}) {
 		state: (e) => r.get(e)
 	});
 }
-//#endregion
-//#region node_modules/motion-dom/dist/es/effects/style/transform.mjs
-var Wi = {
-	x: "translateX",
-	y: "translateY",
-	z: "translateZ",
-	transformPerspective: "perspective"
-}, Gi = {};
-function Ki(e) {
+// node_modules/motion-dom/dist/es/effects/style/transform.mjs
+function La(e) {
 	let t = "", { transformKeys: n = [], transformValues: r = {} } = e;
 	for (let e = 0; e < n.length; e++) {
-		let i = n[e], a = r[i].get();
-		a !== void 0 && (typeof a == "number" ? a : parseFloat(a)) !== +!!i.startsWith("scale") && (t += (t && " ") + (Gi[i] || (Gi[i] = (Wi[i] || i) + "(")) + $(a, Wn[i]) + ")");
+		let i = n[e], a = r[i].getCurrent();
+		a !== void 0 && (vi(i, a) || (t += (t && " ") + _i(i, a)));
 	}
 	let i = e.get("pathRotation")?.get();
-	return i && (t += (t && " ") + "rotate(" + $(i, Wn.pathRotation) + ")"), t || "none";
+	return i && (t += (t && " ") + _i("rotate", i)), t || "none";
 }
-//#endregion
-//#region node_modules/motion-dom/dist/es/effects/style/index.mjs
-var qi = /* @__PURE__ */ new Set([
+// node_modules/motion-dom/dist/es/effects/style/index.mjs
+var Ra = /* @__PURE__ */ new Set([
 	"originX",
 	"originY",
 	"originZ"
-]), Ji = (e, t) => $(e.get(t)?.get(), Y[t]), Yi = (e, t, n, r) => {
+]), za = (e, t) => mi(e.get(t)?.get(), q[t]), Ba = (e, t, n, r) => {
 	let i, a;
-	if (cr.has(n)) {
+	if (X.has(n)) {
 		if (n !== "pathRotation") {
 			let e = t.transformKeys ??= [];
-			(t.transformValues ??= {})[n] = r, e.includes(n) || (e.push(n), e.sort((e, t) => sr.indexOf(e) - sr.indexOf(t)));
+			(t.transformValues ??= {})[n] = r, e.includes(n) || (e.push(n), e.sort((e, t) => Y.indexOf(e) - Y.indexOf(t)));
 		}
-		t.get("transform") || (!zi(e) && !t.get("transformBox") && Yi(e, t, "transformBox", new ai("fill-box")), t.set("transform", new ai("none"), () => {
-			e.style.transform = Ki(t);
+		t.get("transform") || (!Ma(e) && !t.get("transformBox") && Ba(e, t, "transformBox", new $i("fill-box")), t.set("transform", new $i("none"), () => {
+			yi.get(e)?.check(), e.style.transform = La(t);
 		})), a = t.get("transform");
-	} else qi.has(n) ? (t.get("transformOrigin") || t.set("transformOrigin", new ai(""), () => {
-		let n = Ji(t, "originX") ?? "50%", r = Ji(t, "originY") ?? "50%", i = Ji(t, "originZ") ?? 0;
+	} else Ra.has(n) ? (t.get("transformOrigin") || t.set("transformOrigin", new $i(""), () => {
+		let n = za(t, "originX") ?? "50%", r = za(t, "originY") ?? "50%", i = za(t, "originZ") ?? 0;
 		e.style.transformOrigin = `${n} ${r} ${i}`;
-	}), a = t.get("transformOrigin")) : i = Cr(n) ? () => {
-		e.style.setProperty(n, r.get());
+	}), a = t.get("transformOrigin")) : i = Vr(n) ? () => {
+		e.style.setProperty(n, r.getCurrent());
 	} : () => {
-		e.style[n] = $(r.get(), Y[n]);
+		e.style[n] = mi(r.getCurrent(), q[n]);
 	};
 	return t.set(n, r, i, a);
-}, Xi = (e) => zi(e) || Bi(e), Zi = (e, t) => {
-	if (cr.has(t)) return ar(e, t);
-	let n = getComputedStyle(e), r = Cr(t) ? n.getPropertyValue(t) : n[t];
+}, Va = (e) => Ma(e) || Na(e), Ha = (e, t) => {
+	if (X.has(t)) return Cr(e, t);
+	let n = getComputedStyle(e), r = Vr(t) ? n.getPropertyValue(t) : n[t];
 	return typeof r == "string" && r.trim() || 0;
-}, Qi = /*@__PURE__*/ Ui(Yi, {
-	test: Xi,
-	read: Zi
-}), $i = [
+}, Ua = /*@__PURE__*/ Ia(Ba, {
+	test: Va,
+	read: Ha
+});
+// node_modules/motion-dom/dist/es/render/dom/utils/camel-to-dash.mjs
+function Wa(e) {
+	return e.replace(/([A-Z])/g, (e) => `-${e.toLowerCase()}`);
+}
+// node_modules/motion-dom/dist/es/render/svg/utils/build-attrs.mjs
+var Ga = [
 	"transform",
 	"opacity",
+	"clipPath",
+	"filter",
 	"offsetDistance",
 	"offsetPath",
 	"offsetRotate",
 	"offsetAnchor"
 ];
-//#endregion
-//#region node_modules/motion-dom/dist/es/effects/attr/index.mjs
-function ea(e, t) {
+// node_modules/motion-dom/dist/es/effects/attr/index.mjs
+function Ka(e, t) {
 	if (!(t in e)) return !1;
 	let n = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(e), t) || Object.getOwnPropertyDescriptor(e, t);
 	return n && typeof n.set == "function";
 }
-var ta = (e, t, n, r, i = n) => {
-	let a = ea(e, i);
-	!a && (i.startsWith("data") || i.startsWith("aria")) && (i = Ci(i));
-	let o = Y[n] || Y[i], s = a ? () => {
-		e[i] = $(r.get(), Y[n]);
+var qa = (e, t, n, r, i = n) => {
+	let a = Ka(e, i);
+	!a && (i.startsWith("data") || i.startsWith("aria")) && (i = Wa(i));
+	let o = q[n] || q[i], s = a ? () => {
+		e[i] = mi(r.get(), q[n]);
 	} : () => {
-		let t = $(r.get(), o);
+		let t = mi(r.get(), o);
 		t == null ? e.removeAttribute(i) : e.setAttribute(i, String(t));
 	};
 	return t.set(n, r, s);
 };
-//#endregion
-//#region node_modules/motion-dom/dist/es/effects/svg/index.mjs
-function na(e, t, n, r) {
-	return j.render(() => e.setAttribute("pathLength", "1")), n === "pathOffset" ? t.set(n, r, () => {
+// node_modules/motion-dom/dist/es/effects/svg/index.mjs
+function Ja(e, t, n, r) {
+	return U.render(() => e.setAttribute("pathLength", "1")), n === "pathOffset" ? t.set(n, r, () => {
 		let t = r.get();
 		e.setAttribute("stroke-dashoffset", `${-t}`);
-	}) : (t.get("stroke-dasharray") || t.set("stroke-dasharray", new ai("1 1"), () => {
+	}) : (t.get("stroke-dasharray") || t.set("stroke-dasharray", new $i("1 1"), () => {
 		let n = t.get("pathLength")?.get() ?? 1, r = t.get("pathSpacing")?.get();
 		e.setAttribute("stroke-dasharray", `${n} ${r ?? 1 - Number(n)}`);
 	}), t.set(n, r, void 0, t.get("stroke-dasharray")));
 }
-var ra = /*@__PURE__*/ Ui((e, t, n, r) => n.startsWith("path") ? na(e, t, n, r) : n.startsWith("attr") ? ta(e, t, n, r, ia(n)) : (n in e.style ? Yi : ta)(e, t, n, r), {
-	test: Bi,
-	read: (e, t) => cr.has(t) ? Y[t]?.default || 0 : $i.includes(t) ? Zi(e, t) : (t = ia(t), e.getAttribute(Ci(t)) ?? e.getAttribute(t) ?? void 0)
+var Ya = /*@__PURE__*/ Ia((e, t, n, r) => n.startsWith("path") && !X.has(n) ? Ja(e, t, n, r) : n.startsWith("attr") ? qa(e, t, n, r, Xa(n)) : n === "d" ? t.set(n, r, () => {
+	let t = r.get()?.replace(/path\(|["')]/g, "");
+	t === void 0 ? e.removeAttribute(n) : e.setAttribute(n, t);
+}) : (X.has(n) || Ra.has(n) || Vr(n) || n in e.style ? Ba : qa)(e, t, n, r), {
+	test: Na,
+	read: (e, t) => X.has(t) ? q[t]?.default || 0 : Vr(t) || Ga.includes(t) ? Ha(e, t) || e.getAttribute(Wa(t)) || 0 : (t = Xa(t), e.getAttribute(Wa(t)) ?? e.getAttribute(t) ?? void 0)
 });
-function ia(e) {
+function Xa(e) {
 	return e.replace(/^attr([A-Z])/, (e, t) => t.toLowerCase());
 }
-//#endregion
-//#region node_modules/motion-dom/dist/es/projection/geometry/conversion.mjs
-function aa({ top: e, left: t, right: n, bottom: r }) {
+// node_modules/motion-dom/dist/es/projection/geometry/conversion.mjs
+function Za({ top: e, left: t, right: n, bottom: r }) {
 	return {
 		x: {
 			min: t,
@@ -2666,7 +2950,7 @@ function aa({ top: e, left: t, right: n, bottom: r }) {
 		}
 	};
 }
-function oa(e, t) {
+function Qa(e, t) {
 	if (!t) return e;
 	let n = t({
 		x: e.left,
@@ -2682,16 +2966,14 @@ function oa(e, t) {
 		right: r.x
 	};
 }
-//#endregion
-//#region node_modules/motion-dom/dist/es/projection/utils/measure.mjs
-function sa(e, t) {
-	return aa(oa(e.getBoundingClientRect(), t));
+// node_modules/motion-dom/dist/es/projection/utils/measure.mjs
+function $a(e, t) {
+	return Za(Qa(e.getBoundingClientRect(), t));
 }
-//#endregion
-//#region node_modules/motion-dom/dist/es/animation/animate/element.mjs
-var ca = {}, la = (e) => Bi(e) ? ra : Qi, ua = class {
+// node_modules/motion-dom/dist/es/animation/animate/element.mjs
+var eo = {}, to = (e) => Na(e) ? Ya : Ua, no = class {
 	constructor(e, t) {
-		this.effect = e, this.current = t, this.KeyframeResolver = ji;
+		this.effect = e, this.current = t, this.KeyframeResolver = wa;
 	}
 	getValue(e) {
 		return this.effect.get(this.current, e);
@@ -2703,216 +2985,217 @@ var ca = {}, la = (e) => Bi(e) ? ra : Qi, ua = class {
 		this.effect.flush(this.current);
 	}
 	measureViewportBox() {
-		return sa(this.current);
+		return $a(this.current);
 	}
 	getProps() {
-		return ca;
+		return eo;
 	}
 };
-function da(e, t, n, r) {
-	if (r) return Ii((e) => r.getValue(e, null), t, n, r);
-	let i = la(e);
-	return Li(i, e, t, n, new ua(i, e));
+function ro(e, t, n, r) {
+	if ($.current?.track(e), r) return ka((e) => r.getValue(e, null), t, n, r);
+	let i = to(e);
+	return Aa(i, e, t, n, new no(i, e));
 }
-//#endregion
-//#region node_modules/motion-dom/dist/es/effects/prop/index.mjs
-var fa = /*@__PURE__*/ Ui((e, t, n, r) => t.set(n, r, () => {
+// node_modules/motion-dom/dist/es/effects/prop/index.mjs
+var io = /*@__PURE__*/ Ia((e, t, n, r) => t.set(n, r, () => {
 	e[n] = r.get();
 }), {
-	test: (e) => ve(e),
+	test: (e) => pe(e),
 	read: (e, t) => {
 		let n = e[t];
 		return typeof n == "string" || typeof n == "number" ? n : void 0;
 	}
-}), pa = /* @__PURE__ */ new WeakMap();
-//#endregion
-//#region node_modules/motion-dom/dist/es/animation/animate/single-value.mjs
-function ma(e, t, n) {
-	let r = Si(e) ? e : oi(e);
-	return r.start(gi("", r, t, n)), r.animation;
+});
+// node_modules/motion-dom/dist/es/animation/animate/single-value.mjs
+function ao(e, t, n) {
+	let r = ga(e) ? e : ea(e);
+	return r.run(ua("", r, t, n)), r.animation;
 }
-//#endregion
-//#region node_modules/framer-motion/dist/es/animation/utils/is-dom-keyframes.mjs
-function ha(e) {
+// node_modules/motion-dom/dist/es/render/store.mjs
+var oo = /* @__PURE__ */ new WeakMap();
+// node_modules/framer-motion/dist/es/animation/utils/is-dom-keyframes.mjs
+function so(e) {
 	return typeof e == "object" && !Array.isArray(e);
 }
-//#endregion
-//#region node_modules/framer-motion/dist/es/animation/animate/resolve-subjects.mjs
-function ga(e, t, n, r) {
-	return e == null ? [] : typeof e == "string" && ha(t) ? Vi(e, n, r) : e instanceof NodeList ? Array.from(e) : Array.isArray(e) ? e.filter((e) => e != null) : [e];
+// node_modules/framer-motion/dist/es/animation/animate/resolve-subjects.mjs
+function co(e, t, n, r) {
+	return e == null ? [] : typeof e == "string" && so(t) ? Pa(e, n, r) : e instanceof NodeList ? Array.from(e) : Array.isArray(e) ? e.filter((e) => e != null) : [e];
 }
-//#endregion
-//#region node_modules/framer-motion/dist/es/animation/sequence/utils/calc-repeat-duration.mjs
-function _a(e, t, n) {
+// node_modules/framer-motion/dist/es/animation/sequence/utils/calc-repeat-duration.mjs
+function lo(e, t, n) {
 	return e * (t + 1) + n * t;
 }
-//#endregion
-//#region node_modules/framer-motion/dist/es/animation/sequence/utils/calc-time.mjs
-function va(e, t, n, r) {
-	return typeof t == "number" ? t : t.startsWith("-") || t.startsWith("+") ? Math.max(0, e + parseFloat(t)) : t === "<" ? n : t.startsWith("<") ? Math.max(0, n + parseFloat(t.slice(1))) : r.get(t) ?? e;
+// node_modules/framer-motion/dist/es/animation/sequence/utils/calc-time.mjs
+function uo(e, t) {
+	if (t.has(e)) return t.get(e);
+	let [, n, r] = e.match(/^(.+?)([+-][\d.]+)$/) || [];
+	return t.has(n) ? Math.max(0, t.get(n) + parseFloat(r)) : void 0;
 }
-//#endregion
-//#region node_modules/framer-motion/dist/es/animation/sequence/utils/edit.mjs
-function ya(e, t, n) {
+function fo(e, t, n, r) {
+	return typeof t == "number" ? t : t.startsWith("-") || t.startsWith("+") ? Math.max(0, e + parseFloat(t)) : t === "<" ? n : t.startsWith("<") ? Math.max(0, n + parseFloat(t.slice(1))) : uo(t, r) ?? e;
+}
+// node_modules/framer-motion/dist/es/animation/sequence/utils/edit.mjs
+function po(e, t, n) {
 	for (let r = 0; r < e.length; r++) {
 		let i = e[r];
-		i.at > t && i.at < n && (he(e, i), r--);
+		i.at > t && i.at < n && (ue(e, i), r--);
 	}
 }
-function ba(e, t, n, r, i, a) {
-	ya(e, i, a);
+function mo(e, t, n, r, i, a) {
+	po(e, i, a);
 	for (let o = 0; o < t.length; o++) e.push({
 		value: t[o],
-		at: G(i, a, r[o]),
-		easing: /* @__PURE__ */ Ge(n, o)
+		at: H(i, a, r[o]),
+		easing: /* @__PURE__ */ ze(n, o)
 	});
 }
-//#endregion
-//#region node_modules/framer-motion/dist/es/animation/sequence/utils/normalize-times.mjs
-function xa(e, t, n = 0) {
+// node_modules/framer-motion/dist/es/animation/sequence/utils/normalize-times.mjs
+function ho(e, t, n = 0) {
 	let r = t + 1 + t * n;
 	for (let t = 0; t < e.length; t++) e[t] = e[t] / r;
 }
-//#endregion
-//#region node_modules/framer-motion/dist/es/animation/sequence/utils/sort.mjs
-function Sa(e, t) {
+// node_modules/framer-motion/dist/es/animation/sequence/utils/sort.mjs
+function go(e, t) {
 	return e.at === t.at ? e.value === null ? 1 : t.value === null ? -1 : 0 : e.at - t.at;
 }
-//#endregion
-//#region node_modules/framer-motion/dist/es/animation/sequence/create.mjs
-var Ca = "easeInOut", wa = 20;
-function Ta(e, { defaultTransition: t = {}, ...n } = {}, r, i) {
-	let a = t.duration || .3, o = /* @__PURE__ */ new Map(), s = /* @__PURE__ */ new Map(), c = {}, l = /* @__PURE__ */ new Map(), u = 0, d = 0, f = 0;
-	for (let n = 0; n < e.length; n++) {
-		let o = e[n];
-		if (typeof o == "string") {
-			l.set(o, d);
-			continue;
-		}
-		if (!Array.isArray(o)) {
-			l.set(o.name, va(d, o.at, u, l));
-			continue;
-		}
-		let [p, m, h = {}] = o;
-		h.at !== void 0 && (d = va(d, h.at, u, l));
-		let g = 0, _ = (e, n, r, o = 0, s = 0) => {
-			let c = Oa(e), { delay: l = 0, times: u = Cn(c), type: p = t.type || "keyframes", repeat: m, repeatType: h, repeatDelay: _ = 0, ...v } = n, { ease: y = t.ease || "easeOut", duration: b } = n, x = typeof l == "function" ? l(o, s) : l, S = c.length, ee = Nr(p) ? p : i?.[p || "keyframes"];
-			if (S <= 2 && ee) {
-				let e = 100;
-				if (S === 2 && ja(c)) {
-					let t = c[1] - c[0];
-					e = Math.abs(t);
+// node_modules/framer-motion/dist/es/animation/sequence/create.mjs
+var _o = "easeInOut", vo = 20;
+function yo(e, { defaultTransition: t = {}, ...n } = {}, r, i, a) {
+	let o = t.duration || .3, s = /* @__PURE__ */ new Map(), c = /* @__PURE__ */ new Map(), l = {}, u = /* @__PURE__ */ new Map(), d = 0, f = 0, p = 0, m = (e, n) => {
+		let a = n, s = (e) => typeof e == "number" ? n + e : fo(f, e, d, u);
+		for (let n = 0; n < e.length; n++) {
+			let h = e[n];
+			if (typeof h == "string") {
+				u.set(h, f);
+				continue;
+			}
+			if (!Array.isArray(h)) {
+				let e = h.at === void 0 ? f : s(h.at);
+				"sequence" in h ? (d = f = e, f = m(h.sequence, e), d = e, a = Math.max(a, f)) : u.set(h.name, e);
+				continue;
+			}
+			let [g, _, v = {}] = h;
+			v.at !== void 0 && (f = s(v.at));
+			let y = 0, b = (e, n, r, a = 0, s = 0) => {
+				let c = So(e), { delay: l = 0, times: u = W(c), type: d = t.type || "keyframes", repeat: m, repeatType: h, repeatDelay: g = 0, ..._ } = n, { ease: v = t.ease || "easeOut", duration: b } = n;
+				r.mixer ||= n.mixer;
+				let x = typeof l == "function" ? l(a, s) : l, S = c.length, C = Xr(d) ? d : i?.[d || "keyframes"];
+				if (S <= 2 && C) {
+					let e = 100;
+					if (S === 2 && To(c)) {
+						let t = c[1] - c[0];
+						e = Math.abs(t);
+					}
+					let n = {
+						...t,
+						..._
+					};
+					b !== void 0 && (n.duration = /* @__PURE__ */ j(b));
+					let r = cn(n, e, C);
+					v = r.ease, b = r.duration;
 				}
-				let n = {
-					...t,
-					...v
-				};
-				b !== void 0 && (n.duration = /* @__PURE__ */ O(b));
-				let r = ln(n, e, ee);
-				y = r.ease, b = r.duration;
-			}
-			b ??= a;
-			let te = d + x;
-			u.length === 1 && u[0] === 0 && (u[1] = 1);
-			let ne = u.length - c.length;
-			if (ne > 0 && Sn(u, ne), c.length === 1 && c.unshift(null), m && w(m < wa, `Sequence segments can't repeat ${m} times — ignoring repeat option. Use a value below ${wa} or apply repeat at the sequence level instead.`), m && m < wa) {
-				let e = b > 0 ? _ / b : 0;
-				b = _a(b, m, _);
-				let t = [...c], n = [...u];
-				y = Array.isArray(y) ? [...y] : [y];
-				let r = [...y], i = h === "reverse" || h === "mirror", a = t, o = r;
-				i && (a = [...t].reverse(), h === "reverse" && (o = [...r].reverse().map((e) => typeof e == "function" ? /* @__PURE__ */ Ne(e) : e)));
-				for (let s = 0; s < m; s++) {
-					let l = i && s % 2 == 0, d = l ? a : t, f = l ? o : r, p = (s + 1) * (1 + e);
-					e > 0 && (c.push(c[c.length - 1]), u.push(p), y.push("linear")), c.push(...d);
-					for (let e = 0; e < d.length; e++) u.push(n[e] + p), y.push(e === 0 ? "linear" : /* @__PURE__ */ Ge(f, e - 1));
+				b ??= o;
+				let w = f + x;
+				u.length === 1 && u[0] === 0 && (u[1] = 1);
+				let T = u.length - c.length;
+				if (T > 0 && Ln(u, T), c.length === 1 && c.unshift(null), m && typeof process < "u" && process.env.NODE_ENV !== "production" && O(m < vo, `Sequence segments can't repeat ${m} times — ignoring repeat option. Use a value below ${vo} or apply repeat at the sequence level instead.`), m && m < vo) {
+					let e = b > 0 ? g / b : 0;
+					b = lo(b, m, g);
+					let t = [...c], n = [...u];
+					v = Array.isArray(v) ? [...v] : [v];
+					let r = [...v], i = h === "reverse" || h === "mirror", a = t, o = r;
+					i && (a = [...t].reverse(), h === "reverse" && (o = [...r].reverse().map((e) => typeof e == "function" ? /* @__PURE__ */ De(e) : e)));
+					for (let s = 0; s < m; s++) {
+						let l = i && s % 2 == 0, d = l ? a : t, f = l ? o : r, p = (s + 1) * (1 + e);
+						e > 0 && (c.push(c[c.length - 1]), u.push(p), v.push("linear")), c.push(...d);
+						for (let e = 0; e < d.length; e++) u.push(n[e] + p), v.push(e === 0 ? "linear" : /* @__PURE__ */ ze(f, e - 1));
+					}
+					ho(u, m, e);
 				}
-				xa(u, m, e);
+				let ee = w + b;
+				mo(r, c, v, u, w, ee), y = Math.max(x + b, y), p = Math.max(ee, p);
+			};
+			if (ga(g)) {
+				let e = bo(g, c);
+				b(_, v, xo("default", e));
+			} else {
+				let e = co(g, _, r, l), t = e.length;
+				for (let n = 0; n < t; n++) {
+					_ = _, v = v;
+					let r = e[n], i = bo(r, c);
+					for (let e in _) b(_[e], Co(v, e), xo(e, i), n, t);
+				}
 			}
-			let re = te + b;
-			ba(r, c, y, u, te, re), g = Math.max(x + b, g), f = Math.max(re, f);
-		};
-		if (Si(p)) {
-			let e = Ea(p, s);
-			_(m, h, Da("default", e));
-		} else {
-			let e = ga(p, m, r, c), t = e.length;
-			for (let n = 0; n < t; n++) {
-				m = m, h = h;
-				let r = e[n], i = Ea(r, s);
-				for (let e in m) _(m[e], ka(h, e), Da(e, i), n, t);
-			}
+			d = f, f += y, a = Math.max(a, f);
 		}
-		u = d, d += g;
-	}
-	return s.forEach((e, r) => {
+		return a;
+	};
+	m(e, 0), a && (a.duration = p, a.labels = u);
+	let { type: h, ...g } = t;
+	return c.forEach((e, r) => {
 		for (let i in e) {
 			let a = e[i];
-			a.sort(Sa);
-			let s = [], c = [], l = [];
+			a.sort(go);
+			let o = [], c = [], l = [];
 			for (let e = 0; e < a.length; e++) {
 				let { at: t, value: n, easing: r } = a[e];
-				s.push(n), c.push(/* @__PURE__ */ Se(0, f, t)), l.push(r || "easeOut");
+				o.push(n), c.push(/* @__PURE__ */ ve(0, p, t)), l.push(r || "easeOut");
 			}
-			c[0] !== 0 && (c.unshift(0), s.unshift(s[0]), l.unshift(Ca)), c[c.length - 1] !== 1 && (c.push(1), s.push(null)), o.has(r) || o.set(r, {
+			c[0] !== 0 && (c.unshift(0), o.unshift(o[0]), l.unshift(_o)), c[c.length - 1] !== 1 && (c.push(1), o.push(null)), s.has(r) || s.set(r, {
 				keyframes: {},
 				transition: {}
 			});
-			let u = o.get(r);
-			u.keyframes[i] = s;
-			let { type: d, ...p } = t;
-			u.transition[i] = {
-				...p,
-				duration: f,
+			let u = s.get(r);
+			u.keyframes[i] = o, u.transition[i] = {
+				...g,
+				duration: p,
 				ease: l,
 				times: c,
+				mixer: a.mixer || t.mixer,
 				...n
 			};
 		}
-	}), o;
+	}), s;
 }
-function Ea(e, t) {
+function bo(e, t) {
 	return !t.has(e) && t.set(e, {}), t.get(e);
 }
-function Da(e, t) {
+function xo(e, t) {
 	return t[e] || (t[e] = []), t[e];
 }
-function Oa(e) {
+function So(e) {
 	return Array.isArray(e) ? e : [e];
 }
-function ka(e, t) {
+function Co(e, t) {
 	return e && e[t] ? {
 		...e,
 		...e[t]
 	} : { ...e };
 }
-var Aa = (e) => typeof e == "number", ja = (e) => e.every(Aa);
-//#endregion
-//#region node_modules/framer-motion/dist/es/animation/animate/subject.mjs
-function Ma(e, t) {
-	return Si(e) || typeof e == "number" || typeof e == "string" && !ha(t);
+var wo = (e) => typeof e == "number", To = (e) => e.every(wo);
+// node_modules/framer-motion/dist/es/animation/animate/subject.mjs
+function Eo(e, t) {
+	return ga(e) || typeof e == "number" || typeof e == "string" && !so(t);
 }
-function Na(e, t, n, r) {
+function Do(e, t, n, r) {
 	let i = [];
-	if (Ma(e, t)) i.push(ma(e, ha(t) && t.default || t, n && (n.default || n)));
+	if (Eo(e, t)) i.push(ao(e, so(t) && t.default || t, n && (n.default || n)));
 	else {
 		if (e == null) return i;
-		let a = ga(e, t, r), o = a.length;
-		T(!!o, "No valid elements provided.", "no-valid-elements");
+		let a = co(e, t, r), o = a.length;
+		process.env.NODE_ENV !== "production" && k(!!o, "No valid elements provided.", "no-valid-elements");
 		for (let e = 0; e < o; e++) {
 			let r = a[e], s = { ...n };
-			"delay" in s && typeof s.delay == "function" && (s.delay = s.delay(e, o)), r instanceof Element ? i.push(...da(r, t, s, pa.get(r))) : i.push(...Li(Fi(r) ?? fa, r, t, s));
+			"delay" in s && typeof s.delay == "function" && (s.delay = s.delay(e, o)), r instanceof Element ? i.push(...ro(r, t, s, oo.get(r))) : i.push(...Aa(Oa(r) ?? io, r, t, s));
 		}
 	}
 	return i;
 }
-//#endregion
-//#region node_modules/framer-motion/dist/es/animation/animate/sequence.mjs
-function Pa(e, t, n) {
-	let r = [];
-	return Ta(e.map((e) => {
+// node_modules/framer-motion/dist/es/animation/animate/sequence.mjs
+function Oo(e, t, n, r) {
+	let i = [], a = yo(e.map((e) => {
 		if (Array.isArray(e) && typeof e[0] == "function") {
-			let t = e[0], n = oi(0);
+			let t = e[0], n = ea(0);
 			return n.on("change", t), e.length === 1 ? [n, [0, 1]] : e.length === 2 ? [
 				n,
 				[0, 1],
@@ -2924,43 +3207,303 @@ function Pa(e, t, n) {
 			];
 		}
 		return e;
-	}), t, n, { spring: q }).forEach(({ keyframes: e, transition: t }, n) => {
-		r.push(...Na(n, e, t));
-	}), r;
+	}), t, n, { spring: Nn }, r), o = t?.reduceMotion ?? t?.defaultTransition?.reduceMotion;
+	return a.forEach(({ keyframes: e, transition: t }, n) => {
+		i.push(...Do(n, e, {
+			...t,
+			reduceMotion: o
+		}));
+	}), i;
 }
-//#endregion
-//#region node_modules/framer-motion/dist/es/animation/animate/index.mjs
-function Fa(e) {
-	return Array.isArray(e) && e.some(Array.isArray);
+// node_modules/framer-motion/dist/es/animation/timeline/index.mjs
+var ko = 0;
+function Ao({ repeat: e = 0, repeatDelay: t = 0, repeatType: n = "loop", delay: r = 0 }, i, a, o) {
+	let s = i + t, c = o === void 0;
+	if (c) {
+		let t = Math.max(0, a - r);
+		o = s && t > 0 ? Math.min(e, Math.ceil(t / s - 1e-9) - 1) : 0, a = Math.min(t - o * s, i);
+	}
+	return n !== "loop" && o % 2 && (a = i - a), [o, c ? a : r + o * s + a];
 }
-function Ia(e = {}) {
+function jo(e, t) {
+	let n = [...e], r = typeof n[0] == "function" ? Math.max(1, n.length - 1) : 2;
+	return n[r] = {
+		...n[r],
+		at: t
+	}, n;
+}
+var Mo = (e, t) => t === void 0 ? e : {
+	name: e,
+	at: t
+};
+function No(e) {
+	e.pause(), e.time = 0, e.stop();
+}
+var Po = class e {
+	constructor(e = [], t = {}, n) {
+		this.options = t, this.entries = [], this.repeatIndex = 0, this.prevTime = 0, this.markers = [], this.labels = /* @__PURE__ */ new Map(), this.totalDuration = 0, this.isDirty = !1, this.isDone = !1, this.isRebuilding = !1, this.playbackSpeed = 1, this.motionScope = $.current, this.isKilled = !1, this.isWrapped = !1, this.stop = () => {
+			this.flush(), this.group?.stop();
+		}, this.isPaused = t.autoplay === !1, this.newFinished(), e.forEach((e) => this.add(e)), n ? (this.isDirty = !1, this.isWrapped = !0, this.group = new Yi(n), this.watch()) : (this.invalidate(), this.flush());
+	}
+	add(t, n) {
+		return t instanceof e && t.adopt(this), this.push({
+			item: t,
+			at: n
+		});
+	}
+	call(e, t) {
+		return this.push({
+			item: e,
+			at: t,
+			marker: {
+				name: "_m" + ko++,
+				time: 0,
+				callback: e
+			}
+		});
+	}
+	addPause(e, t) {
+		return this.push({
+			item: t || {},
+			at: e,
+			marker: {
+				name: "_m" + ko++,
+				time: 0,
+				callback: t,
+				pause: !0
+			}
+		});
+	}
+	move(e, t) {
+		return this.entries.forEach((n) => {
+			n.item === e && (n.at = t);
+		}), this.invalidate();
+	}
+	remove(t) {
+		return t instanceof e && (t.parent = void 0), this.entries = this.entries.filter((e) => e.item !== t), this.invalidate();
+	}
+	clear() {
+		return this.entries = [], this.invalidate();
+	}
+	getLabelTime(e) {
+		return this.flush(), this.labels.get(e);
+	}
+	seek(e) {
+		return this.time = this.resolve(e), this;
+	}
+	playTo(e) {
+		let t = this.resolve(e), n = this.iterationDuration, r = this.time, [i] = Ao(this.options, n, r), a = Ao(this.options, n, t, i)[1], o = Math.abs(this.speed);
+		return this.speed = a < r ? -o : o, this.stopAt = t, this.clock || this.invalidate(), this.play(), this;
+	}
+	reverse() {
+		return this.speed = -this.speed, this.play(), this;
+	}
+	get progress() {
+		return this.duration ? this.time / this.duration : 0;
+	}
+	set progress(e) {
+		this.time = e * this.duration;
+	}
+	get time() {
+		return this.active()?.time ?? 0;
+	}
+	set time(e) {
+		this.flush(), this.prevTime = e, this.group && (this.group.time = e), this.repeatIndex = this.currentRepeat();
+	}
+	get speed() {
+		return this.playbackSpeed;
+	}
+	set speed(e) {
+		this.playbackSpeed = e, this.group && (this.group.speed = e);
+	}
+	get duration() {
+		return this.flush(), this.isWrapped ? this.group.duration : this.totalDuration;
+	}
+	get iterationDuration() {
+		return this.flush(), this.isWrapped ? this.group.iterationDuration : this.totalDuration;
+	}
+	get state() {
+		return this.active()?.state ?? "idle";
+	}
+	get startTime() {
+		return this.active()?.startTime ?? null;
+	}
+	play() {
+		this.flush(), this.isPaused = !1, this.group?.play(), this.isDone && (this.newFinished(), this.watch());
+	}
+	pause() {
+		this.flush(), this.isPaused = !0, this.group?.pause();
+	}
+	cancel() {
+		this.flush(), this.group?.cancel();
+	}
+	complete() {
+		this.flush(), this.group?.complete();
+	}
+	attachTimeline(e) {
+		return this.flush(), this.scrollTimeline = e, this.detachScroll = this.group?.attachTimeline(e), () => {
+			this.scrollTimeline = void 0, this.detachScroll?.();
+		};
+	}
+	then(e, t) {
+		return this.finished.then(e, t);
+	}
+	active() {
+		return this.flush(), this.group?.animations.length ? this.group : void 0;
+	}
+	push(e) {
+		return this.entries.push(e), this.invalidate();
+	}
+	invalidate() {
+		return this.parent ? this.parent.invalidate() : this.isDirty || (this.isDirty = !0, queueMicrotask(() => this.flush())), this;
+	}
+	flush() {
+		this.isDirty && !this.parent && !this.isKilled && this.build();
+	}
+	adopt(e) {
+		this.group &&= (No(this.group), void 0), this.isDirty = !1, this.parent = e;
+	}
+	build() {
+		let e = this.isWrapped ? this.group.iterationDuration : this.totalDuration;
+		this.isDirty = !1, this.isWrapped = !1;
+		let t = this.group, n = 0;
+		t && (this.isRebuilding = !0, this.scrollTimeline ? (this.detachScroll?.(), t.cancel()) : (n = t.animations.length ? t.time : 0, No(t)), this.isRebuilding = !1);
+		let { defaultTransition: r, onComplete: i, onUpdate: a, onRepeat: o, onReverseComplete: s, autoplay: c, scope: l, ...u } = this.options, d = {};
+		l?.reduceMotion !== void 0 && (d.reduceMotion = l.reduceMotion), l?.skipAnimations !== void 0 && (d.skipAnimations = l.skipAnimations), Object.assign(d, u);
+		let f = /* @__PURE__ */ new Map(), p = {}, m = $.current;
+		$.current = this.motionScope;
+		let h;
+		try {
+			h = Oo(this.toSequence(f), {
+				defaultTransition: r,
+				...d
+			}, l, p);
+		} finally {
+			$.current = m;
+		}
+		let g = p.labels, _ = d.duration ?? p.duration, v = p.duration ? _ / p.duration : 1;
+		if (g.forEach((e, t) => g.set(t, e * v)), this.markers = [], f.forEach((e, t) => {
+			e.time = g.get(t), g.delete(t), _ = Math.max(_, e.time), this.markers.push(e);
+		}), this.markers.sort((e, t) => e.time - t.time), this.labels = g, this.totalDuration = _, this.clock = this.clockAnimation = void 0, this.markers.length || this.stopAt !== void 0 || a || o) {
+			let e = this.clock = ea(0);
+			e.on("change", (t) => e === this.clock && this.onClock(t)), h.unshift(this.clockAnimation = ao(e, [0, _], {
+				...d,
+				duration: _,
+				ease: "linear"
+			}));
+		}
+		let y = this.group = new Yi(h), { delay: b = 0, repeat: x = 0, repeatDelay: S = 0 } = this.options, [C, w] = Ao(this.options, e, n);
+		n > b && (n = Ao(this.options, _, Math.min(w, _), C)[1]), this.isDone && n < b + (x + 1) * (_ + S) - S && this.newFinished(), this.scrollTimeline ? this.detachScroll = y.attachTimeline(this.scrollTimeline) : (y.speed = this.playbackSpeed, this.isPaused && y.pause(), n && (y.time = n)), this.repeatIndex = this.currentRepeat(), this.prevTime = n || -1, this.watch();
+	}
+	toSequence(t) {
+		return this.entries.map(({ item: n, at: r, marker: i }) => i ? (t.set(i.name, i), Mo(i.name, r)) : n instanceof e ? {
+			sequence: n.toSequence(t),
+			at: r
+		} : typeof n == "string" ? Mo(n, r) : r === void 0 ? n : Array.isArray(n) ? jo(n, r) : {
+			...n,
+			at: r
+		});
+	}
+	resolve(e) {
+		return this.flush(), typeof e == "number" ? e : uo(e, this.labels) ?? this.time;
+	}
+	currentRepeat() {
+		return Ao(this.options, this.totalDuration, this.clockAnimation?.time ?? 0)[0];
+	}
+	onClock(e) {
+		let t = this.prevTime;
+		if (this.prevTime = e, this.isRebuilding) return;
+		let { onUpdate: n, onRepeat: r, repeatType: i = "loop" } = this.options;
+		n?.(e);
+		let a = this.currentRepeat(), o = a > this.repeatIndex ? 1 : -1;
+		for (; a !== this.repeatIndex;) {
+			let e = this.speed > 0 == (i === "loop" || !(this.repeatIndex % 2)), n = e ? this.totalDuration : 0;
+			if (this.cross(t, n)) return;
+			this.repeatIndex += o, r?.(), t = i === "loop" ? e ? -1 : Infinity : n;
+		}
+		this.cross(t, e);
+	}
+	cross(e, t) {
+		if (e === t) return;
+		let n = t > e, r = (r) => n ? r > e && r <= t : r < e && r >= t, i = n ? this.markers : [...this.markers].reverse();
+		for (let e of i) if (r(e.time) && (e.callback?.(n ? 1 : -1), e.pause)) return this.pauseAt(e.time);
+		if (this.stopAt !== void 0 && r(this.stopAt)) return this.pauseAt(this.stopAt), this.stopAt = void 0, !0;
+	}
+	pauseAt(e) {
+		return this.pause(), this.time = Ao(this.options, this.totalDuration, e, this.repeatIndex)[1], !0;
+	}
+	watch() {
+		let e = this.group;
+		e.finished.then(() => {
+			if (e !== this.group || this.isDone) return;
+			this.isDone = !0;
+			let { onComplete: t, onReverseComplete: n } = this.options, r = this.speed < 0 && n || t, i = this.resolveFinished;
+			r?.(), i();
+		});
+	}
+	newFinished() {
+		this.isDone = !1, this.finished = new Promise((e) => {
+			this.resolveFinished = e;
+		});
+		let { scope: e } = this.options, t = this.motionScope?.add(() => {
+			this.isKilled = !0, this.stop();
+		});
+		e?.animations.push(this), this.finished.then(() => {
+			t?.(), e && ue(e.animations, this);
+		});
+	}
+};
+// node_modules/framer-motion/dist/es/animation/animate/index.mjs
+function Fo(e) {
+	return Array.isArray(e) && e.some((e) => Array.isArray(e) || e?.sequence);
+}
+function Io(e = {}) {
 	let { scope: t, reduceMotion: n, skipAnimations: r } = e;
 	function i(e, i, a) {
-		let o = [], s, c = {};
-		if (n !== void 0 && (c.reduceMotion = n), r !== void 0 && (c.skipAnimations = r), Fa(e)) {
-			let { onComplete: n, ...r } = i || {};
-			typeof n == "function" && (s = n), o = Pa(e, {
-				...c,
-				...r
-			}, t);
+		let o = $.current?.transition, s = {};
+		n !== void 0 && (s.reduceMotion = n), r !== void 0 && (s.skipAnimations = r);
+		let c;
+		if (Fo(e)) {
+			let r = {
+				...s,
+				...i,
+				scope: t
+			};
+			o && (r.defaultTransition = {
+				...o,
+				...r.defaultTransition
+			}), r.reduceMotion = i?.reduceMotion ?? r.defaultTransition?.reduceMotion ?? n, c = new Po(e, r);
 		} else {
-			let { onComplete: n, ...r } = a || {};
-			typeof n == "function" && (s = n), o = Na(e, i, {
-				...c,
+			let { onComplete: n, ...r } = a || {}, l = {
+				...s,
+				...o,
 				...r
-			}, t);
+			}, { onUpdate: u } = r;
+			c = new Po([typeof e == "number" || typeof e == "string" && (typeof i == "string" || Array.isArray(i)) ? [
+				u || (() => {}),
+				Array.isArray(i) ? i : [e, i],
+				{
+					...l,
+					onUpdate: void 0
+				}
+			] : [
+				e,
+				i,
+				l
+			]], {
+				...s,
+				onComplete: n,
+				scope: t
+			}, Do(e, i, l, t));
 		}
-		let l = new ti(o);
-		return s && l.finished.then(s), t && (t.animations.push(l), l.finished.then(() => {
-			he(t.animations, l);
-		})), l;
+		return c;
 	}
 	return i;
 }
-var La = Object.assign(Ia(), {
-	addEffect: Ni,
-	removeEffect: Pi
-}), Ra = class {
+var Lo = /* @__PURE__ */ Object.assign(/* @__PURE__ */ Io(), {
+	addEffect: Ea,
+	removeEffect: Da
+}), Ro = class {
 	#e;
 	#t = {};
 	#n = 0;
@@ -3009,7 +3552,7 @@ var La = Object.assign(Ia(), {
 		this.#u?.();
 		let e = {};
 		for (let t of Object.keys(this.#t)) e[t] = this.#e[t];
-		return this.#d = La(e, this.#t, {
+		return this.#d = Lo(e, this.#t, {
 			duration: this.#n,
 			delay: this.#r,
 			ease: this.#i,
@@ -3035,26 +3578,26 @@ var La = Object.assign(Ia(), {
 	resume() {
 		return this.#d?.play(), this;
 	}
-}, za = {
+}, zo = {
 	width: /(?:^|;)\s*width\s*:\s*([\d.]+)px/i,
 	height: /(?:^|;)\s*height\s*:\s*([\d.]+)px/i
 };
-function Ba(e, t) {
-	let n = e?.match(za[t]);
+function Bo(e, t) {
+	let n = e?.match(zo[t]);
 	return n ? Number(n[1]) : void 0;
 }
-var Va = /\.(?:mp4|webm)$/i;
-function Ha(e) {
+var Vo = /\.(?:mp4|webm)$/i;
+function Ho(e) {
 	return {
 		isSheet: e.endsWith(".json"),
-		isMovie: Va.test(e)
+		isMovie: Vo.test(e)
 	};
 }
-var Ua = class p {
+var Uo = class g {
 	sys;
 	#e;
 	constructor(e) {
-		this.sys = e, this.#m = new n(e, ""), this.#T = new oe((t, n) => e.cfg.searchPath(t, n), (t, n) => e.fetch(t, n), (t, n) => e.dec(t, n), (t) => e.decAB(t), e.crypto), this.#e = document.createElement("span"), this.#e.hidden = !0, this.#e.textContent = "", this.#e.style.cssText = `	z-index: ${2 ** 53 - 1};
+		this.sys = e, this.#m = new C(e, ""), this.#T = new ne((t, n) => e.cfg.searchPath(t, n), (t, n) => e.fetch(t, n), (t, n) => e.dec(t, n), (t) => e.decAB(t), e.crypto), this.#e = document.createElement("span"), this.#e.hidden = !0, this.#e.textContent = "", this.#e.style.cssText = `	z-index: ${2 ** 53 - 1};
 			position: absolute; left: 0; top: 0;
 			color: black;
 			background-color: rgba(255, 255, 255, 0.7);`, document.body.appendChild(this.#e), this.#t.trace = (e) => this.#ut(e), this.#t.log = (e) => this.#ft(e, this.#r?.fn ?? "", this.#r?.lineNum ?? NaN);
@@ -3083,31 +3626,31 @@ var Ua = class p {
 	load(e) {
 		this.#o(e).catch(this.#i);
 	}
-	async #o(e) {
-		let t = await this.#b(e);
-		if (this.#r) this.#r.switchScript(t);
+	async #o(t) {
+		let n = await this.#b(t);
+		if (this.#r) this.#r.switchScript(n);
 		else {
-			let e = this.#r = new h(t);
-			this.#s(e), e.defSetTrigger("sys:sn.sound.global_volume", (e) => {
+			let t = this.#r = new e(n);
+			this.#s(t), t.defSetTrigger("sys:sn.sound.global_volume", (e) => {
 				this.#O.setGlobalVol(Number(e)), this.#A();
-			}), e.defSetTriggerSoundVol((t, n) => {
-				let r = Number(e.getVal(`save:const.sn.sound.${t}.volume`) ?? 1);
-				this.#O.setVol(t, r * Number(n));
-			}), e.defSetTrigger("sys:sn.sound.movie_volume", () => this.#A()), e.defSetTrigger("save:sn.userFnTail", (e) => {
+			}), t.defSetTriggerSoundVol((e, n) => {
+				let r = Number(t.getVal(`save:const.sn.sound.${e}.volume`) ?? 1);
+				this.#O.setVol(e, r * Number(n));
+			}), t.defSetTrigger("sys:sn.sound.movie_volume", () => this.#A()), t.defSetTrigger("save:sn.userFnTail", (e) => {
 				let t = String(e);
 				if (t.includes("@")) throw "この変数では文字「@」は禁止です";
 				this.sys.cfg.userFnTail = t;
-			}), await this.#g(e), le(this.sys.cfg);
+			}), await this.#g(t), ae(this.sys.cfg);
 		}
 		this.go = () => this.#N(), this.$trgNext();
 	}
 	#s(e) {
-		let { oCfg: n } = this.sys.cfg, r = {
-			"const.sn.config.window.width": () => t.stageW,
-			"const.sn.config.window.height": () => t.stageH,
-			"const.sn.config.book.title": () => n.book.title,
-			"const.sn.config.book.version": () => n.book.version,
-			"const.sn.config.log.max_len": () => n.log.max_len,
+		let { oCfg: t } = this.sys.cfg, n = {
+			"const.sn.config.window.width": () => u.stageW,
+			"const.sn.config.window.height": () => u.stageH,
+			"const.sn.config.book.title": () => t.book.title,
+			"const.sn.config.book.version": () => t.book.version,
+			"const.sn.config.log.max_len": () => t.log.max_len,
 			"const.sn.navigator.language": () => globalThis.navigator.language,
 			"const.sn.screenResolutionX": () => globalThis.screen.width,
 			"const.sn.screenResolutionY": () => globalThis.screen.height,
@@ -3124,19 +3667,19 @@ var Ua = class p {
 			"const.sn.isPaging": () => this.#c.isPaging,
 			"const.sn.aPageLog": () => this.#c.json()
 		};
-		for (let [t, n] of Object.entries(r)) e.defBuiltin(t, n);
+		for (let [t, r] of Object.entries(n)) e.defBuiltin(t, r);
 		e.defBuiltin("const.sn.lay", () => {
-			let { fore: e, back: n } = this.$fncs.getPages(), r = (e) => {
+			let { fore: e, back: t } = this.$fncs.getPages(), n = (e) => {
 				if (!e) return;
-				let n = e.left ?? 0, r = e.top ?? 0, o = a(e) ? (() => {
-					let t = u(e.src);
+				let t = e.left ?? 0, n = e.top ?? 0, r = T(e) ? (() => {
+					let t = h(e.src);
 					return {
 						w: t?.w ?? 0,
 						h: t?.h ?? 0
 					};
-				})() : i(e) ? {
-					w: Ba(e.style, "width") ?? t.stageW,
-					h: Ba(e.style, "height") ?? t.stageH
+				})() : w(e) ? {
+					w: Bo(e.style, "width") ?? u.stageW,
+					h: Bo(e.style, "height") ?? u.stageH
 				} : {
 					w: 0,
 					h: 0
@@ -3144,22 +3687,22 @@ var Ua = class p {
 				return {
 					visible: e.visible !== !1,
 					alpha: e.alpha ?? 1,
-					x: n,
-					y: r,
-					left: n,
-					top: r,
-					width: e.width ?? o.w,
-					height: e.height ?? o.h
+					x: t,
+					y: n,
+					left: t,
+					top: n,
+					width: e.width ?? r.w,
+					height: e.height ?? r.h
 				};
-			}, o = {};
-			for (let t of e) o[t.nm] = {
-				fore: r(t),
-				back: r(n.find((e) => e.nm === t.nm))
+			}, r = {};
+			for (let i of e) r[i.nm] = {
+				fore: n(i),
+				back: n(t.find((e) => e.nm === i.nm))
 			};
-			return JSON.stringify(o);
+			return JSON.stringify(r);
 		});
 	}
-	#c = new s(() => this.sys.cfg.oCfg.log.max_len);
+	#c = new te(() => this.sys.cfg.oCfg.log.max_len);
 	#l;
 	#u = [];
 	#d = !1;
@@ -3171,27 +3714,26 @@ var Ua = class p {
 	}
 	async #p(e) {
 		let t = this.#r;
-		if (!t) {
-			this.#F = !1;
-			return;
-		}
-		try {
-			let n = this.#c.move(e);
-			if (!n) {
-				this.#f(), this.#F = !1;
+		if (!t) this.#F = !1;
+		else {
+			try {
+				let n = this.#c.move(e);
+				if (!n) {
+					this.#f(), this.#F = !1;
+					return;
+				}
+				this.#d = !0, this.#f(), t.restoreMarkPart(n.mark), t.clearOnResume = n.clearOnResume, this.#ue(null, "both"), this.#ve(() => !0), this.$fncs.replace(n.mark.sPages), this.#E.setPageState(this.$fncs.getForeIdx(), !1), this.#E.playback(n.mark.hPlgLay, []), this.#P = !1, this.#l = void 0, t.switchScript(await this.#b(n.fn), "", n.idx);
+			} catch (e) {
+				this.#d = !1, this.#F = !1, this.myTrace(`[page] ${String(e)}`, "ET");
 				return;
 			}
-			this.#d = !0, this.#f(), t.restoreMarkPart(n.mark), t.clearOnResume = n.clearOnResume, this.#ue(null, "both"), this.#ve(() => !0), this.$fncs.replace(n.mark.sPages), this.#E.setPageState(this.$fncs.getForeIdx(), !1), this.#E.playback(n.mark.hPlgLay, []), this.#P = !1, this.#l = void 0, t.switchScript(await this.#b(n.fn), "", n.idx);
-		} catch (e) {
-			this.#d = !1, this.#F = !1, this.myTrace(`[page] ${String(e)}`, "ET");
-			return;
+			this.#F = !1, this.#N();
 		}
-		this.#F = !1, this.#N();
 	}
 	#m;
 	#h = !0;
 	async #g(e) {
-		this.#m = new n(this.sys, this.sys.cfg.oCfg.save_ns);
+		this.#m = new C(this.sys, this.sys.cfg.oCfg.save_ns);
 		try {
 			this.#h = await this.#m.load();
 		} catch (e) {
@@ -3217,13 +3759,13 @@ var Ua = class p {
 	}
 	#y;
 	async #b(e) {
-		return this.#n[e] ??= new S(e, await this.#lt(e), this.#S());
+		return this.#n[e] ??= new s(e, await this.#lt(e), this.#S());
 	}
 	#x;
 	#S() {
 		if (this.#x) return this.#x;
-		let e = this.#x = new _(this.sys.cfg);
-		return e.setEscape(this.sys.cfg.oCfg.init.escape), x(this.sys.cfg.oCfg.init.escape), e;
+		let e = this.#x = new n(this.sys.cfg);
+		return e.setEscape(this.sys.cfg.oCfg.init.escape), o(this.sys.cfg.oCfg.init.escape), e;
 	}
 	go() {}
 	#C = !1;
@@ -3247,7 +3789,7 @@ var Ua = class p {
 	attachFrameBox(e) {
 		this.#T.attachBox(e);
 	}
-	#E = new se();
+	#E = new re();
 	attachPlgBox(e, t, n) {
 		this.#E.attachBox(e, t, n);
 	}
@@ -3258,7 +3800,7 @@ var Ua = class p {
 		let t = this.$fncs.getForeIdx();
 		return e === "fore" ? t : 1 - t;
 	}
-	#O = new pe((e, t) => this.myTrace(e, t), (e, t) => this.sys.fetch(e, t), (e) => this.sys.decAB(e));
+	#O = new E((e, t) => this.myTrace(e, t), (e, t) => this.sys.fetch(e, t), (e) => this.sys.decAB(e));
 	unlockAudio() {
 		this.#O.unlock();
 	}
@@ -3276,7 +3818,7 @@ var Ua = class p {
 			speed: 1,
 			pan: 0,
 			start_ms: 0,
-			end_ms: ue,
+			end_ms: oe,
 			ret_ms: 0
 		}).catch(this.#i);
 	}
@@ -3332,23 +3874,13 @@ var Ua = class p {
 	#N(e = !1) {
 		if (this.#P) return;
 		let t = this.#I;
-		if (!(this.#w && !e)) {
-			if (t && !(e && t.bypassOnCall)) {
-				t.canskip && t.skip();
-				return;
-			}
-			this.#F || this.#Le().catch(this.#i);
-		}
+		this.#w && !e || (t && !(e && t.bypassOnCall) ? t.canskip && t.skip() : this.#F || this.#Le().catch(this.#i));
 	}
 	#P = !1;
 	#F = !1;
 	#I;
 	#L(e) {
-		if (e) {
-			this.#I = e, this.#vt(!0);
-			return;
-		}
-		setTimeout(() => this.#N(), 0);
+		e ? (this.#I = e, this.#vt(!0)) : setTimeout(() => this.#N(), 0);
 	}
 	#R(e, t, n) {
 		let r = this.#I;
@@ -3357,14 +3889,10 @@ var Ua = class p {
 	#z;
 	#B;
 	#V(e, t) {
-		if (clearTimeout(this.#z), this.#B = void 0, this.$fncs.setSkipping(e === "skip"), this.$fncs.isTyping()) {
-			this.#B = {
-				mode: e,
-				msec: t
-			};
-			return;
-		}
-		this.#H(e, t);
+		clearTimeout(this.#z), this.#B = void 0, this.$fncs.setSkipping(e === "skip"), this.$fncs.isTyping() ? this.#B = {
+			mode: e,
+			msec: t
+		} : this.#H(e, t);
 	}
 	#H(e, t) {
 		this.#z = setTimeout(() => {
@@ -3441,33 +3969,33 @@ var Ua = class p {
 	}
 	#re = Object.create(null);
 	#ie(e) {
-		let t = this.$fncs.getLaySty(e.nm, e.page), { from: n, aTo: r, aPrp: i } = p.#oe(e, (e) => {
-			let n = t[e] ?? g[e];
-			if (n === void 0) throw `[tsy] ${e} は [lay ${e}=…] で寸法を明示したレイヤにしか使えません`;
-			return n;
-		}), a = [e.hTo, ...e.aPath ?? []], o = (e) => i.includes(e) && a.some((t) => t[e] && !t[e].rel), s = o("left"), c = o("top"), l = s ? c ? "xy" : "x" : c ? "y" : void 0;
-		this.#se(e, n, r, () => {
+		let n = this.$fncs.getLaySty(e.nm, e.page), { from: r, aTo: i, aPrp: a } = g.#oe(e, (e) => {
+			let r = n[e] ?? t[e];
+			if (r === void 0) throw `[tsy] ${e} は [lay ${e}=…] で寸法を明示したレイヤにしか使えません`;
+			return r;
+		}), o = [e.hTo, ...e.aPath ?? []], s = (e) => a.includes(e) && o.some((t) => t[e] && !t[e].rel), c = s("left"), l = s("top"), u = c ? l ? "xy" : "x" : l ? "y" : void 0;
+		this.#se(e, r, i, () => {
 			let t = {};
-			for (let e of i) Object.assign(t, { [e]: n[e] });
+			for (let e of a) Object.assign(t, { [e]: r[e] });
 			this.$fncs.chgLay({
 				nm: e.nm,
 				page: e.page,
 				sty: t,
-				...l ? { reposition: l } : {}
+				...u ? { reposition: u } : {}
 			});
 		}, e.backlay ? () => {
 			let t = {};
-			for (let e of i) Object.assign(t, { [e]: n[e] });
+			for (let e of a) Object.assign(t, { [e]: r[e] });
 			this.$fncs.chgLay({
 				nm: e.nm,
 				page: e.page === "fore" ? "back" : "fore",
 				sty: t,
-				...l ? { reposition: l } : {}
+				...u ? { reposition: u } : {}
 			});
 		} : void 0);
 	}
 	#ae(e) {
-		let t = this.#T.getSty(e.id), { from: n, aTo: r, aPrp: i } = p.#oe(e, (e) => t[e] ?? 0);
+		let t = this.#T.getSty(e.id), { from: n, aTo: r, aPrp: i } = g.#oe(e, (e) => t[e] ?? 0);
 		this.#se(e, n, r, () => {
 			let t = {};
 			for (let e of i) Object.assign(t, { [e]: n[e] });
@@ -3488,48 +4016,48 @@ var Ua = class p {
 		};
 	}
 	#se(e, t, n, r, i) {
-		let a = e.t === "tsy" ? {
+		let o = e.t === "tsy" ? {
 			nm: e.nm,
 			page: e.page
 		} : {};
 		this.#re[e.tw_nm]?.tw.kill(), delete this.#re[e.tw_nm];
-		let o = {};
-		for (let e of n) Object.assign(o, e);
-		let s = () => {
-			Object.assign(t, o), r(), i?.();
+		let s = {};
+		for (let e of n) Object.assign(s, e);
+		let c = () => {
+			Object.assign(t, s), r(), i?.();
 		};
 		if (e.msec <= 0 && e.delay <= 0) {
-			s(), this.#ce(e.tw_nm);
+			c(), this.#ce(e.tw_nm);
 			return;
 		}
-		let c = b(e.ease), l = n.map((n) => {
-			let i = new Ra(t).to(n, e.msec).delay(e.delay).easing(c).repeat(e.repeat).yoyo(e.yoyo).onUpdate(r);
+		let l = a(e.ease), u = n.map((n) => {
+			let i = new Ro(t).to(n, e.msec).delay(e.delay).easing(l).repeat(e.repeat).yoyo(e.yoyo).onUpdate(r);
 			return i.onStart(() => {
 				this.#re[e.tw_nm] = {
-					end: s,
+					end: c,
 					tw: i,
-					...a
+					...o
 				};
 			}), i;
 		});
-		for (let e = 0; e < l.length; ++e) {
-			let t = l[e], n = l[e + 1];
+		for (let e = 0; e < u.length; ++e) {
+			let t = u[e], n = u[e + 1];
 			n && t.chain(n);
 		}
-		let u = l[0];
-		if (l[l.length - 1].onComplete(() => {
-			s(), this.#ce(e.tw_nm);
+		let d = u[0];
+		if (u[u.length - 1].onComplete(() => {
+			c(), this.#ce(e.tw_nm);
 		}), this.#re[e.tw_nm] = {
-			end: s,
-			tw: u,
-			...a
+			end: c,
+			tw: d,
+			...o
 		}, !e.chain) {
-			u.start();
+			d.start();
 			return;
 		}
-		let d = this.#re[e.chain];
-		if (!d) throw `${e.chain}は存在しない・または終了したトゥイーンです`;
-		d.next = () => u.start();
+		let f = this.#re[e.chain];
+		if (!f) throw `${e.chain}は存在しない・または終了したトゥイーンです`;
+		f.next = () => d.start();
 	}
 	#ce(e) {
 		let { next: t } = this.#re[e] ?? {};
@@ -3540,7 +4068,7 @@ var Ua = class p {
 		t && (t.tw.kill(), t.end()), this.#ce(e);
 	}
 	#ue(e, t) {
-		for (let [n, r] of Object.entries(this.#re)) r.nm !== void 0 && (!e || e.includes(r.nm)) && (t === "both" || r.page === t) && (r.tw.kill(), delete this.#re[n]);
+		for (let [n, r] of Object.entries(this.#re)) r.nm === void 0 || e && !e.includes(r.nm) || t !== "both" && r.page !== t || (r.tw.kill(), delete this.#re[n]);
 	}
 	#de(e, t) {
 		this.#L(this.#re[e] ? {
@@ -3586,7 +4114,7 @@ var Ua = class p {
 			clearTimeout(e.timer), this.#fe.splice(t, 1), this.#_e(e);
 		}
 		let n = this.#I, r = n?.kind === "fx" ? n.key : void 0;
-		r && (r.delete(e), !(r.size > 0) && this.#R("fx", r, !0));
+		r && (r.delete(e), r.size > 0 || this.#R("fx", r, !0));
 	}
 	#_e(e) {
 		this.$fncs.chgFx({
@@ -3603,7 +4131,7 @@ var Ua = class p {
 		}
 	}
 	#ye(e, t, n) {
-		let r = this.#fe.filter((n) => p.#be(n, e, t));
+		let r = this.#fe.filter((n) => g.#be(n, e, t));
 		this.#L(r.length === 0 ? void 0 : {
 			kind: "fx",
 			key: new Set(r.map((e) => e.id)),
@@ -3678,11 +4206,7 @@ var Ua = class p {
 		this.#F = !1, this.#N();
 	}
 	#Ee(e, t, n) {
-		if (!this.#O.waitEnd(e, () => this.#R("snd", e, !1))) {
-			this.#L(void 0);
-			return;
-		}
-		this.#L({
+		this.#O.waitEnd(e, () => this.#R("snd", e, !1)) ? this.#L({
 			kind: "snd",
 			key: e,
 			canskip: t,
@@ -3690,7 +4214,7 @@ var Ua = class p {
 			skip: () => {
 				this.#I = void 0, this.#O.cancelWaitEnd(e), n && this.#O.stop(e), this.#N();
 			}
-		});
+		}) : this.#L(void 0);
 	}
 	#De = Object.create(null);
 	#Oe(e) {
@@ -3702,7 +4226,7 @@ var Ua = class p {
 			t(), this.#ke(e.buf);
 			return;
 		}
-		let r = new Ra(n.gain).to({ value: e.volume }, e.msec).delay(e.delay).onComplete(() => {
+		let r = new Ro(n.gain).to({ value: e.volume }, e.msec).delay(e.delay).onComplete(() => {
 			t(), this.#ke(e.buf);
 		}).start();
 		this.#De[e.buf] = {
@@ -3759,11 +4283,7 @@ var Ua = class p {
 		let a = () => {
 			if (this.#I?.kind !== "video" || this.#I.key !== e) return;
 			let t = this.#Me(e);
-			if (!t || t.loop || t.ended) {
-				t?.ended && n && this.#Pe(t), this.#R("video", e, !1);
-				return;
-			}
-			t.paused && t.play().catch(() => {}), requestAnimationFrame(a);
+			!t || t.loop || t.ended ? (t?.ended && n && this.#Pe(t), this.#R("video", e, !1)) : (t.paused && t.play().catch(() => {}), requestAnimationFrame(a));
 		};
 		requestAnimationFrame(a);
 	}
@@ -3775,109 +4295,108 @@ var Ua = class p {
 	async #Le() {
 		let e = this.#r;
 		if (e) {
-			if (this.#Fe) {
-				++this.#Ie;
-				return;
-			}
-			this.#Fe = !0, this.#vt(!1), this.#l ??= {
-				...e.nowScrIdx(),
-				mark: this.#v(),
-				clearOnResume: e.clearOnResume
-			};
-			try {
-				for (;;) {
-					this.$fncs.setWait(null), this.#Ze = void 0;
-					let t;
-					try {
-						t = e.step();
-					} catch (t) {
-						this.myTrace(`シナリオ解析エラー fn:${e.fn} ${String(t)}`, "ET");
-						return;
+			if (this.#Fe) ++this.#Ie;
+			else {
+				this.#Fe = !0, this.#vt(!1), this.#l ??= {
+					...e.nowScrIdx(),
+					mark: this.#v(),
+					clearOnResume: e.clearOnResume
+				};
+				try {
+					for (;;) {
+						this.$fncs.setWait(null), this.#Ze = void 0;
+						let t;
+						try {
+							t = e.step();
+						} catch (t) {
+							this.myTrace(`シナリオ解析エラー fn:${e.fn} ${String(t)}`, "ET");
+							return;
+						}
+						for (let e of t) this.#ct(e);
+						let n = t.at(-1);
+						if (n?.t === "waitTrans") {
+							this.#J(n.canskip);
+							return;
+						}
+						if (n?.t === "wait") {
+							this.#te(n.msec, n.canskip);
+							return;
+						}
+						if (n?.t === "waitTsy") {
+							this.#de(n.tw_nm, n.canskip);
+							return;
+						}
+						if (n?.t === "waitFx") {
+							this.#ye(n.aLayNm, n.names, n.canskip);
+							return;
+						}
+						if (n?.t === "waitQuake") {
+							this.#$(n.canskip);
+							return;
+						}
+						if (n?.t === "waitSnd") {
+							this.#Ee(n.buf, n.canskip, n.stop);
+							return;
+						}
+						if (n?.t === "waitFade") {
+							this.#Ae(n.buf, n.canskip);
+							return;
+						}
+						if (n?.t === "waitVideo") {
+							this.#Ne(n.fn, n.canskip, n.stop);
+							return;
+						}
+						if (n?.t === "playSnd" && n.join) {
+							this.#F = !0, this.#Te(n).catch(this.#i);
+							return;
+						}
+						if (n?.t === "addFrame" || n?.t === "letFrame") {
+							this.#F = !0, this.#Be(n).catch(this.#i);
+							return;
+						}
+						if (n?.t === "loadPlugin" || n?.t === "snapshot") {
+							this.#F = !0, this.#Ue(n).catch(this.#i);
+							return;
+						}
+						if (n?.t === "load" || n?.t === "reloadScript") {
+							this.#F = !0, this.#Ve(n).catch(this.#i);
+							return;
+						}
+						if (n?.t === "pageTo") {
+							this.#F = !0, this.#p(n.to).catch(this.#i);
+							return;
+						}
+						if (n?.t === "pageToPlace") {
+							this.#F = !0, this.#p({ placeKey: n.placeKey }).catch(this.#i);
+							return;
+						}
+						if (n?.t === "plgTag") {
+							this.#Re(n);
+							return;
+						}
+						if (t.some((e) => e.t === "layPlg")) {
+							this.#ze(t);
+							return;
+						}
+						if (n?.t !== "loadScript") {
+							e.atEnd ? this.myTrace(`スクリプト終端です fn:${e.fn}`, "I") : this.#st();
+							return;
+						}
+						try {
+							e.switchScript(await this.#b(n.fn), n.label, n.idx);
+						} catch (e) {
+							this.myTrace(`[jump系] スクリプト切替エラー fn:${n.fn} ${String(e)}`, "ET");
+							return;
+						}
 					}
-					for (let e of t) this.#ct(e);
-					let n = t.at(-1);
-					if (n?.t === "waitTrans") {
-						this.#J(n.canskip);
-						return;
-					}
-					if (n?.t === "wait") {
-						this.#te(n.msec, n.canskip);
-						return;
-					}
-					if (n?.t === "waitTsy") {
-						this.#de(n.tw_nm, n.canskip);
-						return;
-					}
-					if (n?.t === "waitFx") {
-						this.#ye(n.aLayNm, n.names, n.canskip);
-						return;
-					}
-					if (n?.t === "waitQuake") {
-						this.#$(n.canskip);
-						return;
-					}
-					if (n?.t === "waitSnd") {
-						this.#Ee(n.buf, n.canskip, n.stop);
-						return;
-					}
-					if (n?.t === "waitFade") {
-						this.#Ae(n.buf, n.canskip);
-						return;
-					}
-					if (n?.t === "waitVideo") {
-						this.#Ne(n.fn, n.canskip, n.stop);
-						return;
-					}
-					if (n?.t === "playSnd" && n.join) {
-						this.#F = !0, this.#Te(n).catch(this.#i);
-						return;
-					}
-					if (n?.t === "addFrame" || n?.t === "letFrame") {
-						this.#F = !0, this.#Be(n).catch(this.#i);
-						return;
-					}
-					if (n?.t === "loadPlugin" || n?.t === "snapshot") {
-						this.#F = !0, this.#Ue(n).catch(this.#i);
-						return;
-					}
-					if (n?.t === "load" || n?.t === "reloadScript") {
-						this.#F = !0, this.#Ve(n).catch(this.#i);
-						return;
-					}
-					if (n?.t === "pageTo") {
-						this.#F = !0, this.#p(n.to).catch(this.#i);
-						return;
-					}
-					if (n?.t === "pageToPlace") {
-						this.#F = !0, this.#p({ placeKey: n.placeKey }).catch(this.#i);
-						return;
-					}
-					if (n?.t === "plgTag") {
-						this.#Re(n);
-						return;
-					}
-					if (t.some((e) => e.t === "layPlg")) {
-						this.#ze(t);
-						return;
-					}
-					if (n?.t !== "loadScript") {
-						e.atEnd ? this.myTrace(`スクリプト終端です fn:${e.fn}`, "I") : this.#st();
-						return;
-					}
-					try {
-						e.switchScript(await this.#b(n.fn), n.label, n.idx);
-					} catch (e) {
-						this.myTrace(`[jump系] スクリプト切替エラー fn:${n.fn} ${String(e)}`, "ET");
-						return;
-					}
+				} finally {
+					this.#Fe = !1, this.#Ie > 0 && (--this.#Ie, this.#N());
 				}
-			} finally {
-				this.#Fe = !1, this.#Ie > 0 && (--this.#Ie, this.#N());
 			}
 		}
 	}
 	#Re(e) {
-		let t = ee(e.name);
+		let t = c(e.name);
 		if (!t) {
 			this.#N();
 			return;
@@ -3914,36 +4433,35 @@ var Ua = class p {
 	}
 	async #Ve(e) {
 		let t = this.#r;
-		if (!t) {
-			this.#F = !1;
-			return;
-		}
-		try {
-			let n = e.t === "reloadScript" ? this.#y : this.#m.getMark(e.place);
-			if (!n) throw e.t === "reloadScript" ? "[record_place]がまだ実行されていません" : `place=${String(e.place)} は存在しません`;
-			if (t.restoreMarkPart(n), this.#we(t), this.$fncs.replace(n.sPages), e.t === "load" && this.sys.crypto && await this.#He(), this.#E.setPageState(this.$fncs.getForeIdx(), !1), this.#E.playback(n.hPlgLay, []), this.#c.clear(), this.#l = void 0, this.#P = !1, e.t === "load" && e.doRec !== !1 && (this.#y = { ...n }), e.t === "load" && e.index !== void 0) {
-				let n = await this.#b(e.fn || t.fn);
-				t.switchScript(n, "", e.index), this.#F = !1, this.#N();
+		if (!t) this.#F = !1;
+		else {
+			try {
+				let n = e.t === "reloadScript" ? this.#y : this.#m.getMark(e.place);
+				if (!n) throw e.t === "reloadScript" ? "[record_place]がまだ実行されていません" : `place=${String(e.place)} は存在しません`;
+				if (t.restoreMarkPart(n), this.#we(t), this.$fncs.replace(n.sPages), e.t === "load" && this.sys.crypto && await this.#He(), this.#E.setPageState(this.$fncs.getForeIdx(), !1), this.#E.playback(n.hPlgLay, []), this.#c.clear(), this.#l = void 0, this.#P = !1, e.t === "load" && e.doRec !== !1 && (this.#y = { ...n }), e.t === "load" && e.index !== void 0) {
+					let n = await this.#b(e.fn || t.fn);
+					t.switchScript(n, "", e.index), this.#F = !1, this.#N();
+					return;
+				}
+				let r = String(t.getVal("save:const.sn.scriptFn") ?? ""), i = Number(t.getVal("save:const.sn.scriptIdx") ?? 0);
+				if (!r) throw "再開位置（save:const.sn.scriptFn）が空です";
+				delete this.#n[r];
+				let a = await this.#b(r);
+				if (e.t === "load" && e.label) {
+					t.switchScript(a, "", i);
+					let n = e.fn && e.fn !== r ? await this.#b(e.fn) : a;
+					t.callToScript(n, e.label, !1);
+				} else t.switchScript(a, "", i);
+			} catch (t) {
+				this.#F = !1, this.myTrace(`[${e.t === "reloadScript" ? "reload_script" : "load"}] ${String(t)}`, "ET");
 				return;
 			}
-			let r = String(t.getVal("save:const.sn.scriptFn") ?? ""), i = Number(t.getVal("save:const.sn.scriptIdx") ?? 0);
-			if (!r) throw "再開位置（save:const.sn.scriptFn）が空です";
-			delete this.#n[r];
-			let a = await this.#b(r);
-			if (e.t === "load" && e.label) {
-				t.switchScript(a, "", i);
-				let n = e.fn && e.fn !== r ? await this.#b(e.fn) : a;
-				t.callToScript(n, e.label, !1);
-			} else t.switchScript(a, "", i);
-		} catch (t) {
-			this.#F = !1, this.myTrace(`[${e.t === "reloadScript" ? "reload_script" : "load"}] ${String(t)}`, "ET");
-			return;
+			this.#F = !1, this.#N();
 		}
-		this.#F = !1, this.#N();
 	}
 	async #He() {
 		let { fore: e, back: t } = this.$fncs.getPages(), n = [];
-		for (let [r, o] of [[e, "fore"], [t, "back"]]) for (let e of r) if (a(e)) {
+		for (let [r, i] of [[e, "fore"], [t, "back"]]) for (let e of r) if (T(e)) {
 			e.fn && n.push((async () => {
 				let [t, n] = await Promise.all([this.#et(this.#Qe("lay", e.fn)), Promise.all(e.aFace.map(async (e) => ({
 					...e,
@@ -3951,7 +4469,7 @@ var Ua = class p {
 				})))]);
 				this.$fncs.chgPic({
 					nm: e.nm,
-					page: o,
+					page: i,
 					fn: e.fn,
 					src: t,
 					isSheet: e.isSheet,
@@ -3963,7 +4481,7 @@ var Ua = class p {
 				let r = t.tex;
 				r && n.push(this.#at(r).then((n) => this.$fncs.chgFx({
 					aLayNm: [e.nm],
-					page: o,
+					page: i,
 					mode: "add",
 					fx: {
 						...t,
@@ -3971,11 +4489,11 @@ var Ua = class p {
 					}
 				})));
 			}
-		} else if (i(e)) {
+		} else if (w(e)) {
 			let t = e.b_pic;
 			t && n.push(this.#et(this.#Qe("lay", t)).then((n) => this.$fncs.chgBPic({
 				nm: e.nm,
-				page: o,
+				page: i,
 				fn: t,
 				src: n
 			})));
@@ -3997,21 +4515,21 @@ var Ua = class p {
 		n.textContent = await t.text(), document.head.appendChild(n);
 	}
 	async #Ge(e) {
-		let n = this.#k;
-		if (!n) throw "ステージがまだ表示されていません";
-		let r = e.fn.startsWith(f), i = r ? e.fn : ae(e.fn || "snapshot"), a = re(i), { stageW: o, stageH: s } = t, c = e.width || o, l = e.height || s, u = (e.aLayNm === null && e.page === "fore" && e.b_color === void 0 ? await this.sys.capturePage(this.#Ke(n), c, l, a) : "") || await te({
-			el: n,
-			sw: o,
-			sh: s,
-			width: c,
-			height: l,
-			bgColor: e.b_color === void 0 ? "black" : ie(e.b_color),
+		let t = this.#k;
+		if (!t) throw "ステージがまだ表示されていません";
+		let n = e.fn.startsWith(d), r = n ? e.fn : S(e.fn || "snapshot"), i = b(r), { stageW: a, stageH: o } = u, s = e.width || a, c = e.height || o, l = (e.aLayNm === null && e.page === "fore" && e.b_color === void 0 ? await this.sys.capturePage(this.#Ke(t), s, c, i) : "") || await v({
+			el: t,
+			sw: a,
+			sh: o,
+			width: s,
+			height: c,
+			bgColor: e.b_color === void 0 ? "black" : x(e.b_color),
 			page: e.page,
 			aLayNm: e.aLayNm,
-			mime: a,
+			mime: i,
 			smoothing: e.smoothing
 		});
-		r ? this.#m.putFile(i, u) : ne(i, u);
+		n ? this.#m.putFile(r, l) : y(r, l);
 	}
 	#Ke(e) {
 		let t = e.getBoundingClientRect();
@@ -4028,7 +4546,7 @@ var Ua = class p {
 	#Je = Object.create(null);
 	#Ye(e) {
 		let t = e === "l" ? "breakline" : "breakpage";
-		return this.#Je[e] ??= this.sys.cfg.matchPath(`^${t}$`, d.SP_GSM).length > 0 ? this.sys.cfg.searchPath(t, d.SP_GSM) : "";
+		return this.#Je[e] ??= this.sys.cfg.matchPath(`^${t}$`, f.SP_GSM).length > 0 ? this.sys.cfg.searchPath(t, f.SP_GSM) : "";
 	}
 	#Xe = /* @__PURE__ */ new Map();
 	#Ze;
@@ -4036,7 +4554,7 @@ var Ua = class p {
 		if (!t) return "";
 		if (t.startsWith("userdata:/")) return this.#m.getFile(t) || (this.myTrace(`[${e}] 保存された画像がありません fn:${t}`, "E"), "");
 		try {
-			return this.sys.cfg.searchPath(t, d.SP_GSM);
+			return this.sys.cfg.searchPath(t, f.SP_GSM);
 		} catch (n) {
 			return this.myTrace(`[${e}] 画像が見つかりません fn:${t} ${String(n)}`, "E"), "";
 		}
@@ -4044,13 +4562,13 @@ var Ua = class p {
 	#$e(e, t) {
 		if (!t) return "";
 		try {
-			return this.sys.cfg.searchPath(t, d.SOUND);
+			return this.sys.cfg.searchPath(t, f.SOUND);
 		} catch (n) {
 			return this.myTrace(`[${e}] 音声ファイルが見つかりません fn:${t} ${String(n)}`, "E"), "";
 		}
 	}
 	#et(e) {
-		return l(e, this.sys.crypto, this.sys.fetch, (e) => this.sys.decAB(e));
+		return m(e, this.sys.crypto, this.sys.fetch, (e) => this.sys.decAB(e));
 	}
 	#tt = /* @__PURE__ */ new Map();
 	#nt = /* @__PURE__ */ new Map();
@@ -4068,15 +4586,11 @@ var Ua = class p {
 		if (e) for (let t of new Set(e.peekUpcomingPicFn())) {
 			let e;
 			try {
-				e = this.sys.cfg.searchPath(t, d.SP_GSM);
+				e = this.sys.cfg.searchPath(t, f.SP_GSM);
 			} catch {
 				continue;
 			}
-			if (!this.sys.crypto) {
-				new Image().src = e;
-				continue;
-			}
-			this.#ot.has(e) || this.#ot.set(e, this.#et(e));
+			this.sys.crypto ? this.#ot.has(e) || this.#ot.set(e, this.#et(e)) : new Image().src = e;
 		}
 	}
 	#ct(e) {
@@ -4114,12 +4628,12 @@ var Ua = class p {
 				break;
 			case "layPlg": break;
 			case "chgPic": {
-				let t = this.#Qe("lay", e.fn), { isSheet: n, isMovie: r } = Ha(t), i = e.aFace?.map((e) => {
+				let t = this.#Qe("lay", e.fn), { isSheet: n, isMovie: r } = Ho(t), i = e.aFace?.map((e) => {
 					let t = this.#Qe("add_face", e.fn);
 					return {
 						...e,
 						src: t,
-						...Ha(t)
+						...Ho(t)
 					};
 				});
 				if (!this.sys.crypto) {
@@ -4238,12 +4752,12 @@ var Ua = class p {
 			case "plgTag": break;
 			case "chgStr":
 				{
-					let t = v(e.str);
+					let t = r(e.str);
 					for (let e of t) e.pic && (e.src = this.#Qe("graph", e.pic));
 					this.$fncs.chgStr({
 						nm: e.nm,
 						page: e.page,
-						str: y(t),
+						str: i(t),
 						aCh: t,
 						...e.hard ? { hard: !0 } : {}
 					});
@@ -4302,7 +4816,7 @@ var Ua = class p {
 				});
 				break;
 			case "clearLay":
-				this.#ue(e.aLayNm, e.page), this.#ve((t) => (e.page === "both" || t.page === "both" || t.page === e.page) && p.#be(t, e.aLayNm, null)), this.$fncs.clearLay({
+				this.#ue(e.aLayNm, e.page), this.#ve((t) => (e.page === "both" || t.page === "both" || t.page === e.page) && g.#be(t, e.aLayNm, null)), this.$fncs.clearLay({
 					aLayNm: e.aLayNm,
 					page: e.page
 				}), this.#E.clearLay(e.aLayNm, e.page, this.$fncs.getForeIdx());
@@ -4339,7 +4853,7 @@ var Ua = class p {
 				});
 				break;
 			case "defFx":
-				m(e.name, e.glsl);
+				p(e.name, e.glsl);
 				break;
 			case "addFx": {
 				if (e.fx.tex === void 0) {
@@ -4373,7 +4887,7 @@ var Ua = class p {
 					page: e.page,
 					mode: "clear",
 					names: e.names
-				}), this.#ve((t) => (e.page === "both" || t.page === "both" || t.page === e.page) && p.#be(t, e.aLayNm, e.names));
+				}), this.#ve((t) => (e.page === "both" || t.page === "both" || t.page === e.page) && g.#be(t, e.aLayNm, e.names));
 				break;
 			case "enableFx":
 				this.$fncs.chgFx({
@@ -4383,7 +4897,7 @@ var Ua = class p {
 					names: e.names,
 					...e.index === null ? {} : { index: e.index },
 					enabled: e.enabled
-				}), this.#he((t) => p.#be(t, e.aLayNm, e.names), !e.enabled);
+				}), this.#he((t) => g.#be(t, e.aLayNm, e.names), !e.enabled);
 				break;
 			case "moveLay":
 				this.$fncs.moveLay({
@@ -4509,24 +5023,24 @@ var Ua = class p {
 					for (let [e, n] of Object.entries(t.dataset)) this.#r?.setValNochk(`sn.event.domdata.${e}`, n ?? "");
 					this.fireEvent(e.key);
 				});
-				!e.del && t[0] && r.add(t[0]);
+				!e.del && t[0] && _.add(t[0]);
 				break;
 			}
 			case "setFocus":
 				switch (e.mode) {
 					case "add":
-						for (let t of this.#T.resolveDom(e.rawKey, e.needErr ?? !0)) r.add(t);
+						for (let t of this.#T.resolveDom(e.rawKey, e.needErr ?? !0)) _.add(t);
 						break;
 					case "del":
-						for (let t of this.#T.resolveDom(e.rawKey, e.needErr ?? !0)) r.remove(t);
+						for (let t of this.#T.resolveDom(e.rawKey, e.needErr ?? !0)) _.remove(t);
 						break;
 					case "null":
-						r.blur();
+						_.blur();
 						break;
 					case "next":
-						r.next();
+						_.next();
 						break;
-					case "prev": r.prev();
+					case "prev": _.prev();
 				}
 				break;
 			case "addFrame":
@@ -4541,7 +5055,7 @@ var Ua = class p {
 				this.sys.updateCheck(e.url);
 				break;
 			case "clearPageLog":
-				this.#c.clear(), this.#l = void 0, this.#r?.setPageLogKey(""), this.#r?.setValNochk("save:const.sn.styPaging", o), this.#f();
+				this.#c.clear(), this.#l = void 0, this.#r?.setPageLogKey(""), this.#r?.setValNochk("save:const.sn.styPaging", ee), this.#f();
 				break;
 			case "pageStyle":
 				this.#r?.setValNochk("save:const.sn.styPaging", e.style), this.#f();
@@ -4597,16 +5111,16 @@ var Ua = class p {
 						});
 					}
 				}
-				this.#P = e.kind === "s", e.resume ? this.#V(e.resume.mode, e.resume.msec) : this.$fncs.setSkipping(!1), this.#_(), this.$fncs.setBackAlpha(Number(this.#r?.getVal("sys:TextLayer.Back.Alpha") ?? 1)), this.$fncs.setNextChHint(this.#r?.peekNextDisplayChar()), this.$fncs.setBtnFont(String(this.#r?.getVal("tmp:sn.button.fontFamily") ?? "") || c), this.#r && this.$fncs.setChWait(this.#r.chWait), this.#vt(!0);
+				this.#P = e.kind === "s", e.resume ? this.#V(e.resume.mode, e.resume.msec) : this.$fncs.setSkipping(!1), this.#_(), this.$fncs.setBackAlpha(Number(this.#r?.getVal("sys:TextLayer.Back.Alpha") ?? 1)), this.$fncs.setNextChHint(this.#r?.peekNextDisplayChar()), this.$fncs.setBtnFont(String(this.#r?.getVal("tmp:sn.button.fontFamily") ?? "") || "'Hiragino Sans', 'Hiragino Kaku Gothic ProN', '游ゴシック Medium', meiryo, sans-serif"), this.#r && this.$fncs.setChWait(this.#r.chWait), this.#vt(!0);
 				break;
 			}
 		}
 	}
 	async #lt(e) {
 		try {
-			let t = this.sys.cfg.searchPath(e, d.SCRIPT), n = "";
+			let t = this.sys.cfg.searchPath(e, f.SCRIPT), n = "";
 			try {
-				n = this.sys.cfg.searchPath(e + "@", d.SCRIPT);
+				n = this.sys.cfg.searchPath(e + "@", f.SCRIPT);
 			} catch {}
 			if (!n) {
 				let e = await this.sys.fetch(t);
@@ -4627,9 +5141,9 @@ var Ua = class p {
 		return this.myTrace(e.text || `(text is ${e.text})`, "I"), !1;
 	}
 	#dt = !0;
-	#ft(n, r, i) {
-		let a = "";
-		return this.#dt && (this.#dt = !1, a = `== ${t.plat_desc} ==\n`), this.sys.appendFile(this.sys.path_downloads + "log.txt", `${a}--- ${e("-", "_", "")} [fn:${r} line:${String(i)}] prj:${this.sys.arg.cur}\n${n.text || `(text is ${String(n.text)})`}\n`), !1;
+	#ft(e, t, n) {
+		let r = "";
+		return this.#dt && (this.#dt = !1, r = `== ${u.plat_desc} ==\n`), this.sys.appendFile(this.sys.path_downloads + "log.txt", `${r}--- ${l("-", "_", "")} [fn:${t} line:${String(n)}] prj:${this.sys.arg.cur}\n${e.text || `(text is ${String(e.text)})`}\n`), !1;
 	}
 	#pt;
 	#mt;
@@ -4637,15 +5151,14 @@ var Ua = class p {
 	#gt = Object.create(null);
 	#_t(e, t, n) {
 		let r = globalThis, i = r[e];
-		if (typeof i != "function") {
-			n && this.myTrace(`[dump_script] globalThis に関数 ${e} が見つかりません`, "ET");
-			return;
+		if (typeof i != "function") n && this.myTrace(`[dump_script] globalThis に関数 ${e} が見つかりません`, "ET");
+		else {
+			if (this.#pt = i, t) {
+				let e = r[t];
+				typeof e == "function" ? this.#mt = e : n && this.myTrace(`[dump_script] globalThis に関数 ${t} が見つかりません`, "ET");
+			}
+			this.#vt(!0);
 		}
-		if (this.#pt = i, t) {
-			let e = r[t];
-			typeof e == "function" ? this.#mt = e : n && this.myTrace(`[dump_script] globalThis に関数 ${t} が見つかりません`, "ET");
-		}
-		this.#vt(!0);
 	}
 	#vt(e) {
 		let t = this.#r;
@@ -4655,41 +5168,40 @@ var Ua = class p {
 		let r = t.fn;
 		r !== this.#ht && (this.#ht = r, this.#pt(this.#gt[r] ??= this.#n[r]?.aToken.join("") ?? "")), this.#mt?.(n, t.colNum, e);
 	}
-	myTrace = (e, n = "E") => {
-		let r = "";
-		switch (n) {
+	myTrace = (e, t = "E") => {
+		let n = "";
+		switch (t) {
 			case "D":
-				r = "color:#05A;";
+				n = "color:#05A;";
 				break;
 			case "W":
-				r = "color:#F80;";
+				n = "color:#F80;";
 				break;
 			case "F":
-				r = "color:#B00;";
+				n = "color:#B00;";
 				break;
 			case "ET":
 			case "E":
-				r = "color:#F30;";
+				n = "color:#F30;";
 				break;
-			default: r = "";
+			default: n = "";
 		}
-		let i = `{${n}} ` + e;
-		switch (this.#e.innerHTML += `<span style='${r}'>${i}</span><br/>`, this.#e.hidden = !1, n) {
+		let r = `{${t}} ` + e;
+		switch (this.#e.innerHTML += `<span style='${n}'>${r}</span><br/>`, this.#e.hidden = !1, t) {
 			case "D":
-				t.isDarkMode && (r = "color:#49F;");
+				u.isDarkMode && (n = "color:#49F;");
 				break;
 			case "W":
 			case "F": break;
 			case "ET":
 			case "E":
-				if (this.#t.title({ text: e }), n === "ET") throw this.#a = i;
+				if (this.#t.title({ text: e }), t === "ET") throw this.#a = r;
 				break;
-			default: r = "";
+			default: n = "";
 		}
-		console.info("%c " + i, r);
+		console.info("%c " + r, n);
 	};
 };
-//#endregion
-export { Ua as ScriptMng };
+export { Uo as ScriptMng };
 
 //# sourceMappingURL=ScriptMng.js.map

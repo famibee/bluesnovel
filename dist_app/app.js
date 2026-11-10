@@ -1,7 +1,7 @@
 import { r as e } from "./rolldown-runtime.js";
 import { t } from "./CmnLib.js";
 import { n } from "./SaveMng.js";
-//#region src/sn/localStore.ts
+// src/sn/localStore.ts
 var r = {
 	get(e) {
 		let t = localStorage.getItem(e);
@@ -18,8 +18,7 @@ var r = {
 		localStorage.removeItem(e);
 	}
 };
-//#endregion
-//#region src/sn/SysBase.ts
+// src/sn/SysBase.ts
 try {
 	window.__REACT_DEVTOOLS_GLOBAL_HOOK__ = { isDisabled: !0 };
 } catch {}
@@ -264,8 +263,7 @@ async function p(e, t, n, r) {
 async function m(e, t) {
 	e.buttons.pop(), e.message = `アプリ【${t.bookTitle}】の更新パッケージを\nダウンロードしました`, await t.showMessageBox(e);
 }
-//#endregion
-//#region src/IpcRenderer.ts
+// src/IpcRenderer.ts
 async function h(e = 3e3) {
 	if (window.electron?.ipcRenderer) return;
 	let t = performance.now();
@@ -387,7 +385,6 @@ var g = class {
 		await this.#e.invoke("flush", t);
 	}
 };
-//#endregion
 export { v as SysApp };
 
 //# sourceMappingURL=app.js.map

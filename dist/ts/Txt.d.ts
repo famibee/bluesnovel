@@ -42,7 +42,7 @@ export type T_CH = {
 export declare function splitCh(raw: string): T_CH[];
 export declare function plainOf(aCh: readonly T_CH[]): string;
 export declare function plainTxt(raw: string): string;
-export declare const A_R_ALIGN: readonly ["start", "left", "center", "right", "justify", "121", "even", "1ruby"];
+export declare const A_R_ALIGN: readonly ['start', 'left', 'center', 'right', 'justify', '121', 'even', '1ruby'];
 export type T_R_ALIGN = typeof A_R_ALIGN[number];
 export declare function splitRubyAlign(r: string): {
     ra?: T_R_ALIGN;

@@ -1,3 +1,4 @@
+import { SEARCH_PATH_ARG_EXT } from '../sn/ConfigBase';
 export type T_FRAME = {
     x: number;
     y: number;
@@ -20,6 +21,8 @@ declare let snDec: (ext: string, tx: string) => Promise<string>;
 declare let snDecAB: (ab: ArrayBuffer) => Promise<ArrayBuffer>;
 export declare function setFetch(f: typeof snFetch): void;
 export declare function setDecFncs(dec: typeof snDec, decAB: typeof snDecAB, crypto: boolean): void;
+declare let snSearchPath: ((fn: string, extptn: SEARCH_PATH_ARG_EXT) => string) | undefined;
+export declare function setSearchPath(f: typeof snSearchPath): void;
 export declare function loadSheet(jsonSrc: string): Promise<T_SHEET | undefined>;
 export declare function sheetImgSrc(jsonSrc: string, json: unknown): string;
 export declare function setNatSize(src: string, w: number, h: number): void;

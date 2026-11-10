@@ -1,9 +1,9 @@
 import { a as e, c as t, d as n, l as r, o as i, s as a, t as o, u as s } from "./CmnLib.js";
-import { D as c, i as l, l as u, t as d, v as f } from "./PageLog.js";
-import { n as p } from "./ConfigBase.js";
-import { r as m } from "./LayCls.js";
-import { n as h, r as g } from "./Fx.js";
-//#region src/sn/CmnInterface.ts
+import { n as c } from "./ConfigBase.js";
+import { D as l, i as u, l as d, t as f, v as p } from "./PageLog.js";
+import { n as m, r as h } from "./Fx.js";
+import { r as g } from "./LayCls.js";
+// src/sn/CmnInterface.ts
 function _() {
 	return {
 		"const.sn.cfg.ns": "",
@@ -32,8 +32,7 @@ function _() {
 		"TextLayer.Back.Alpha": .5
 	};
 }
-//#endregion
-//#region src/ts/VarStore.ts
+// src/ts/VarStore.ts
 var v = { save: "game" }, y = class e {
 	#e = Object.create(null);
 	#t = Object.create(null);
@@ -325,22 +324,17 @@ var v = { save: "game" }, y = class e {
 				continue;
 			}
 			let u = C.exec(i);
-			if (u && i.charAt(u[0].length) === "(") {
-				t.push({
-					t: "FUNC",
-					v: u[0]
-				}), n += u[0].length;
-				continue;
-			}
-			if (o = this.#n.exec(i)) {
+			if (u && i.charAt(u[0].length) === "(") t.push({
+				t: "FUNC",
+				v: u[0]
+			}), n += u[0].length;
+			else if (o = this.#n.exec(i)) {
 				let e = o[0];
 				i.slice(e.length, e.length + 4) === "@str" && (e += "@str"), t.push({
 					t: "VAR",
 					v: e
 				}), n += e.length;
-				continue;
-			}
-			throw Error(`(ExprEval)不明な文字【${l}】です`);
+			} else throw Error(`(ExprEval)不明な文字【${l}】です`);
 		}
 		return t;
 	}
@@ -372,15 +366,9 @@ var v = { save: "game" }, y = class e {
 			let e = i();
 			for (;;) {
 				let t = r()?.t;
-				if (t === "++") {
-					++n, e = ["PostfixInc", e];
-					continue;
-				}
-				if (t === "--") {
-					++n, e = ["PostfixDec", e];
-					continue;
-				}
-				break;
+				if (t === "++") ++n, e = ["PostfixInc", e];
+				else if (t === "--") ++n, e = ["PostfixDec", e];
+				else break;
 			}
 			return e;
 		}, o = () => {
@@ -513,8 +501,7 @@ var v = { save: "game" }, y = class e {
 	}
 	getValAmpersand = (e) => e.startsWith("&") ? String(this.parse(e.slice(1))) : e;
 };
-//#endregion
-//#region src/sn/AnalyzeTagArg.ts
+// src/sn/AnalyzeTagArg.ts
 function E(e, t, n = 0, r = 0, i = 0) {
 	let a = e.slice(0, t).split("\n"), o = a.length;
 	return {
@@ -671,9 +658,9 @@ var j = class {
 				let { val: s } = o;
 				if (!s.endsWith("*")) continue;
 				e.aToken.splice(t, 1, "	", "; " + n), e.aLNum.splice(t, 1, NaN, NaN);
-				let c = r === "loadplugin" ? p.CSS : p.SN, l = this.cfg.matchPath("^" + s.slice(0, -1) + ".*", c);
-				for (let r of l) {
-					let a = n.replace(this.#s, "fn=" + decodeURIComponent(i(r[c])));
+				let l = r === "loadplugin" ? c.CSS : c.SN, u = this.cfg.matchPath("^" + s.slice(0, -1) + ".*", l);
+				for (let r of u) {
+					let a = n.replace(this.#s, "fn=" + decodeURIComponent(i(r[l])));
 					e.aToken.splice(t, 0, a), e.aLNum.splice(t, 0, NaN);
 				}
 			}
@@ -725,15 +712,7 @@ var j = class {
 	#n() {
 		let e = Object.create(null), t = !1;
 		this.aToken.forEach((n, r) => {
-			if (t) {
-				this.grm.testTagEndLetml(n) && (t = !1);
-				return;
-			}
-			if (n.charCodeAt(0) === 42 && n.length > 1) {
-				e[n.trim()] = r + 1;
-				return;
-			}
-			this.grm.testTagLetml(n) && (t = !0);
+			t ? this.grm.testTagEndLetml(n) && (t = !1) : n.charCodeAt(0) === 42 && n.length > 1 ? e[n.trim()] = r + 1 : this.grm.testTagLetml(n) && (t = !0);
 		}), this.#t = e;
 	}
 	get len() {
@@ -747,19 +726,13 @@ var j = class {
 		let i = t.match(e.#r);
 		if (!i) return this.#t[t];
 		let a = i[1];
-		if (i[2] === "before") {
-			for (let t = n - 1; t >= 0; --t) {
-				if (r && e.#i.test(this.aToken[t])) return;
-				if (this.aToken[t] === a) return t + 1;
-			}
-			return;
+		if (i[2] === "before") for (let t = n - 1; t >= 0; --t) {
+			if (r && e.#i.test(this.aToken[t])) return;
+			if (this.aToken[t] === a) return t + 1;
 		}
-		if (i[2] === "after") {
-			for (let t = n + 1; t < this.len; ++t) {
-				if (e.#a.test(this.aToken[t])) return;
-				if (this.aToken[t] === a) return t + 1;
-			}
-			return;
+		else if (i[2] === "after") for (let t = n + 1; t < this.len; ++t) {
+			if (e.#a.test(this.aToken[t])) return;
+			if (this.aToken[t] === a) return t + 1;
 		}
 	}
 	defC2M(e, t, n, r) {
@@ -788,19 +761,10 @@ var j = class {
 	putTxt(t) {
 		for (let { groups: n } of t.matchAll(e.#n)) {
 			let { ruby: e, kan_ruby: t, kan: r = "", ce: i, txt: a = "", str: o = "" } = n;
-			if (e) {
-				this.putTxtRb(decodeURIComponent(o), e);
-				continue;
-			}
-			if (t) {
-				this.putTxtRb(r, t);
-				continue;
-			}
-			if (i) {
-				this.#t(i.slice(1), "");
-				continue;
-			}
-			for (let e of Array.from(a)) this.#t(e, "");
+			if (e) this.putTxtRb(decodeURIComponent(o), e);
+			else if (t) this.putTxtRb(r, t);
+			else if (i) this.#t(i.slice(1), "");
+			else for (let e of Array.from(a)) this.#t(e, "");
 		}
 	}
 	putTxtRb(t, n) {
@@ -842,20 +806,13 @@ var j = class {
 				String(e + 1) in this.#e ? (this.#e[t] = this.#e[e + 1], delete this.#e[e + 1]) : this.#e[t] = e;
 				return;
 			}
-			if (String(e + 1) in this.#e) {
-				this.#e[e] = this.#e[e + 1], delete this.#e[e + 1];
-				return;
-			}
-			this.#e[e] = e;
+			String(e + 1) in this.#e ? (this.#e[e] = this.#e[e + 1], delete this.#e[e + 1]) : this.#e[e] = e;
 		}
 	}
 	erase(e) {
 		if (this.search(e)) {
-			if (String(e) in this.#e) {
-				this.#e[e] > e && (this.#e[e + 1] = this.#e[e]), delete this.#e[e];
-				return;
-			}
-			for (let [t, n] of Object.entries(this.#e)) if (!(e < parseInt(t) || n < e)) {
+			if (String(e) in this.#e) this.#e[e] > e && (this.#e[e + 1] = this.#e[e]), delete this.#e[e];
+			else for (let [t, n] of Object.entries(this.#e)) if (!(e < parseInt(t) || n < e)) {
 				if (this.#e[t] === e) {
 					this.#e[t] = e - 1;
 					return;
@@ -1001,8 +958,7 @@ function W(e, t) {
 	if (!n) throw `[${e}] トゥイーンが指定されていません（name／layerのどちらも無し）`;
 	return n;
 }
-//#endregion
-//#region src/ts/Txt.ts
+// src/ts/Txt.ts
 function G(e) {
 	N.setEscape(e);
 }
@@ -1155,8 +1111,7 @@ function ge(e) {
 	}
 	return { ruby: e };
 }
-//#endregion
-//#region src/ts/Log.ts
+// src/ts/Log.ts
 var _e = 64, X = (e) => e.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;"), Z = (e) => X(e).replaceAll("'", "&#39;");
 function Q(e) {
 	return ve(q(e));
@@ -1186,11 +1141,7 @@ var ye = class {
 		this.#t += e;
 	}
 	setPlaceKey(e) {
-		if (!e) {
-			this.#r = "";
-			return;
-		}
-		this.#r ||= e;
+		e ? this.#r ||= e : this.#r = "";
 	}
 	placeKeyOf(e) {
 		return e < 0 ? "" : e < this.#e.length ? this.#e[e]?.place ?? "" : e === this.#e.length ? this.#r : "";
@@ -1245,8 +1196,7 @@ function Se(e) {
 function Ce() {
 	return [...$.keys()];
 }
-//#endregion
-//#region src/ts/ScriptEngine.ts
+// src/ts/ScriptEngine.ts
 var we = class i {
 	static #e = new D();
 	static parseTag(e) {
@@ -1285,11 +1235,7 @@ var we = class i {
 				if (n === void 0 || n === "null") continue;
 				r = n;
 			}
-			if (r = this.#F.getValAmpersand(r), r !== "undefined") {
-				c[e] = r;
-				continue;
-			}
-			n !== void 0 && (r = this.#F.getValAmpersand(n), r !== "undefined" && (c[e] = r));
+			r = this.#F.getValAmpersand(r), r === "undefined" ? n !== void 0 && (r = this.#F.getValAmpersand(n), r !== "undefined" && (c[e] = r)) : c[e] = r;
 		}
 		return {
 			name: t,
@@ -1456,8 +1402,8 @@ var we = class i {
 		return Number.isFinite(t) && t >= 0 ? t : 10;
 	}
 	#z = {
-		in: /* @__PURE__ */ new Set([l]),
-		out: /* @__PURE__ */ new Set([l])
+		in: /* @__PURE__ */ new Set([u]),
+		out: /* @__PURE__ */ new Set([u])
 	};
 	#B = [];
 	#V = [];
@@ -1621,11 +1567,7 @@ var we = class i {
 	}
 	#X() {
 		let e = this.#W[this.fn] ??= new P();
-		if (this.#V.length > 0) {
-			e.record(this.#x);
-			return;
-		}
-		this.#G = e.search(this.#x), !this.#G && e.record(this.#x);
+		this.#V.length > 0 ? e.record(this.#x) : (this.#G = e.search(this.#x), this.#G || e.record(this.#x));
 	}
 	#Z() {
 		this.#W[this.fn]?.erase(this.#x), this.#G = !1;
@@ -1667,23 +1609,22 @@ var we = class i {
 		return r && (e = r.fn, t = r.returnIdx, n = r.scr.len), t >= n ? !1 : this.#W[e]?.search(t) ?? !1;
 	}
 	#$(e) {
-		if (e === "s" || e === "waitclick") {
-			this.cancelAutoSkip();
-			return;
-		}
-		if (this.autoEnabled) return {
-			mode: "auto",
-			msec: this.#te(e === "p")
-		};
-		if (this.skipEnabled) {
-			if (!this.skipAll && !this.isNextKidoku) {
-				this.cancelAutoSkip();
-				return;
-			}
-			return e === "p" && this.#ee() !== "s" ? void 0 : {
-				mode: "skip",
-				msec: 0
+		if (e === "s" || e === "waitclick") this.cancelAutoSkip();
+		else {
+			if (this.autoEnabled) return {
+				mode: "auto",
+				msec: this.#te(e === "p")
 			};
+			if (this.skipEnabled) {
+				if (!this.skipAll && !this.isNextKidoku) {
+					this.cancelAutoSkip();
+					return;
+				}
+				return e === "p" && this.#ee() !== "s" ? void 0 : {
+					mode: "skip",
+					msec: 0
+				};
+			}
 		}
 	}
 	#ee() {
@@ -1699,11 +1640,8 @@ var we = class i {
 		return this.#H[t] ?? this.#U[t];
 	}
 	clearEvent(e = !1) {
-		if (!e) {
-			this.#H = Object.create(null);
-			return;
-		}
-		for (let e in this.#U) delete this.#U[e];
+		if (!e) this.#H = Object.create(null);
+		else for (let e in this.#U) delete this.#U[e];
 	}
 	#ne() {
 		let e = this.#H;
@@ -1763,8 +1701,8 @@ var we = class i {
 		this.#P.set(this.#F.getValAmpersand(t.trim()), this.#F.parse(n), r ?? "");
 	}
 	#ae(e, n, r, a = !1) {
-		let o = e.layer ?? "", s = this.#k[o] ?? "txt", l = s !== "grp" && s !== "txt";
-		if (!l) {
+		let o = e.layer ?? "", s = this.#k[o] ?? "txt", c = s !== "grp" && s !== "txt";
+		if (!c) {
 			let t = e.fn || e.pic;
 			if (t) {
 				let i = {
@@ -1781,7 +1719,7 @@ var we = class i {
 							fn: n,
 							dx: 0,
 							dy: 0,
-							blendmode: c("normal")
+							blendmode: l("normal")
 						});
 					}
 					i.aFace = t;
@@ -1816,8 +1754,8 @@ var we = class i {
 			}
 		}
 		let u = {};
-		if (e.visible !== void 0 && (u.visible = e.visible !== "false"), e.alpha !== void 0 && (u.alpha = i.#n("lay", "alpha", e.alpha)), l || e.pos !== "stay") {
-			if (!l && e.pos !== void 0) {
+		if (e.visible !== void 0 && (u.visible = e.visible !== "false"), e.alpha !== void 0 && (u.alpha = i.#n("lay", "alpha", e.alpha)), c || e.pos !== "stay") {
+			if (!c && e.pos !== void 0) {
 				let t = e.pos, { w: n, h: r } = this.#i();
 				t === "" || t === "c" ? (u.left = n / 2, u.align_x = "center") : t === "l" ? u.left = 0 : t === "r" ? (u.left = n, u.align_x = "right") : (u.left = i.#n("lay", "pos", t), u.align_x = "center"), u.top = r, u.align_y = "bottom";
 			} else if (e.left === void 0 ? e.center === void 0 ? e.right === void 0 ? e.s_right !== void 0 && (u.s_right = this.#r("lay", "left", e.s_right)) : (u.left = this.#r("lay", "left", e.right), u.align_x = "right") : (u.left = this.#r("lay", "left", e.center), u.align_x = "center") : u.left = this.#r("lay", "left", e.left), e.top === void 0 ? e.middle === void 0 ? e.bottom === void 0 ? e.s_bottom !== void 0 && (u.s_bottom = this.#r("lay", "top", e.s_bottom)) : (u.top = this.#r("lay", "top", e.bottom), u.align_y = "bottom") : (u.top = this.#r("lay", "top", e.middle), u.align_y = "middle") : u.top = this.#r("lay", "top", e.top), (e.fn !== void 0 || e.pic !== void 0 || e.face !== void 0) && !("left" in u) && !("s_right" in u) && !("top" in u) && !("s_bottom" in u) && s === "grp") {
@@ -1825,18 +1763,18 @@ var we = class i {
 				u.left = e / 2, u.align_x = "center", u.top = t, u.align_y = "bottom";
 			}
 		}
-		if (a && l && !("left" in u) && !("s_right" in u) && !("top" in u) && !("s_bottom" in u) && e.width === void 0 && e.height === void 0) {
+		if (a && c && !("left" in u) && !("s_right" in u) && !("top" in u) && !("s_bottom" in u) && e.width === void 0 && e.height === void 0) {
 			let { w: e, h: t } = this.#i();
 			u.left = 0, u.top = 0, u.width = e, u.height = t;
 		}
-		if (e.width !== void 0 && (u.width = i.#n("lay", "width", e.width)), e.height !== void 0 && (u.height = i.#n("lay", "height", e.height)), e.rotation !== void 0 && (u.rotation = i.#n("lay", "rotation", e.rotation)), e.scale_x !== void 0 && (u.scale_x = i.#n("lay", "scale_x", e.scale_x)), e.scale_y !== void 0 && (u.scale_y = i.#n("lay", "scale_y", e.scale_y)), e.pivot_x !== void 0 && (u.pivot_x = i.#n("lay", "pivot_x", e.pivot_x)), e.pivot_y !== void 0 && (u.pivot_y = i.#n("lay", "pivot_y", e.pivot_y)), e.blendmode !== void 0 && (u.blendmode = c(e.blendmode)), !l) {
+		if (e.width !== void 0 && (u.width = i.#n("lay", "width", e.width)), e.height !== void 0 && (u.height = i.#n("lay", "height", e.height)), e.rotation !== void 0 && (u.rotation = i.#n("lay", "rotation", e.rotation)), e.scale_x !== void 0 && (u.scale_x = i.#n("lay", "scale_x", e.scale_x)), e.scale_y !== void 0 && (u.scale_y = i.#n("lay", "scale_y", e.scale_y)), e.pivot_x !== void 0 && (u.pivot_x = i.#n("lay", "pivot_x", e.pivot_x)), e.pivot_y !== void 0 && (u.pivot_y = i.#n("lay", "pivot_y", e.pivot_y)), e.blendmode !== void 0 && (u.blendmode = l(e.blendmode)), !c) {
 			if (e.b_color !== void 0 && e.back_clear !== "true" && (u.b_color = t(e.b_color, "[lay] b_color")), e.style !== void 0 && (u.style = e.style), e.pl !== void 0 && (u.pl = i.#n("lay", "pl", e.pl)), e.pr !== void 0 && (u.pr = i.#n("lay", "pr", e.pr)), e.pt !== void 0 && (u.pt = i.#n("lay", "pt", e.pt)), e.pb !== void 0 && (u.pb = i.#n("lay", "pb", e.pb)), e.ffs !== void 0 && (u.ffs = e.ffs), e.noffs !== void 0 && (u.noffs = e.noffs), e.bura !== void 0 && (u.bura = e.bura !== "false"), e.kinsoku_sol !== void 0 && (u.kinsoku_sol = e.kinsoku_sol), e.kinsoku_eol !== void 0 && (u.kinsoku_eol = e.kinsoku_eol), e.kinsoku_dns !== void 0 && (u.kinsoku_dns = e.kinsoku_dns), e.kinsoku_bura !== void 0 && (u.kinsoku_bura = e.kinsoku_bura), e.break_fixed !== void 0 && (u.break_fixed = e.break_fixed !== "false"), e.break_fixed_left !== void 0 && (u.break_fixed_left = i.#n("lay", "break_fixed_left", e.break_fixed_left)), e.break_fixed_top !== void 0 && (u.break_fixed_top = i.#n("lay", "break_fixed_top", e.break_fixed_top)), N.setting(e), e.r_align !== void 0) {
 				if (!Y.includes(e.r_align)) throw `[lay] r_alignの値が不正です：${e.r_align}`;
 				u.r_align = e.r_align;
 			}
 			e.in_style !== void 0 && (u.in_style = e.in_style), e.out_style !== void 0 && (u.out_style = e.out_style);
 		}
-		let d = u.left !== void 0 && u.align_x === void 0, p = u.top !== void 0 && u.align_y === void 0, m = d ? p ? "xy" : "x" : p ? "y" : void 0;
+		let d = u.left !== void 0 && u.align_x === void 0, f = u.top !== void 0 && u.align_y === void 0, m = d ? f ? "xy" : "x" : f ? "y" : void 0;
 		Object.keys(u).length > 0 && n.push({
 			t: "chgLay",
 			nm: o,
@@ -1847,9 +1785,9 @@ var we = class i {
 			t: "addFilter",
 			aLayNm: [o],
 			page: r,
-			flt: f(e),
+			flt: p(e),
 			replace: !0
-		}), l && n.push({
+		}), c && n.push({
 			t: "layPlg",
 			nm: o,
 			page: r,
@@ -1885,7 +1823,7 @@ var we = class i {
 				let e = t.layer ?? t.nm ?? "";
 				if (!e) throw "[add_lay] layerは必須です（試作仕様）";
 				let n = (t.class ?? "txt").toLowerCase();
-				if (!m(n)) throw `[add_lay] 属性 class【${n}】が不正です。レイヤクラスが登録されていません`;
+				if (!g(n)) throw `[add_lay] 属性 class【${n}】が不正です。レイヤクラスが登録されていません`;
 				let r = n !== "grp" && n !== "txt";
 				this.#k[e] = n, this.#C[e] = "", this.#w[e] = "", n === "txt" && this.#P.setNochk(`save:const.sn.layer.${e}.enabled`, !0), o.push({
 					t: "addLay",
@@ -1910,7 +1848,7 @@ var we = class i {
 					fn: t.fn || e,
 					dx: Number(t.dx || "0"),
 					dy: Number(t.dy || "0"),
-					blendmode: c(t.blendmode || "normal")
+					blendmode: l(t.blendmode || "normal")
 				}, "skip";
 			}
 			case "lay": {
@@ -1923,7 +1861,7 @@ var we = class i {
 				t: "addFilter",
 				aLayNm: i.#f(t.layer),
 				page: i.#y("add_filter", t, "fore"),
-				flt: f(t),
+				flt: p(t),
 				replace: !1
 			}), "skip";
 			case "clear_filter": return o.push({
@@ -1943,7 +1881,7 @@ var we = class i {
 				if (!e) throw "[def_fx] nameは必須です";
 				let n = t.glsl ?? "";
 				if (!n) throw "[def_fx] glsl=（フラグメントシェーダ）は必須です";
-				if (h.includes(e)) throw `[def_fx] name【${e}】は組み込みプリセット名なので使えません`;
+				if (m.includes(e)) throw `[def_fx] name【${e}】は組み込みプリセット名なので使えません`;
 				if (e in this.#O) throw `[def_fx] name【${e}】は既に定義済みです`;
 				let r = i.#a("def_fx", "duration", t.duration, 0);
 				if (r < 0) throw `[def_fx] durationは0以上にしてください：${r}`;
@@ -1967,7 +1905,7 @@ var we = class i {
 				t: "addFx",
 				aLayNm: i.#f(t.layer),
 				page: i.#y("add_fx", t, "fore"),
-				fx: g(t, this.#O)
+				fx: h(t, this.#O)
 			}), "skip";
 			case "clear_fx": return o.push({
 				t: "clearFx",
@@ -2058,7 +1996,7 @@ var we = class i {
 					t: "addFilter",
 					aLayNm: [e],
 					page: c,
-					flt: f(t),
+					flt: p(t),
 					replace: !0
 				}), o.push({
 					t: "tsy",
@@ -2262,7 +2200,7 @@ var we = class i {
 			}
 			case "ch_in_style":
 			case "ch_out_style": {
-				let n = e === "ch_in_style" ? "in" : "out", { name: r, sty: i } = u(e, t, n === "in");
+				let n = e === "ch_in_style" ? "in" : "out", { name: r, sty: i } = d(e, t, n === "in");
 				if (this.#z[n].has(r)) throw `[${e}] name【${r}】はすでにあります`;
 				return this.#z[n].add(r), o.push({
 					t: "defChStyle",
@@ -2342,17 +2280,13 @@ var we = class i {
 						continue;
 					}
 					let { name: t } = i.parseTag(e);
-					if (t === "macro") {
-						++r;
-						continue;
-					}
-					if (t === "endmacro") {
-						if (r > 0) {
-							--r;
-							continue;
+					if (t === "macro") ++r;
+					else if (t === "endmacro") {
+						if (r > 0) --r;
+						else {
+							++this.#x, n = !0;
+							break;
 						}
-						++this.#x, n = !0;
-						break;
 					}
 				}
 				if (!n) throw `[macro] マクロ【${e}】が[endmacro]で閉じられていません（試作仕様）`;
@@ -2366,19 +2300,19 @@ var we = class i {
 				if (!e) throw "[button] layerは必須です（試作仕様）";
 				let n = t.label ?? "", r = t.fn ?? this.fn, { pic: a } = t;
 				if (!a && !t.text) throw "[button] textまたはpic属性は必須です";
-				let s = t.nm, l = t.call === "true", u = i.argPage(t, "back"), d = {};
+				let s = t.nm, c = t.call === "true", u = i.argPage(t, "back"), d = {};
 				t.left === void 0 ? t.center === void 0 ? t.right === void 0 ? t.s_right !== void 0 && (d.s_right = this.#r("button", "left", t.s_right)) : (d.left = this.#r("button", "left", t.right), d.align_x = "right") : (d.left = this.#r("button", "left", t.center), d.align_x = "center") : d.left = this.#r("button", "left", t.left), t.top === void 0 ? t.middle === void 0 ? t.bottom === void 0 ? t.s_bottom !== void 0 && (d.s_bottom = this.#r("button", "top", t.s_bottom)) : (d.top = this.#r("button", "top", t.bottom), d.align_y = "bottom") : (d.top = this.#r("button", "top", t.middle), d.align_y = "middle") : d.top = this.#r("button", "top", t.top);
 				for (let e of i.#g) {
 					let n = t[e];
 					n !== void 0 && Object.assign(d, { [e]: i.#n("button", e, n) });
 				}
-				return a || (d.width ??= 100, d.height ??= 30), t.enabled !== void 0 && (d.enabled = t.enabled !== "false"), t.blendmode !== void 0 && (d.blendmode = c(t.blendmode)), t.style !== void 0 && (d.style = i.#m(t.style)), t.style_hover !== void 0 && (d.style_hover = i.#m(t.style_hover)), t.style_clicked !== void 0 && (d.style_clicked = i.#m(t.style_clicked)), t.hint !== void 0 && (d.hint = t.hint), t.hint_style !== void 0 && (d.hint_style = t.hint_style), t.hint_opt !== void 0 && (d.hint_opt = t.hint_opt), a !== void 0 && (d.pic = a), t.b_pic !== void 0 && (d.b_pic = t.b_pic), t.clickse !== void 0 && (d.clickse = t.clickse, d.clicksebuf = t.clicksebuf || i.#l), t.enterse !== void 0 && (d.enterse = t.enterse, d.entersebuf = t.entersebuf || i.#l), t.leavese !== void 0 && (d.leavese = t.leavese, d.leavesebuf = t.leavesebuf || i.#l), t.onenter !== void 0 && (d.onenter = t.onenter), t.onleave !== void 0 && (d.onleave = t.onleave), o.push({
+				return a || (d.width ??= 100, d.height ??= 30), t.enabled !== void 0 && (d.enabled = t.enabled !== "false"), t.blendmode !== void 0 && (d.blendmode = l(t.blendmode)), t.style !== void 0 && (d.style = i.#m(t.style)), t.style_hover !== void 0 && (d.style_hover = i.#m(t.style_hover)), t.style_clicked !== void 0 && (d.style_clicked = i.#m(t.style_clicked)), t.hint !== void 0 && (d.hint = t.hint), t.hint_style !== void 0 && (d.hint_style = t.hint_style), t.hint_opt !== void 0 && (d.hint_opt = t.hint_opt), a !== void 0 && (d.pic = a), t.b_pic !== void 0 && (d.b_pic = t.b_pic), t.clickse !== void 0 && (d.clickse = t.clickse, d.clicksebuf = t.clicksebuf || i.#l), t.enterse !== void 0 && (d.enterse = t.enterse, d.entersebuf = t.entersebuf || i.#l), t.leavese !== void 0 && (d.leavese = t.leavese, d.leavesebuf = t.leavesebuf || i.#l), t.onenter !== void 0 && (d.onenter = t.onenter), t.onleave !== void 0 && (d.onleave = t.onleave), o.push({
 					t: "addBtn",
 					layerNm: e,
 					page: u,
 					text: a ? "" : t.text ?? "",
 					label: n,
-					call: l,
+					call: c,
 					...s === void 0 ? {} : { nm: s },
 					...r ? { fn: r } : {},
 					...t.url === void 0 ? {} : { url: t.url },
@@ -2410,7 +2344,7 @@ var we = class i {
 				}
 				if (t.to === void 0) return "skip";
 				let e = t.to;
-				if (!d.includes(e)) throw `[page] 属性to「${t.to}」は異常です`;
+				if (!f.includes(e)) throw `[page] 属性to「${t.to}」は異常です`;
 				return o.push({
 					t: "pageTo",
 					to: e
@@ -2972,7 +2906,6 @@ var we = class i {
 		this.#L.pagebreak();
 	}
 };
-//#endregion
 export { we as ScriptEngine, L as a, j as c, q as i, J as n, fe as o, G as r, M as s, xe as t };
 
 //# sourceMappingURL=ScriptEngine.js.map

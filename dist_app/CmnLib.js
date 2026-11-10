@@ -1,4 +1,4 @@
-//#region src/sn/CmnLib.ts
+// src/sn/CmnLib.ts
 function e(e) {
 	return parseInt(String(e), 10);
 }
@@ -229,7 +229,6 @@ var d = class {
 	static isDarkMode = !1;
 	static cc4ColorName;
 };
-//#endregion
 export { u as a, o as c, n as i, r as l, s as n, e as o, c as r, a as s, d as t, t as u };
 
 //# sourceMappingURL=CmnLib.js.map

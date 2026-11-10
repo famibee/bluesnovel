@@ -92,7 +92,7 @@ SysWeb (web.ts) ─▶ SysBase.loaded ─▶ ScriptMng.load(fn)
   `detectSwipe`。tinygesture 等の一括処理ライブラリは積まず、tap/longpress を React 標準/
   `react-use` で代替済みのため未実装だったスワイプ判定だけを自作した（2026-08-19）。本家は当時
   `tinygesture` に依存していたが、その後 `tinygesture` を撤去し、この `Swipe.ts` を移植する形で
-  自作判定へ切り替えている（`src/sn/Swipe.ts` のコメント参照）。
+  自作判定へ切り替えている（本家 `skynovel_esm/src/sn/Swipe.ts` のコメント参照）。
 - **本家互換プラグイン機構（`[add_lay class=…]`→`addLayCls`）** — 本家では Pixi 前提の 3D/Live2D 等の
   プラグイン（`sn_gallery/src/plugin/3d_layer`・`live2d_layer` 等）を DOM 版へ書き換えて移植できる
   ようにする土台（2026-08-24）。

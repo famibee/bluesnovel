@@ -1,6 +1,6 @@
 import { t as e } from "./Fx.js";
 import { n as t } from "./fxRegistry.js";
-//#region src/ts/fxPresets.ts
+// src/ts/fxPresets.ts
 var n = "\nattribute vec2 aPos;\nvarying vec2 vTextureCoord;\nvoid main() {\n	vTextureCoord = (aPos + 1.0) * 0.5;\n	gl_Position = vec4(aPos, 0.0, 1.0);\n}", r = "\nprecision mediump float;\nvarying vec2 vTextureCoord;\nuniform sampler2D uSampler;\nvoid main() { gl_FragColor = texture2D(uSampler, vTextureCoord); }", i = "\nprecision mediump float;\nvarying vec2 vTextureCoord;\nuniform sampler2D uSampler;\nuniform float tick;\nuniform vec2 resolution;\nuniform float progress;", a = {
 	wave: `${i}
 uniform float amp;
@@ -301,8 +301,7 @@ void main() {
 	gl_FragColor = vec4(mix(c.rgb, c.rgb * t, amp * clamp(progress, 0.0, 1.0)), c.a);
 }`
 };
-//#endregion
-//#region src/ts/FxRunner.ts
+// src/ts/FxRunner.ts
 function o(e) {
 	return new Promise((t, n) => {
 		let r = new Image();
@@ -476,7 +475,6 @@ function f(d, f, p, m, h, g, _, v) {
 		}
 	};
 }
-//#endregion
 export { d as runFx };
 
 //# sourceMappingURL=FxRunner.js.map

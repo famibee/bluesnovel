@@ -32,7 +32,8 @@ type T_STATE = {
     chgFilter: (arg: T_CHGFILTER) => void;
     chgFx: (arg: T_CHGFX) => void;
     chgStr: (arg: T_CHGSTR) => void;
-    addBtn: (arg: T_ADDBTN) => void;
+    addBtn: (arg: T_ADDBTN) => string;
+    chgBtnPic: (arg: T_CHGBTNPIC) => void;
     hChIn: {
         [nm: string]: T_CH_STYLE;
     };
@@ -228,8 +229,15 @@ export type T_ADDBTN = {
     url?: string;
     sty?: T_BTN_STY;
 };
+export type T_CHGBTNPIC = {
+    layerNm: string;
+    page: T_PAGE;
+    nm: string;
+    src?: string;
+    b_src?: string;
+};
 export declare const DEF_BTN_FONT = "'Hiragino Sans', 'Hiragino Kaku Gothic ProN', '\u6E38\u30B4\u30B7\u30C3\u30AF Medium', meiryo, sans-serif";
-export type T_INIT_FNCS = Readonly<Pick<T_STATE, 'addLayer' | 'chgPic' | 'chgBAlpha' | 'chgBPic' | 'chgBackClear' | 'setBackAlpha' | 'setBtnFont' | 'chgStr' | 'chgLay' | 'defChStyle' | 'setChWait' | 'setAutowc' | 'getLaySty' | 'getForeIdx' | 'getPages' | 'getPagesJson' | 'replace' | 'clearLay' | 'clearTxtLay' | 'moveLay' | 'chgFilter' | 'chgFx' | 'enableEvent' | 'addBtn' | 'addTitle' | 'toggleFullScr' | 'setWait' | 'requestSkip' | 'setSkipping' | 'startTrans' | 'finishTrans' | 'startQuake' | 'finishQuake' | 'setReadBack' | 'setStyPaging' | 'setNextChHint'> & {
+export type T_INIT_FNCS = Readonly<Pick<T_STATE, 'addLayer' | 'chgPic' | 'chgBAlpha' | 'chgBPic' | 'chgBackClear' | 'setBackAlpha' | 'setBtnFont' | 'chgStr' | 'chgLay' | 'defChStyle' | 'setChWait' | 'setAutowc' | 'getLaySty' | 'getForeIdx' | 'getPages' | 'getPagesJson' | 'replace' | 'clearLay' | 'clearTxtLay' | 'moveLay' | 'chgFilter' | 'chgFx' | 'enableEvent' | 'addBtn' | 'chgBtnPic' | 'addTitle' | 'toggleFullScr' | 'setWait' | 'requestSkip' | 'setSkipping' | 'startTrans' | 'finishTrans' | 'startQuake' | 'finishQuake' | 'setReadBack' | 'setStyPaging' | 'setNextChHint'> & {
     isTyping: () => boolean;
 }>;
 export declare const useStore: import("zustand").UseBoundStore<import("zustand").StoreApi<T_STATE>>;

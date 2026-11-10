@@ -1,5 +1,5 @@
 import { n as e } from "./rolldown-runtime.js";
-//#region src/sn/LayCls.ts
+// src/sn/LayCls.ts
 var t = /* @__PURE__ */ e({
 	A_BUILTIN_LAY_CLS: () => n,
 	addLayCls: () => i,
@@ -21,7 +21,6 @@ function s() {
 	r.clear();
 	for (let e of n) r.set(e, null);
 }
-//#endregion
 export { a as n, o as r, t };
 
 //# sourceMappingURL=LayCls.js.map

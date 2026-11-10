@@ -1,6 +1,6 @@
-export declare const A_TSY_PRP: readonly ["alpha", "left", "top", "width", "height", "rotation", "scale_x", "scale_y", "pivot_x", "pivot_y"];
+export declare const A_TSY_PRP: readonly ['alpha', 'left', 'top', 'width', 'height', 'rotation', 'scale_x', 'scale_y', 'pivot_x', 'pivot_y'];
 export type T_TSY_PRP = typeof A_TSY_PRP[number];
-export declare const A_TSY_FRM_PRP: readonly ["alpha", "x", "y", "width", "height", "scale_x", "scale_y", "rotate"];
+export declare const A_TSY_FRM_PRP: readonly ['alpha', 'x', 'y', 'width', 'height', 'scale_x', 'scale_y', 'rotate'];
 export type T_TSY_FRM_PRP = typeof A_TSY_FRM_PRP[number];
 export type T_TSY_TO = {
     [prp: string]: {

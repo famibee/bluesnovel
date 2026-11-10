@@ -1,8 +1,8 @@
 export type T_VAL = string | number | boolean | null;
 export type T_VAL_D = T_VAL | undefined;
-export declare const A_NS: readonly ["tmp", "game", "sys", "mp"];
+export declare const A_NS: readonly ['tmp', 'game', 'sys', 'mp'];
 export type T_NS = typeof A_NS[number];
-export declare const A_CAST: readonly ["num", "int", "uint", "bool", "str"];
+export declare const A_CAST: readonly ['num', 'int', 'uint', 'bool', 'str'];
 export type T_CAST = typeof A_CAST[number] | '';
 export declare class VarStore {
     #private;

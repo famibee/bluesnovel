@@ -18,7 +18,7 @@
 ![GitHub package.json version](https://img.shields.io/github/package-json/v/famibee/bluesnovel?color=brightgreen)
 ![GitHub last commit](https://img.shields.io/github/last-commit/famibee/bluesnovel)
 ![npm type definitions](https://img.shields.io/npm/types/@famibee/bluesnovel)
-[![semantic-release: angular](https://img.shields.io/badge/semantic--release-angular-e10079?logo=semantic-release)](https://github.com/semantic-release/semantic-release)
+[![release-please](https://img.shields.io/badge/release--please-4285F4?logo=googlecloud&logoColor=white)](https://github.com/googleapis/release-please)
 
 ![GitHub release (latest by date)](https://img.shields.io/github/v/release/famibee/bluesnovel)
 ![GitHub Release Date](https://img.shields.io/github/release-date/famibee/bluesnovel)
@@ -49,7 +49,7 @@
 
 ---
 ## 拡張機能 / Extension
- - [SKYNovel - Visual Studio Marketplace](https://marketplace.visualstudio.com/itesm?itemName=famibee.skynovel)
+ - [SKYNovel - Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=famibee.skynovel)
 
 ---
 ## License ... [MIT](LICENSE)

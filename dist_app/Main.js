@@ -1,8 +1,8 @@
 import { n as e, r as t, t as n } from "./rolldown-runtime.js";
-import { t as r } from "./react.js";
-import { t as i } from "./FocusMng.js";
-import { useStore as a } from "./store.js";
-//#region src/ts/GamepadMng.ts
+import { t as r } from "./FocusMng.js";
+import { useStore as i } from "./store.js";
+import { t as a } from "./react.js";
+// src/ts/GamepadMng.ts
 var o = [
 	"",
 	"ArrowUp",
@@ -43,7 +43,7 @@ var d = class {
 		if (this.#t = requestAnimationFrame(this.#i), document.hasFocus()) for (let e of navigator.getGamepads()) e && (this.#o(e), this.#s(e));
 	};
 	#a(e) {
-		(i.getFocus() ?? globalThis).dispatchEvent(new KeyboardEvent("keydown", u(e)));
+		(r.getFocus() ?? globalThis).dispatchEvent(new KeyboardEvent("keydown", u(e)));
 	}
 	#o(e) {
 		let t = this.#n.get(e.index) ?? "", n = l(e.axes[0] ?? 0, e.axes[1] ?? 0, t ? c : s);
@@ -66,7 +66,7 @@ function m(e) {
 	var t = [...arguments].slice(1);
 	e && e.removeEventListener && e.removeEventListener.apply(e, t);
 }
-var h = typeof window < "u", g = /* @__PURE__ */ t(r()), _ = function(e) {
+var h = typeof window < "u", g = /* @__PURE__ */ t(a()), _ = function(e) {
 	(0, g.useEffect)(e, []);
 }, v = h ? window : null, y = function(e) {
 	return !!e.addEventListener;
@@ -159,7 +159,7 @@ var ne = typeof document < "u" ? te : function(e) {}, w = /* @__PURE__ */ n(((e)
 		function n(e) {
 			return "" + e;
 		}
-		function i(e) {
+		function r(e) {
 			try {
 				n(e);
 				var t = !1;
@@ -172,7 +172,7 @@ var ne = typeof document < "u" ? te : function(e) {}, w = /* @__PURE__ */ n(((e)
 				return r.call(t, "The provided key is an unsupported type %s. This value must be coerced to a string before using it here.", i), n(e);
 			}
 		}
-		function a(e) {
+		function i(e) {
 			if (e === v) return "<>";
 			if (typeof e == "object" && e && e.$$typeof === w) return "<...>";
 			try {
@@ -245,7 +245,7 @@ var ne = typeof document < "u" ? te : function(e) {}, w = /* @__PURE__ */ n(((e)
 				value: a
 			}), Object.freeze && (Object.freeze(e.props), Object.freeze(e)), e;
 		}
-		function f(e, n, r, a, s, u) {
+		function f(e, n, i, a, s, u) {
 			var f = n.children;
 			if (f !== void 0) {
 				if (a) {
@@ -262,9 +262,9 @@ var ne = typeof document < "u" ? te : function(e) {}, w = /* @__PURE__ */ n(((e)
 				});
 				a = 0 < m.length ? "{key: someKey, " + m.join(": ..., ") + ": ...}" : "{key: someKey}", ae[f + a] || (m = 0 < m.length ? "{" + m.join(": ..., ") + ": ...}" : "{}", console.error("A props object containing a \"key\" prop is being spread into JSX:\n  let props = %s;\n  <%s {...props} />\nReact keys must be passed directly to JSX without using spread:\n  let props = %s;\n  <%s key={someKey} {...props} />", a, f, m, f), ae[f + a] = !0);
 			}
-			if (f = null, r !== void 0 && (i(r), f = "" + r), c(n) && (i(n.key), f = "" + n.key), "key" in n) for (var h in r = {}, n) h !== "key" && (r[h] = n[h]);
-			else r = n;
-			return f && l(r, typeof e == "function" ? e.displayName || e.name || "Unknown" : e), d(e, f, r, o(), s, u);
+			if (f = null, i !== void 0 && (r(i), f = "" + i), c(n) && (r(n.key), f = "" + n.key), "key" in n) for (var h in i = {}, n) h !== "key" && (i[h] = n[h]);
+			else i = n;
+			return f && l(i, typeof e == "function" ? e.displayName || e.name || "Unknown" : e), d(e, f, i, o(), s, u);
 		}
 		function p(e) {
 			m(e) ? e._store && (e._store.validated = 1) : typeof e == "object" && e && e.$$typeof === w && (e._payload.status === "fulfilled" ? m(e._payload.value) && e._payload.value._store && (e._payload.value._store.validated = 1) : e._store && (e._store.validated = 1));
@@ -272,31 +272,31 @@ var ne = typeof document < "u" ? te : function(e) {}, w = /* @__PURE__ */ n(((e)
 		function m(e) {
 			return typeof e == "object" && !!e && e.$$typeof === g;
 		}
-		var h = r(), g = Symbol.for("react.transitional.element"), _ = Symbol.for("react.portal"), v = Symbol.for("react.fragment"), y = Symbol.for("react.strict_mode"), b = Symbol.for("react.profiler"), x = Symbol.for("react.consumer"), S = Symbol.for("react.context"), C = Symbol.for("react.forward_ref"), ee = Symbol.for("react.suspense"), te = Symbol.for("react.suspense_list"), ne = Symbol.for("react.memo"), w = Symbol.for("react.lazy"), re = Symbol.for("react.activity"), T = Symbol.for("react.view_transition"), ie = Symbol.for("react.client.reference"), E = h.__CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE, D = Object.prototype.hasOwnProperty, O = Array.isArray, k = console.createTask ? console.createTask : function() {
+		var h = a(), g = Symbol.for("react.transitional.element"), _ = Symbol.for("react.portal"), v = Symbol.for("react.fragment"), y = Symbol.for("react.strict_mode"), b = Symbol.for("react.profiler"), x = Symbol.for("react.consumer"), S = Symbol.for("react.context"), C = Symbol.for("react.forward_ref"), ee = Symbol.for("react.suspense"), te = Symbol.for("react.suspense_list"), ne = Symbol.for("react.memo"), w = Symbol.for("react.lazy"), re = Symbol.for("react.activity"), T = Symbol.for("react.view_transition"), ie = Symbol.for("react.client.reference"), E = h.__CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE, D = Object.prototype.hasOwnProperty, O = Array.isArray, k = console.createTask ? console.createTask : function() {
 			return null;
 		};
 		h = { react_stack_bottom_frame: function(e) {
 			return e();
 		} };
-		var A, j = {}, M = h.react_stack_bottom_frame.bind(h, s)(), N = k(a(s)), ae = {};
+		var A, j = {}, M = h.react_stack_bottom_frame.bind(h, s)(), N = k(i(s)), ae = {};
 		e.Fragment = v, e.jsx = function(e, t, n) {
 			var r = 1e4 > E.recentlyCreatedOwnerStacks++;
 			if (r) {
-				var i = Error.stackTraceLimit;
+				var a = Error.stackTraceLimit;
 				Error.stackTraceLimit = 10;
 				var o = Error("react-stack-top-frame");
-				Error.stackTraceLimit = i;
+				Error.stackTraceLimit = a;
 			} else o = M;
-			return f(e, t, n, !1, o, r ? k(a(e)) : N);
+			return f(e, t, n, !1, o, r ? k(i(e)) : N);
 		}, e.jsxs = function(e, t, n) {
 			var r = 1e4 > E.recentlyCreatedOwnerStacks++;
 			if (r) {
-				var i = Error.stackTraceLimit;
+				var a = Error.stackTraceLimit;
 				Error.stackTraceLimit = 10;
 				var o = Error("react-stack-top-frame");
-				Error.stackTraceLimit = i;
+				Error.stackTraceLimit = a;
 			} else o = M;
-			return f(e, t, n, !0, o, r ? k(a(e)) : N);
+			return f(e, t, n, !0, o, r ? k(i(e)) : N);
 		};
 	})();
 })), T = /* @__PURE__ */ t((/* @__PURE__ */ n(((e, t) => {
@@ -371,8 +371,7 @@ function z(e, t) {
 function he(e, t) {
 	return e.map(t).join("");
 }
-//#endregion
-//#region node_modules/stylis/src/Tokenizer.js
+// node_modules/stylis/src/Tokenizer.js
 var ge = 1, B = 1, _e = 0, V = 0, H = 0, U = "";
 function ve(e, t, n, r, i, a, o) {
 	return {
@@ -475,8 +474,7 @@ function ke(e) {
 	for (; !J(K());) G();
 	return q(e, V);
 }
-//#endregion
-//#region node_modules/stylis/src/Parser.js
+// node_modules/stylis/src/Parser.js
 function Ae(e) {
 	return Ce(je("", null, null, null, [""], e = Se(e), 0, [0], e));
 }
@@ -566,8 +564,7 @@ function Ne(e, t, n) {
 function Pe(e, t, n, r) {
 	return ve(e, t, n, N, L(e, 0, r), L(e, r + 1, -1), r);
 }
-//#endregion
-//#region node_modules/stylis/src/Serializer.js
+// node_modules/stylis/src/Serializer.js
 function Y(e, t) {
 	for (var n = "", r = me(e), i = 0; i < r; i++) n += t(e[i], i, e, t) || "";
 	return n;
@@ -583,8 +580,7 @@ function Fe(e, t, n, r) {
 	}
 	return R(n = Y(e.children, r)) ? e.return = e.value + "{" + n + "}" : "";
 }
-//#endregion
-//#region node_modules/stylis/src/Middleware.js
+// node_modules/stylis/src/Middleware.js
 function Ie(e) {
 	var t = me(e);
 	return function(n, r, i, a) {
@@ -597,16 +593,14 @@ function Le(e) {
 		t.root || (t = t.return) && e(t);
 	};
 }
-//#endregion
-//#region node_modules/@emotion/memoize/dist/emotion-memoize.esm.js
+// node_modules/@emotion/memoize/dist/emotion-memoize.esm.js
 function Re(e) {
 	var t = Object.create(null);
 	return function(n) {
 		return t[n] === void 0 && (t[n] = e(n)), t[n];
 	};
 }
-//#endregion
-//#region node_modules/@emotion/cache/dist/emotion-cache.browser.esm.js
+// node_modules/@emotion/cache/dist/emotion-cache.browser.esm.js
 var ze = function(e, t, n) {
 	for (var r = 0, i = 0; r = i, i = K(), r === 38 && i === 12 && (t[n] = 1), !J(i);) G();
 	return q(e, V);
@@ -982,8 +976,7 @@ var Ke = [function(e, t, n, r) {
 	}
 	t.exports = h;
 }));
-//#endregion
-//#region node_modules/@emotion/utils/dist/emotion-utils.browser.esm.js
+// node_modules/@emotion/utils/dist/emotion-utils.browser.esm.js
 function Qe(e, t, n) {
 	var r = "";
 	return n.split(" ").forEach(function(n) {
@@ -1003,8 +996,7 @@ var $e = function(e, t, n) {
 		while (i !== void 0);
 	}
 };
-//#endregion
-//#region node_modules/@emotion/hash/dist/emotion-hash.esm.js
+// node_modules/@emotion/hash/dist/emotion-hash.esm.js
 function tt(e) {
 	for (var t = 0, n, r = 0, i = e.length; i >= 4; ++r, i -= 4) n = e.charCodeAt(r) & 255 | (e.charCodeAt(++r) & 255) << 8 | (e.charCodeAt(++r) & 255) << 16 | (e.charCodeAt(++r) & 255) << 24, n = (n & 65535) * 1540483477 + ((n >>> 16) * 59797 << 16), n ^= n >>> 24, t = (n & 65535) * 1540483477 + ((n >>> 16) * 59797 << 16) ^ (t & 65535) * 1540483477 + ((t >>> 16) * 59797 << 16);
 	switch (i) {
@@ -1014,8 +1006,7 @@ function tt(e) {
 	}
 	return t ^= t >>> 13, t = (t & 65535) * 1540483477 + ((t >>> 16) * 59797 << 16), ((t ^ t >>> 15) >>> 0).toString(36);
 }
-//#endregion
-//#region node_modules/@emotion/unitless/dist/emotion-unitless.esm.js
+// node_modules/@emotion/unitless/dist/emotion-unitless.esm.js
 var nt = {
 	animationIterationCount: 1,
 	aspectRatio: 1,
@@ -1155,8 +1146,7 @@ function dt(e, t, n) {
 		next: Z
 	};
 }
-//#endregion
-//#region node_modules/@emotion/use-insertion-effect-with-fallbacks/dist/emotion-use-insertion-effect-with-fallbacks.browser.esm.js
+// node_modules/@emotion/use-insertion-effect-with-fallbacks/dist/emotion-use-insertion-effect-with-fallbacks.browser.esm.js
 var ft = function(e) {
 	return e();
 }, pt = g.useInsertionEffect ? g.useInsertionEffect : !1, mt = pt || ft;
@@ -1210,78 +1200,64 @@ function Et(e, t, n) {
 	}));
 }
 function Dt({ arg: e, inited: t }) {
-	let { heStage: n, sys: r, scrMng: i } = e, o = a((e) => e.title), s = a((e) => e.addTitle);
+	let { heStage: n, sys: r, scrMng: a } = e, o = i((e) => e.title), s = i((e) => e.addTitle);
 	ne(o), (0, g.useEffect)(() => {
 		document.querySelectorAll("[data-title]").forEach((e) => {
 			e.textContent = o;
 		});
 	}, [o]);
-	let c = a((e) => e.isReadBack), l = a((e) => e.isTyping), u = (0, g.useRef)(l);
+	let c = i((e) => e.isReadBack), l = i((e) => e.isTyping), u = (0, g.useRef)(l);
 	u.current = l;
 	function f() {
-		i.go();
+		a.go();
 	}
 	_(() => {
 		s(r.cfg.oCfg.book.title);
 		let e = Object.create(null);
-		return i.attachTsx(() => n.dispatchEvent(new CustomEvent("ev_next", {})), {
-			...a.getState(),
+		return a.attachTsx(() => n.dispatchEvent(new CustomEvent("ev_next", {})), {
+			...i.getState(),
 			isTyping: () => u.current
 		}, e), t(), n.addEventListener("ev_next", f), () => n.removeEventListener("ev_next", f);
 	}), (0, g.useEffect)(() => {
-		l || i.onTypingDone();
-	}, [l, i]), _(() => {
-		let e = (e) => i.setKeyDown(e.key, !0), t = (e) => i.setKeyDown(e.key, !1), n = () => i.clearKeyDown();
+		l || a.onTypingDone();
+	}, [l, a]), _(() => {
+		let e = (e) => a.setKeyDown(e.key, !0), t = (e) => a.setKeyDown(e.key, !1), n = () => a.clearKeyDown();
 		return document.addEventListener("keydown", e), document.addEventListener("keyup", t), globalThis.addEventListener("blur", n), () => {
 			document.removeEventListener("keydown", e), document.removeEventListener("keyup", t), globalThis.removeEventListener("blur", n);
 		};
 	}), _(() => {
-		let e = new d(i);
+		let e = new d(a);
 		return e.start(), () => {
 			e.stop();
 		};
 	}), _(() => {
 		let e = (e) => {
-			let { x: t, y: n, w: r, h: a } = e.detail;
-			i.setWinInf(t, n, r, a);
+			let { x: t, y: n, w: r, h: i } = e.detail;
+			a.setWinInf(t, n, r, i);
 		};
 		return document.addEventListener("sn_win_inf", e), () => {
 			document.removeEventListener("sn_win_inf", e);
 		};
 	}), _(() => {
 		let e = (e) => {
-			e.preventDefault(), !At && (i.cancelAuto(), i.fireEvent(kt(e) + "rightclick"));
+			e.preventDefault(), At || (a.cancelAuto(), a.fireEvent(kt(e) + "rightclick"));
 		};
 		return document.addEventListener("contextmenu", e), () => {
 			document.removeEventListener("contextmenu", e);
 		};
 	});
 	function p() {
-		if (l) {
-			a.getState().requestSkip();
-			return;
-		}
-		if (c) {
-			i.page("next");
-			return;
-		}
-		f();
+		l ? i.getState().requestSkip() : c ? a.page("next") : f();
 	}
 	function m() {
-		i.page("prev");
+		a.page("prev");
 	}
 	C(() => !0, (e) => {
-		i.cancelAuto(), i.unlockAudio();
+		a.cancelAuto(), a.unlockAudio();
 		let t = Ot(e);
-		if (i.fireFullScrKey(t)) {
-			e.stopPropagation(), e.preventDefault();
-			return;
-		}
-		if (i.fireEvent(t)) {
-			e.stopPropagation(), e.preventDefault();
-			return;
-		}
-		switch (e.code) {
+		if (a.fireFullScrKey(t)) e.stopPropagation(), e.preventDefault();
+		else if (a.fireEvent(t)) e.stopPropagation(), e.preventDefault();
+		else switch (e.code) {
 			case "Enter":
 			case "Space":
 			case "ArrowDown":
@@ -1292,11 +1268,7 @@ function Dt({ arg: e, inited: t }) {
 		}
 	});
 	function h() {
-		if (Mt) {
-			Mt = !1;
-			return;
-		}
-		At || (i.cancelAuto(), i.unlockAudio(), !i.fireEvent("click") && p());
+		Mt ? Mt = !1 : At || (a.cancelAuto(), a.unlockAudio(), a.fireEvent("click") || p());
 	}
 	return /* @__PURE__ */ $(g.Suspense, {
 		fallback: /* @__PURE__ */ $(St, { children: "Loading" }),
@@ -1318,7 +1290,6 @@ var At = !1, jt = (e) => At = e, Mt = !1;
 function Nt() {
 	Mt = !0;
 }
-//#endregion
 export { Dt as Main, xt as a, dt as c, h as d, f, Ct as i, Et as initMain, Ze as l, p as m, kt as modKeyName, St as n, yt as o, m as p, $ as r, Q as s, jt as setDesignMode, Nt as suppressClick, wt as t, _ as u };
 
 //# sourceMappingURL=Main.js.map

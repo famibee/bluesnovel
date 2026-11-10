@@ -10,7 +10,7 @@
       "Bash(grep -v *)",
       "Bash(npx playwright *)",
       "Bash(python3 *)",
-      "Read(//Users/ugai/Documents/MacHD2/SKYNovel/bluesnovel/**)"
+      "Read(//Users/ugai/Documents/MacHD2/_Famibee/SKYNovel/bluesnovel/**)"
     ],
     "additionalDirectories": [
       "/Users/ugai/Documents/MacHD2/_Famibee/SKYNovel/bluesnovel/src/components",

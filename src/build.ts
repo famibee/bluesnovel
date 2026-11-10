@@ -12,6 +12,7 @@ import {build, type BuildEnvironmentOptions} from 'vite';
 import {builtinModules} from 'node:module';
 import {spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
+import {readdirSync, readFileSync} from 'node:fs';
 
 // リポジトリルート（末尾に /）。`import.meta.dir` は Bun 拡張なので標準の ESM で書く
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
@@ -71,7 +72,6 @@ aP.push(build({
 //	・利用側（テンプレ）のバンドラも同じものを二重に取り込まずに済む
 const A_APP_EXTERNAL = [
 	'electron', /^electron\/.+/,
-	'electron-devtools-installer',
 	// package.json の dependencies のうち、node側で使うもの
 	'electron-store', 'fs-extra', 'adm-zip',
 	...builtinModules.flatMap(p=> [p, `node:${p}`]),
@@ -134,4 +134,21 @@ void Promise.allSettled(aP).then(()=> {
 		{stdio: 'inherit'},
 	);
 	if (status) process.exitCode = status;
+
+	// === 未参照チャンク検査 ===
+	// `emptyOutDir: false`（dist_app/ が3本のbuildで出力先共有のため一括trueにできない）なので、
+	//	依存を剥がす等でチャンクが要らなくなっても、過去の出力はビルドし直しても自動では消えない
+	//	（実例：2026-08-19 GSAP→motion移行後もdist/gsap.jsが残存。公開パッケージに死蔵93KBが
+	//	混入していた）。公開前に気付けるよう、どの.jsからも読み込まれていない.jsを一覧で警告する
+	//	（エラーにはしない＝動的importや誤検出の可能性があるため、最終判断は人が行う）
+	for (const [dir, aEntry] of [
+		[`${ROOT}dist`, ['web.js']],
+		[`${ROOT}dist_app`, ['app.js', 'appMain.js', 'preload.js']],
+	] as const) {
+		const aFile = readdirSync(dir).filter(f=> f.endsWith('.js'));
+		const aTxt = aFile.map(f=> readFileSync(`${dir}/${f}`, 'utf8'));
+		const aDead = aFile.filter((f, i)=> !(aEntry as readonly string[]).includes(f)
+			&& !aTxt.some((txt, j)=> j !== i && txt.includes(`/${f}"`)));
+		if (aDead.length) console.warn(`[build] ${dir} に未参照の疑いがあるチャンク（要確認）: ${aDead.join(', ')}`);
+	}
 });

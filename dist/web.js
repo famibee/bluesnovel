@@ -1,6 +1,6 @@
 import { r as e } from "./rolldown-runtime.js";
 import { n as t, r as n, t as r } from "./CmnLib.js";
-//#region src/sn/localStore.ts
+// src/sn/localStore.ts
 var i = {
 	get(e) {
 		let t = localStorage.getItem(e);
@@ -17,8 +17,7 @@ var i = {
 		localStorage.removeItem(e);
 	}
 };
-//#endregion
-//#region src/sn/SysBase.ts
+// src/sn/SysBase.ts
 try {
 	window.__REACT_DEVTOOLS_GLOBAL_HOOK__ = { isDisabled: !0 };
 } catch {}
@@ -240,7 +239,7 @@ var a = "skynovel", o = class {
 	}
 	#t = ":";
 	async runSN(e) {
-		this.arg.cur = this.#e + e + "/", !(this.#t === this.arg.cur && this.scrMng) && (this.#t = this.arg.cur, await this.run());
+		this.arg.cur = this.#e + e + "/", this.#t === this.arg.cur && this.scrMng || (this.#t = this.arg.cur, await this.run());
 	}
 	#n = {};
 	async appendFile(e, t) {
@@ -250,7 +249,6 @@ var a = "skynovel", o = class {
 		i.href = URL.createObjectURL(r), i.download = e, i.click(), URL.revokeObjectURL(i.href);
 	}
 };
-//#endregion
 export { s as Layer, c as PlgLayer, l as SysWeb, t as argChk_Boolean, n as argChk_Num };
 
 //# sourceMappingURL=web.js.map

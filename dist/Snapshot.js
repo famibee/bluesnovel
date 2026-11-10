@@ -1,5 +1,5 @@
 import { a as e } from "./CmnLib.js";
-//#region src/ts/Snapshot.ts
+// src/ts/Snapshot.ts
 var t = /* @__PURE__ */ new Set([
 	"IFRAME",
 	"SCRIPT",
@@ -107,7 +107,6 @@ function f(e, t) {
 	let n = document.createElement("a");
 	n.href = t, n.download = e, n.click();
 }
-//#endregion
 export { a, f as i, n, i as r, r as t };
 
 //# sourceMappingURL=Snapshot.js.map

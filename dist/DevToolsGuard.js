@@ -7,7 +7,6 @@ function e() {
 	};
 	globalThis.addEventListener("resize", n), setInterval(n, 500), n();
 }
-//#endregion
 export { e as initDevToolsGuard };
 
 //# sourceMappingURL=DevToolsGuard.js.map

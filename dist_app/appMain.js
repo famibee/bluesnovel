@@ -4,7 +4,7 @@ import l from "electron-store";
 import u from "adm-zip";
 import { pathToFileURL as d } from "node:url";
 import { resolve as f } from "node:path";
-//#region src/appMain_cmn.ts
+// src/appMain_cmn.ts
 var { appendFile: p, copy: m, ensureFile: h, existsSync: g, outputFile: _, remove: v, writeFile: y, readFile: b, ensureDir: x } = c, S = class e {
 	bw;
 	version;
@@ -68,18 +68,14 @@ var { appendFile: p, copy: m, ensureFile: h, existsSync: g, outputFile: _, remov
 		}), t.on("leave-full-screen", () => {
 			this.#g(!1, this.#r, this.#i, this.#a, this.#o);
 		})) : a.handle("setSimpleFullScreen", (e, n) => {
-			t.setSimpleFullScreen(n), !n && t.setContentSize(this.#a, this.#o);
+			t.setSimpleFullScreen(n), n || t.setContentSize(this.#a, this.#o);
 		}), a.handle("window", (e, t, n, r, i, a) => this.#g(t, n, r, i, a)), t.on("move", () => this.#p()), t.on("resize", () => this.#p()), this.#u();
 	}
 	#s(e, t) {
 		let { width: n, height: r } = e.window, { c: i, x: a, y: o, w: s } = t;
 		this.#c = n / r;
 		let c = s === n ? r : s / this.#c;
-		if (this.#t || this.bw.setAspectRatio(this.#c), this.#g(i, a, o, s, c), this.bw.show(), this.#p = () => this.#m(), e.debug.devtool) {
-			this.#l = () => {}, this.openDevTools = () => this.bw.webContents.openDevTools({ mode: "detach" }), this.openDevTools();
-			return;
-		}
-		this.#l = () => {
+		this.#t || this.bw.setAspectRatio(this.#c), this.#g(i, a, o, s, c), this.bw.show(), this.#p = () => this.#m(), e.debug.devtool ? (this.#l = () => {}, this.openDevTools = () => this.bw.webContents.openDevTools({ mode: "detach" }), this.openDevTools()) : this.#l = () => {
 			this.bw.webContents.closeDevTools(), this.bw.setTitle("DevToolは禁止されています。許可する場合は【プロジェクト設定】の【devtool】をONに。"), this.sendShutdown();
 		};
 	}
@@ -190,7 +186,6 @@ var { appendFile: p, copy: m, ensureFile: h, existsSync: g, outputFile: _, remov
 		this.#e.send(this.bw.webContents, "save_win_inf", e);
 	}
 };
-//#endregion
 export { T as appMain };
 
 //# sourceMappingURL=appMain.js.map

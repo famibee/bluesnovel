@@ -1,7 +1,7 @@
 import { n as e } from "./rolldown-runtime.js";
 import { o as t } from "./CmnLib.js";
 import { n } from "./ConfigBase.js";
-//#region src/ts/Crypto.ts
+// src/ts/Crypto.ts
 var r = {
 	png: "image/png",
 	jpg: "image/jpeg",
@@ -18,8 +18,7 @@ async function i(e, t, n, i) {
 	let o = await i(await (await n(e)).arrayBuffer());
 	return URL.createObjectURL(new Blob([o], { type: a }));
 }
-//#endregion
-//#region src/ts/Sprite.ts
+// src/ts/Sprite.ts
 var a = /* @__PURE__ */ e({
 	aniSpriteClass: () => w,
 	aniSpriteCss: () => T,
@@ -120,7 +119,6 @@ ${r.map((e, t) => `\t${String(Math.round(t / i * 1e6) / 1e4)}% {${s(e)} animatio
 	animation-play-state: var(--sn-ani-play, running);
 }`;
 }
-//#endregion
 export { b as a, g as i, w as n, i as o, x as r, a as t };
 
 //# sourceMappingURL=Sprite.js.map

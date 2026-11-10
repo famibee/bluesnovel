@@ -1,6 +1,6 @@
 import { t as e } from "./CmnLib.js";
 import { a as t } from "./Snapshot.js";
-//#region src/ts/transPresets.ts
+// src/ts/transPresets.ts
 var n = "\nprecision mediump float;\nvarying vec2 vTextureCoord;\nuniform sampler2D uSampler;\nuniform float tick;\nuniform vec2 resolution;", r = {
 	blur: `${n}
 void main() {
@@ -32,8 +32,7 @@ Object.keys(r);
 function i(e) {
 	return r[e] ?? e;
 }
-//#endregion
-//#region src/ts/TransGlsl.ts
+// src/ts/TransGlsl.ts
 function a(e, t, n) {
 	if (!e || t.length === 0) return Promise.resolve();
 	let r = performance.now();
@@ -146,7 +145,6 @@ function p(t, n, r, a) {
 		D && (D = !1, cancelAnimationFrame(E), t.deleteTexture(b), t.deleteTexture(x), t.deleteTexture(S), t.deleteBuffer(y), t.deleteProgram(_), t.deleteProgram(v), t.getExtension("WEBGL_lose_context")?.loseContext(), n.remove());
 	};
 }
-//#endregion
 export { f as runGlslTrans };
 
 //# sourceMappingURL=TransGlsl.js.map

@@ -1,5 +1,5 @@
 import { t as e } from "./rolldown-runtime.js";
-//#region node_modules/react/cjs/react.production.js
+// node_modules/react/cjs/react.production.js
 var t = /* @__PURE__ */ e(((e) => {
 	var t = Symbol.for("react.transitional.element"), n = Symbol.for("react.portal"), r = Symbol.for("react.fragment"), i = Symbol.for("react.strict_mode"), a = Symbol.for("react.profiler"), o = Symbol.for("react.consumer"), s = Symbol.for("react.context"), c = Symbol.for("react.forward_ref"), l = Symbol.for("react.suspense"), u = Symbol.for("react.memo"), d = Symbol.for("react.lazy"), f = Symbol.for("react.activity"), p = Symbol.for("react.view_transition"), m = Symbol.iterator;
 	function h(e) {
@@ -294,7 +294,7 @@ var t = /* @__PURE__ */ e(((e) => {
 		return T.H.useSyncExternalStore(e, t, n);
 	}, e.useTransition = function() {
 		return T.H.useTransition();
-	}, e.version = "19.3.0";
+	}, e.version = "19.3.1";
 })), n = /* @__PURE__ */ e(((e, t) => {
 	process.env.NODE_ENV !== "production" && (function() {
 		function n(e, t) {
@@ -757,7 +757,7 @@ var t = /* @__PURE__ */ e(((e) => {
 							}
 						} else e(i);
 					}, function(e) {
-						P(t, n), 0 < q.thrownErrors.length ? (e = N(q.thrownErrors), q.thrownErrors.length = 0, a(e)) : a(e);
+						P(t, n), 0 < q.thrownErrors.length && (e = N(q.thrownErrors), q.thrownErrors.length = 0), a(e);
 					});
 				} };
 			}
@@ -924,12 +924,11 @@ var t = /* @__PURE__ */ e(((e) => {
 			return O().useSyncExternalStore(e, t, n);
 		}, e.useTransition = function() {
 			return O().useTransition();
-		}, e.version = "19.3.0", typeof __REACT_DEVTOOLS_GLOBAL_HOOK__ < "u" && typeof __REACT_DEVTOOLS_GLOBAL_HOOK__.registerInternalModuleStop == "function" && __REACT_DEVTOOLS_GLOBAL_HOOK__.registerInternalModuleStop(Error());
+		}, e.version = "19.3.1", typeof __REACT_DEVTOOLS_GLOBAL_HOOK__ < "u" && typeof __REACT_DEVTOOLS_GLOBAL_HOOK__.registerInternalModuleStop == "function" && __REACT_DEVTOOLS_GLOBAL_HOOK__.registerInternalModuleStop(Error());
 	})();
 })), r = /* @__PURE__ */ e(((e, r) => {
 	r.exports = process.env.NODE_ENV === "production" ? t() : n();
 }));
-//#endregion
 export { r as t };
 
 //# sourceMappingURL=react.js.map
