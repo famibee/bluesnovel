@@ -122,12 +122,12 @@ var t = /* @__PURE__ */ e(((e) => {
 	}
 	function I(e) {
 		if (e._status === -1) {
-			var t = e._result, n = t();
-			n.then(function(t) {
-				(e._status === 0 || e._status === -1) && (e._status = 1, e._result = t, n.status === void 0 && (n.status = "fulfilled", n.value = t));
-			}, function(t) {
-				(e._status === 0 || e._status === -1) && (e._status = 2, e._result = t, n.status === void 0 && (n.status = "rejected", n.reason = t));
-			}), e._status === -1 && (e._status = 0, e._result = n);
+			var t = (0, e._result)();
+			t.then(function(n) {
+				(e._status === 0 || e._status === -1) && (e._status = 1, e._result = n, t.status === void 0 && (t.status = "fulfilled", t.value = n));
+			}, function(n) {
+				(e._status === 0 || e._status === -1) && (e._status = 2, e._result = n, t.status === void 0 && (t.status = "rejected", t.reason = n));
+			}), e._status === -1 && (e._status = 0, e._result = t);
 		}
 		if (e._status === 1) return e._result.default;
 		throw e._result;
@@ -784,10 +784,10 @@ var t = /* @__PURE__ */ e(((e) => {
 			var r = le({}, e.props), i = e.key, a = e._owner;
 			if (t != null) {
 				var o;
-				a: {
+				e: {
 					if (J.call(t, "ref") && (o = Object.getOwnPropertyDescriptor(t, "ref").get) && o.isReactWarning) {
 						o = !1;
-						break a;
+						break e;
 					}
 					o = t.ref !== void 0;
 				}

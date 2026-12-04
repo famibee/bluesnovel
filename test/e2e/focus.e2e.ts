@@ -19,7 +19,7 @@
 //	属性で見分ける。textContentが空なのでbtn:分岐では判別できない）
 
 import {expect, test, type Page} from '@playwright/test';
-import {gotoSn, mesStr, pressKey, waitIdle} from './snPage';
+import {gotoSn, mesStr, waitIdle} from './snPage';
 
 test.beforeEach(async ({page})=> {await gotoSn(page, 'frame')});
 
@@ -275,15 +275,13 @@ test('フレーム内div（button/aでない要素）もEnterでクリック相�
 
 test('隠したフレームの中の要素はフォーカスの輪から飛ばされる', async ({page})=> {
 	await toPadScene(page);	// [set_focus add=…]でrange1等も輪へ足された状態
-	await pressKey(page, 'Space');	// 画像の解決を確かめるページ（[let_frame draw_pics]）
-	await seeText(page, 'ふぉーかすぱっどえをだした');	// [l]なので本文は続けて出る
-	// [frame disabled=…]／別フレームで覆うテスト用のページを素通りして[frame visible=false]へ
-	for (const t of ['むこうにした', 'もどした', 'おおった', 'はずした']) {
-		await pressKey(page, 'Space');
-		await seeText(page, t);
+	// 画像の解決を確かめるページ（[let_frame draw_pics]。[l]なので本文は続けて出る）から、
+	//	[frame disabled=…]／別フレームで覆うテスト用のページを素通りして[frame visible=false]へ。
+	//	**押す前のwaitIdle（advance）が要る**：[add_frame]の読み込み中は落ち着いて見えるため、
+	//	押した後のwaitIdleだけだと次のキーが文字送りの瞬時完了に食われる
+	for (const t of ['ふぉーかすぱっどえをだした', 'むこうにした', 'もどした', 'おおった', 'はずした', 'かくした']) {
+		await advance(page, t);
 	}
-	await pressKey(page, 'Space');	// [frame visible=false]のページへ（[p]でレイヤがクリアされる）
-	await seeText(page, 'かくした');
 
 	// フレーム内の#ok・#closeは飛ばされ、[button]だけを巡る。
 	//	**フレームの中の文書は自分が隠れていることを知らない**（getClientRectsは普通に返る）ので、

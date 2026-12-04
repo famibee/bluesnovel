@@ -78,9 +78,10 @@ test('[wt]中のクリックで演出を飛ばせる（中途半端な状態で�
 	await page.keyboard.press('Space');
 	await waitTransRunning(page);
 
-	// 演出（600ms）の途中で表ページをクリック。終了状態へ飛んで即座に続きが流れる
+	// 演出（600ms）の途中で表ページをクリック。終了状態へ飛んで即座に続きが流れる。
+	//	文字レイヤのルートのspanはpointer-events:noneで押せないので、ページ自体を押す
 	const t0 = Date.now();
-	await page.locator(`${SEL_FORE} span`).first().click();
+	await page.locator(SEL_FORE).click();
 	// **測るのは演出の終わりまで**。waitTransDone()だと続く本文の文字送り
 	//	（[ch_in_style]の既定で500ms）まで込みになり、演出を飛ばせたかが見えなくなる
 	await waitTransCleared(page);
@@ -254,6 +255,12 @@ async function toRuleScene(page: Page) {
 	// freezeRaf()は差し替え時点で既に発行済みの実rAF（1回分）が走り終わるまで待ってから返る
 	//	（そうしないと直後のsetTick()と競合し、実測tickで上書きされたまま返ることがある）
 	await page.evaluate(()=> (globalThis as any).__sn.freezeRaf());
+	// **ルール画像が描けるまで待つ**。読み込み前の<mask>は表ページを丸ごと消すので、
+	//	高負荷時に待たず画素を撮ると全面が裏（青）になる。進度0で右端まで表（赤）なら描けている
+	await setTick(page, 0);
+	const box = (await page.locator(SEL_FORE).boundingBox())!;
+	await expect.poll(()=> pixels(page, [{x: box.x + box.width * 0.9, y: box.y + box.height * 0.8}]),
+		{timeout: 10_000}).toEqual([[255, 0, 0]]);
 }
 // 進度tickの係数をSVGフィルタへ流し込む（Stage側が毎フレームやっているのと同じ計算・同じ場所）
 async function setTick(page: Page, tick: number) {

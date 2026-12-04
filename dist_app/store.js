@@ -1,28 +1,28 @@
-import { r as e } from "./rolldown-runtime.js";
-import { a as t, h as n, i as r, m as i, n as a, o, u as s } from "./PageLog.js";
-import { t as c } from "./react.js";
+import { n as e, r as t } from "./rolldown-runtime.js";
+import { a as n, h as r, i, m as a, n as o, o as s, u as c } from "./PageLog.js";
+import { t as l } from "./react.js";
 // src/ts/Hyphenation.ts
-var l = "、。，．）］｝〉」』】〕”〟ぁぃぅぇぉっゃゅょゎァィゥェォッャュョヮヵヶ！？!?‼⁉・ーゝゞヽヾ々", u = {
-	sol: l,
+var u = "、。，．）］｝〉」』】〕”〟ぁぃぅぇぉっゃゅょゎァィゥェォッャュョヮヵヶ！？!?‼⁉・ーゝゞヽヾ々", d = {
+	sol: u,
 	eol: "［（｛〈「『【〔“〝",
 	dns: "─‥…",
-	bura: l
-}, d = /* @__PURE__ */ new Map();
-function f(e) {
-	let t = d.get(e);
-	return t || (t = RegExp(`[${e}]`), d.set(e, t)), t;
+	bura: u
+}, f = /* @__PURE__ */ new Map();
+function p(e) {
+	let t = f.get(e);
+	return t || (t = RegExp(`[${e}]`), f.set(e, t)), t;
 }
-function p(e, t, n) {
+function m(e, t, n) {
 	for (let t of n) if (e.includes(t)) throw `禁則の競合があります。文字 ${t} がぶら下げ と 行末禁則 の両方に含まれます`;
 	for (let e of n) if (t.includes(e)) throw `禁則の競合があります。文字 ${e} がぶら下げ と 分割禁止 の両方に含まれます`;
 }
-var m = class {
+var h = class {
 	#e;
 	#t;
 	#n;
 	#r;
 	constructor(e) {
-		this.#e = f(e?.sol ?? u.sol), this.#t = f(e?.eol ?? u.eol), this.#n = f(e?.dns ?? u.dns), this.#r = f(e?.bura ?? u.bura);
+		this.#e = p(e?.sol ?? d.sol), this.#t = p(e?.eol ?? d.eol), this.#n = p(e?.dns ?? d.dns), this.#r = p(e?.bura ?? d.bura);
 	}
 	i2pi(e, t) {
 		let n = t - 1;
@@ -88,7 +88,7 @@ var m = class {
 		};
 	}
 	scan(e, t, n, r) {
-		let i = -Infinity;
+		let i = -1e400;
 		for (let a = r; a < e.length; ++a) {
 			if (e[a].rt) continue;
 			let r = t[a];
@@ -109,7 +109,7 @@ var m = class {
 		}
 		return null;
 	}
-}, h = (e) => {
+}, g = (e) => {
 	let t, n = /* @__PURE__ */ new Set(), r = (e, r) => {
 		let i = typeof e == "function" ? e(t) : e;
 		if (!Object.is(i, t)) {
@@ -123,15 +123,19 @@ var m = class {
 		subscribe: (e) => (n.add(e), () => n.delete(e))
 	}, o = t = e(r, i, a);
 	return a;
-}, g = ((e) => e ? h(e) : h), _ = /* @__PURE__ */ e(c(), 1), v = (e) => e;
-function y(e, t = v) {
-	let n = _.useSyncExternalStore(e.subscribe, _.useCallback(() => t(e.getState()), [e, t]), () => t(e.getInitialState()));
-	return _.useDebugValue(n), n;
+}, _ = ((e) => e ? g(e) : g), v = /* @__PURE__ */ t(l(), 1), y = (e) => e;
+function b(e, t = y) {
+	let n = v.useSyncExternalStore(e.subscribe, v.useCallback(() => t(e.getState()), [e, t]), () => t(e.getInitialState()));
+	return v.useDebugValue(n), n;
 }
-var b = (e) => {
-	let t = g(e), n = (e) => y(t, e);
+var x = (e) => {
+	let t = _(e), n = (e) => b(t, e);
 	return Object.assign(n, t), n;
-}, x = ((e) => e ? b(e) : b), S = [
+}, S = ((e) => e ? x(e) : x), C = /* @__PURE__ */ e({
+	DEF_BTN_FONT: () => T,
+	resetStore: () => F,
+	useStore: () => N
+}), w = [
 	"alpha",
 	"blendmode",
 	"pivot_x",
@@ -139,27 +143,27 @@ var b = (e) => {
 	"rotation",
 	"scale_x",
 	"scale_y"
-], C = "'Hiragino Sans', 'Hiragino Kaku Gothic ProN', '游ゴシック Medium', meiryo, sans-serif";
-function w(e, t) {
+], T = "'Hiragino Sans', 'Hiragino Kaku Gothic ProN', '游ゴシック Medium', meiryo, sans-serif";
+function E(e, t) {
 	let n = t === "fore" ? e.foreIdx : 1 - e.foreIdx;
 	return {
 		idx: n,
 		aLay: [...e.aPage[n]]
 	};
 }
-function T(e, t, n) {
+function D(e, t, n) {
 	let r = [e.aPage[0], e.aPage[1]];
 	return r[t] = n, { aPage: r };
 }
-function E(e, t, n) {
+function O(e, t, n) {
 	if (t === "both") return { aPage: e.aPage.map((e) => {
 		let t = [...e];
 		return n(t), t;
 	}) };
-	let { idx: r, aLay: i } = w(e, t);
-	return n(i), T(e, r, i);
+	let { idx: r, aLay: i } = E(e, t);
+	return n(i), D(e, r, i);
 }
-function D(e, t, n) {
+function k(e, t, n) {
 	if (!t) e.forEach(n);
 	else for (let r of t) {
 		let t = e.find((e) => e.nm === r);
@@ -167,7 +171,7 @@ function D(e, t, n) {
 		n(t);
 	}
 }
-function O(e, t) {
+function A(e, t) {
 	let n = e.foreIdx, r = 1 - n, i = e.aPage[n], a = e.aPage[r], o = (e) => t !== null && !t.includes(e), s = (e, t) => e.map((e) => o(e.nm) ? t.find((t) => t.nm === e.nm) ?? e : e), c = [[], []];
 	return c[r] = s(a, i), c[n] = s(i, a), c[n] = c[n].map((e) => o(e.nm) ? e : structuredClone(c[r].find((t) => t.nm === e.nm) ?? e)), {
 		aPage: c,
@@ -175,7 +179,7 @@ function O(e, t) {
 		trans: null
 	};
 }
-function k(e, t) {
+function j(e, t) {
 	let n = (e) => {
 		let t = /* @__PURE__ */ new Map();
 		for (let n of e.split(";")) {
@@ -189,20 +193,20 @@ function k(e, t) {
 	for (let [e, i] of n(t)) r.set(e, i);
 	return [...r].map(([e, t]) => `${e}: ${t};`).join(" ");
 }
-function A(e, t, n) {
+function M(e, t, n) {
 	let r = e.find((e) => e.nm === t);
 	if (!r) throw `存在しないレイヤ ${t} です`;
 	if (r.cls !== n) throw `${t} は${n === "grp" ? "画像" : "文字"}レイヤではありません`;
 	return r;
 }
-var j = x()((e, c) => ({
+var N = S()((e, t) => ({
 	txt: "",
 	addTxt: (t) => e((e) => ({ txt: e.txt + t })),
 	clearTxt: () => e(() => ({ txt: "" })),
 	aPage: [[], []],
 	foreIdx: 0,
-	hChIn: { [r]: t },
-	hChOut: { [r]: o },
+	hChIn: { [i]: n },
+	hChOut: { [i]: s },
 	defChStyle: ({ kind: t, nm: n, sty: r }) => e((e) => t === "in" ? { hChIn: {
 		...e.hChIn,
 		[n]: r
@@ -223,7 +227,7 @@ var j = x()((e, c) => ({
 		return { aPage: [[...e.aPage[0], structuredClone(t)], [...e.aPage[1], structuredClone(t)]] };
 	}),
 	addBtn: ({ layerNm: t, page: n, nm: r, text: i, label: a, call: o, fn: s, arg: c, url: l, sty: u }) => (e((e) => {
-		let { idx: d, aLay: f } = w(e, n), p = A(f, t, "txt");
+		let { idx: d, aLay: f } = E(e, n), p = M(f, t, "txt");
 		if (r === void 0) r = `${a || s || "btn"}#${String(p.aBtn.length)}`;
 		else if (p.aBtn.some((e) => e.nm === r)) throw `ボタン名 ${r} はレイヤ ${t} 内で既に使用されています`;
 		return p.aBtn = [...p.aBtn, {
@@ -235,80 +239,80 @@ var j = x()((e, c) => ({
 			...c === void 0 ? {} : { arg: c },
 			...l === void 0 ? {} : { url: l },
 			...u === void 0 ? {} : { sty: u }
-		}], T(e, d, f);
+		}], D(e, d, f);
 	}), r),
 	chgBtnPic: ({ layerNm: t, page: n, nm: r, src: i, b_src: a }) => e((e) => {
-		let { idx: o, aLay: s } = w(e, n), c = A(s, t, "txt").aBtn.find((e) => e.nm === r);
+		let { idx: o, aLay: s } = E(e, n), c = M(s, t, "txt").aBtn.find((e) => e.nm === r);
 		return c?.sty ? (c.sty = {
 			...c.sty,
 			...i === void 0 ? {} : { src: i },
 			...a === void 0 ? {} : { b_src: a }
-		}, T(e, o, s)) : {};
+		}, D(e, o, s)) : {};
 	}),
 	chgPic: ({ nm: t, page: n, fn: r, src: i, isSheet: a, isMovie: o, aFace: s }) => e((e) => {
-		let { idx: c, aLay: l } = w(e, n), u = A(l, t, "grp");
-		return u.fn = r, u.src = i, u.isSheet = a, u.isMovie = o, s !== void 0 && (u.aFace = s), T(e, c, l);
+		let { idx: c, aLay: l } = E(e, n), u = M(l, t, "grp");
+		return u.fn = r, u.src = i, u.isSheet = a, u.isMovie = o, s !== void 0 && (u.aFace = s), D(e, c, l);
 	}),
 	chgBAlpha: ({ nm: t, page: n, b_alpha: r, isFixed: i }) => e((e) => {
-		let { idx: a, aLay: o } = w(e, n), s = A(o, t, "txt");
-		return r !== void 0 && (s.b_alpha = r), i !== void 0 && (s.b_alpha_isfixed = i), T(e, a, o);
+		let { idx: a, aLay: o } = E(e, n), s = M(o, t, "txt");
+		return r !== void 0 && (s.b_alpha = r), i !== void 0 && (s.b_alpha_isfixed = i), D(e, a, o);
 	}),
 	chgBPic: ({ nm: t, page: n, fn: r, src: i }) => e((e) => {
-		let { idx: a, aLay: o } = w(e, n), s = A(o, t, "txt");
-		return s.b_pic = r, s.b_src = i, T(e, a, o);
+		let { idx: a, aLay: o } = E(e, n), s = M(o, t, "txt");
+		return s.b_pic = r, s.b_src = i, D(e, a, o);
 	}),
 	chgBackClear: ({ nm: t, page: n }) => e((e) => {
-		let { idx: r, aLay: i } = w(e, n), a = A(i, t, "txt");
-		return delete a.b_color, a.b_alpha = 0, a.b_alpha_isfixed = !1, delete a.b_pic, delete a.b_src, T(e, r, i);
+		let { idx: r, aLay: i } = E(e, n), a = M(i, t, "txt");
+		return delete a.b_color, a.b_alpha = 0, a.b_alpha_isfixed = !1, delete a.b_pic, delete a.b_src, D(e, r, i);
 	}),
-	chgLay: ({ nm: t, page: r, sty: i, reposition: a }) => e((e) => {
-		let { idx: o, aLay: s } = w(e, r), c = s.find((e) => e.nm === t);
+	chgLay: ({ nm: t, page: n, sty: i, reposition: a }) => e((e) => {
+		let { idx: o, aLay: s } = E(e, n), c = s.find((e) => e.nm === t);
 		if (!c) throw `存在しないレイヤ ${t} です`;
-		if (!n(c) && (i.b_color !== void 0 || i.style !== void 0 || i.ffs !== void 0 || i.noffs !== void 0 || i.bura !== void 0 || i.r_align !== void 0 || i.kinsoku_sol !== void 0 || i.kinsoku_eol !== void 0 || i.kinsoku_dns !== void 0 || i.kinsoku_bura !== void 0 || i.break_fixed !== void 0 || i.break_fixed_left !== void 0 || i.break_fixed_top !== void 0 || i.pl !== void 0 || i.pr !== void 0 || i.pt !== void 0 || i.pb !== void 0)) throw `${t} は文字レイヤではありません（b_color/style/ffs/noffs/bura/r_align/kinsoku_*/break_fixed*/pl/pr/pt/pbは文字レイヤ専用）`;
-		n(c) && (i.kinsoku_eol !== void 0 || i.kinsoku_dns !== void 0 || i.kinsoku_bura !== void 0) && p(i.kinsoku_eol ?? c.kinsoku_eol ?? u.eol, i.kinsoku_dns ?? c.kinsoku_dns ?? u.dns, i.kinsoku_bura ?? c.kinsoku_bura ?? u.bura), (a === "x" || a === "xy") && delete c.align_x, (a === "y" || a === "xy") && delete c.align_y;
-		let l = n(c) && i.style !== void 0 ? {
+		if (!r(c) && (i.b_color !== void 0 || i.style !== void 0 || i.ffs !== void 0 || i.noffs !== void 0 || i.bura !== void 0 || i.r_align !== void 0 || i.kinsoku_sol !== void 0 || i.kinsoku_eol !== void 0 || i.kinsoku_dns !== void 0 || i.kinsoku_bura !== void 0 || i.break_fixed !== void 0 || i.break_fixed_left !== void 0 || i.break_fixed_top !== void 0 || i.pl !== void 0 || i.pr !== void 0 || i.pt !== void 0 || i.pb !== void 0)) throw `${t} は文字レイヤではありません（b_color/style/ffs/noffs/bura/r_align/kinsoku_*/break_fixed*/pl/pr/pt/pbは文字レイヤ専用）`;
+		r(c) && (i.kinsoku_eol !== void 0 || i.kinsoku_dns !== void 0 || i.kinsoku_bura !== void 0) && m(i.kinsoku_eol ?? c.kinsoku_eol ?? d.eol, i.kinsoku_dns ?? c.kinsoku_dns ?? d.dns, i.kinsoku_bura ?? c.kinsoku_bura ?? d.bura), (a === "x" || a === "xy") && delete c.align_x, (a === "y" || a === "xy") && delete c.align_y;
+		let l = r(c) && i.style !== void 0 ? {
 			...i,
-			style: i.style ? k(c.style, i.style) : ""
+			style: i.style ? j(c.style, i.style) : ""
 		} : i;
-		return Object.assign(c, l), T(e, o, s);
+		return Object.assign(c, l), D(e, o, s);
 	}),
-	getLaySty: (e, t) => {
-		let n = c(), r = n.aPage[t === "fore" ? n.foreIdx : 1 - n.foreIdx].find((t) => t.nm === e);
-		if (!r) throw `存在しないレイヤ ${e} です`;
-		let i = {};
-		for (let e of s) r[e] !== void 0 && Object.assign(i, { [e]: r[e] });
-		return i;
+	getLaySty: (e, n) => {
+		let r = t(), i = r.aPage[n === "fore" ? r.foreIdx : 1 - r.foreIdx].find((t) => t.nm === e);
+		if (!i) throw `存在しないレイヤ ${e} です`;
+		let a = {};
+		for (let e of c) i[e] !== void 0 && Object.assign(a, { [e]: i[e] });
+		return a;
 	},
-	getForeIdx: () => c().foreIdx,
+	getForeIdx: () => t().foreIdx,
 	getPages: () => {
-		let e = c();
+		let e = t();
 		return {
 			fore: e.aPage[e.foreIdx],
 			back: e.aPage[1 - e.foreIdx]
 		};
 	},
 	getPagesJson: () => {
-		let { aPage: e, foreIdx: t } = c();
+		let { aPage: e, foreIdx: n } = t();
 		return JSON.stringify({
 			aPage: e,
-			foreIdx: t
+			foreIdx: n
 		});
 	},
-	enableEvent: ({ nm: t, enabled: n }) => e((e) => E(e, "both", (e) => {
-		A(e, t, "txt").enabled = n;
+	enableEvent: ({ nm: t, enabled: n }) => e((e) => O(e, "both", (e) => {
+		M(e, t, "txt").enabled = n;
 	})),
-	clearTxtLay: ({ nm: t, page: n, clearFilter: r }) => e((e) => E(e, n, (e) => {
-		let n = A(e, t, "txt");
+	clearTxtLay: ({ nm: t, page: n, clearFilter: r }) => e((e) => O(e, n, (e) => {
+		let n = M(e, t, "txt");
 		n.aBtn.length > 0 && (n.aBtn = []);
-		for (let e of S) delete n[e];
+		for (let e of w) delete n[e];
 		r && delete n.aFlt;
 	})),
-	clearLay: ({ aLayNm: t, page: r }) => e((e) => {
-		let a = (e) => {
-			for (let t of s) t !== "visible" && t !== "left" && t !== "top" && t !== "align_x" && t !== "align_y" && t !== "s_right" && t !== "s_bottom" && delete e[t];
-			i(e) ? (e.fn = "", e.src = "", e.aFace = []) : n(e) && (e.str = "", e.aCh = [], e.clrGen = (e.clrGen ?? 0) + 1, e.aBtn = [], delete e.b_color, delete e.style, delete e.ffs, delete e.noffs, delete e.r_align, delete e.b_pic, delete e.b_src, delete e.b_alpha_isfixed, e.b_alpha = 1, delete e.pl, delete e.pr, delete e.pt, delete e.pb);
+	clearLay: ({ aLayNm: t, page: n }) => e((e) => {
+		let i = (e) => {
+			for (let t of c) t !== "visible" && t !== "left" && t !== "top" && t !== "align_x" && t !== "align_y" && t !== "s_right" && t !== "s_bottom" && delete e[t];
+			a(e) ? (e.fn = "", e.src = "", e.aFace = []) : r(e) && (e.str = "", e.aCh = [], e.clrGen = (e.clrGen ?? 0) + 1, e.aBtn = [], delete e.b_color, delete e.style, delete e.ffs, delete e.noffs, delete e.r_align, delete e.b_pic, delete e.b_src, delete e.b_alpha_isfixed, e.b_alpha = 1, delete e.pl, delete e.pr, delete e.pt, delete e.pb);
 		};
-		return E(e, r, (e) => D(e, t, a));
+		return O(e, n, (e) => k(e, t, i));
 	}),
 	moveLay: ({ nm: t, mode: n, index: r, dive: i }) => e((e) => {
 		let a = e.aPage[0], o = a.findIndex((e) => e.nm === t);
@@ -358,11 +362,11 @@ var j = x()((e, c) => ({
 				}
 			}
 		};
-		return E(e, n, (e) => D(e, t, s));
+		return O(e, n, (e) => k(e, t, s));
 	}),
-	chgFx: ({ aLayNm: t, page: n, mode: r, fx: a, names: o, index: s, enabled: c }) => e((e) => {
+	chgFx: ({ aLayNm: t, page: n, mode: r, fx: i, names: o, index: s, enabled: c }) => e((e) => {
 		let l = (e) => {
-			if (!i(e)) {
+			if (!a(e)) {
 				if (r === "add") throw `[add_fx] ${e.nm} はgrpレイヤ（立ち絵）ではありません`;
 				return;
 			}
@@ -403,7 +407,7 @@ var j = x()((e, c) => ({
 				}));
 				return;
 			}
-			let t = [...e.aFx ?? []], n = a;
+			let t = [...e.aFx ?? []], n = i;
 			if (!n.name) {
 				let e = t.reduce((e, t) => {
 					let n = /^#fx(\d+)$/.exec(t.name);
@@ -417,14 +421,14 @@ var j = x()((e, c) => ({
 			let l = t.findIndex((e) => e.name === n.name);
 			l >= 0 ? t[l] = n : t.push(n), e.aFx = t;
 		};
-		return E(e, n, (e) => D(e, t, l));
+		return O(e, n, (e) => k(e, t, l));
 	}),
-	chgStr: ({ nm: t, page: n, str: r, aCh: i, hard: a }) => e((e) => E(e, n, (e) => {
-		let n = A(e, t, "txt");
+	chgStr: ({ nm: t, page: n, str: r, aCh: i, hard: a }) => e((e) => O(e, n, (e) => {
+		let n = M(e, t, "txt");
 		n.str = r, n.aCh = i, a && (n.clrGen = (n.clrGen ?? 0) + 1);
 	})),
 	trans: null,
-	startTrans: ({ aLayNm: t, time: n, ruleSrc: r, vague: i, glslSrc: a }) => e((e) => n <= 0 ? O(e, t) : { trans: {
+	startTrans: ({ aLayNm: t, time: n, ruleSrc: r, vague: i, glslSrc: a }) => e((e) => n <= 0 ? A(e, t) : { trans: {
 		seq: (e.trans?.seq ?? 0) + 1,
 		aLayNm: t,
 		time: n,
@@ -432,7 +436,7 @@ var j = x()((e, c) => ({
 		...i === void 0 ? {} : { vague: i },
 		...a === void 0 ? {} : { glslSrc: a }
 	} }),
-	finishTrans: () => e((e) => e.trans ? O(e, e.trans.aLayNm) : {}),
+	finishTrans: () => e((e) => e.trans ? A(e, e.trans.aLayNm) : {}),
 	quake: null,
 	startQuake: ({ hmax: t, vmax: n }) => e((e) => ({ quake: {
 		seq: (e.quake?.seq ?? 0) + 1,
@@ -447,7 +451,7 @@ var j = x()((e, c) => ({
 	toggleFullScr: () => e((e) => ({ fullScr: !e.fullScr })),
 	isReadBack: !1,
 	setReadBack: (t) => e(() => ({ isReadBack: t })),
-	styPaging: a,
+	styPaging: o,
 	setStyPaging: (t) => e(() => ({ styPaging: t })),
 	isTyping: !1,
 	setIsTyping: (t) => e(() => ({ isTyping: t })),
@@ -455,7 +459,7 @@ var j = x()((e, c) => ({
 	setBackAlpha: (t) => e(() => ({ backAlpha: t })),
 	nextChHint: void 0,
 	setNextChHint: (t) => e(() => ({ nextChHint: t })),
-	btnFont: C,
+	btnFont: T,
 	setBtnFont: (t) => e(() => ({ btnFont: t })),
 	skipReq: 0,
 	requestSkip: () => e((e) => ({ skipReq: e.skipReq + 1 })),
@@ -463,10 +467,10 @@ var j = x()((e, c) => ({
 	setSkipping: (t) => e(() => ({ skipping: t })),
 	wait: null,
 	setWait: (t) => e(() => ({ wait: t }))
-})), M = j.getState();
-function N() {
-	j.setState(M, !0);
+})), P = N.getState();
+function F() {
+	N.setState(P, !0);
 }
-export { C as DEF_BTN_FONT, N as resetStore, m as t, j as useStore };
+export { T as DEF_BTN_FONT, h as n, F as resetStore, C as t, N as useStore };
 
 //# sourceMappingURL=store.js.map

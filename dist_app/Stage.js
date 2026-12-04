@@ -4,7 +4,7 @@ import { C as a, E as o, S as s, T as c, _ as l, a as u, b as d, c as f, d as p,
 import { t as w } from "./react.js";
 import { a as T, c as E, d as D, f as O, i as k, l as A, m as j, modKeyName as M, n as N, o as P, p as F, r as I, s as L, setDesignMode as R, suppressClick as z, u as ee } from "./Main.js";
 import { a as te, i as B, n as V } from "./Sprite.js";
-import { t as ne, useStore as H } from "./store.js";
+import { n as ne, useStore as H } from "./store.js";
 import { t as U } from "./FocusMng.js";
 // node_modules/react-use/esm/useToggle.js
 var W = /* @__PURE__ */ e(w()), re = function(e, t) {
@@ -1670,11 +1670,11 @@ function Qn(e, t) {
 	if (c && l) return [];
 	if (c) {
 		var d = -i / r;
-		return d === -s / o ? [[-Infinity, d], [Infinity, d]] : [];
+		return d === -s / o ? [[-1e400, d], [1e400, d]] : [];
 	}
 	if (l) {
 		var f = -i / n;
-		return f === -s / a ? [[f, -Infinity], [f, Infinity]] : [];
+		return f === -s / a ? [[f, -1e400], [f, 1e400]] : [];
 	}
 	if (n === 0) {
 		var p = -i / r, m = -(o * p + s) / a;
@@ -2010,9 +2010,7 @@ var _r = /* @__PURE__ */ function() {
 		}, r._allowClickEvent = function() {
 			Mt(r._window, "click", r._onClick, !0);
 		}, r._onClick = function(e) {
-			r._allowClickEvent(), r._allowMouseEvent();
-			var t = r.options.preventClickEventByCondition;
-			t?.(e) || (e.stopPropagation(), e.preventDefault());
+			r._allowClickEvent(), r._allowMouseEvent(), (0, r.options.preventClickEventByCondition)?.(e) || (e.stopPropagation(), e.preventDefault());
 		}, r._onContextMenu = function(e) {
 			r.options.preventRightClick ? r.onDragEnd(e) : e.preventDefault();
 		}, r._passCallback = function() {};
@@ -2659,7 +2657,7 @@ var ui = /* @__PURE__ */ function() {
 function di(e, t, n, r) {
 	var i = e.length === 16 ? 4 : 3, a = J(Ls(e, n, r, i), 4), o = J(a[0], 2), s = o[0], c = o[1], l = J(a[1], 2), u = l[0], d = l[1], f = J(a[2], 2), p = f[0], m = f[1], h = J(a[3], 2), g = h[0], _ = h[1], v = J(Is(e, t, i), 2), y = v[0], b = v[1], x = Math.min(s, u, p, g), S = Math.min(c, d, m, _), C = Math.max(s, u, p, g), w = Math.max(c, d, m, _);
 	s = s - x || 0, u = u - x || 0, p = p - x || 0, g = g - x || 0, c = c - S || 0, d = d - S || 0, m = m - S || 0, _ = _ - S || 0, y = y - x || 0, b = b - S || 0;
-	var T = e[0], E = e[i + 1], D = Rc(T * E);
+	var T = Rc(e[0] * e[i + 1]);
 	return {
 		left: x,
 		top: S,
@@ -2670,16 +2668,16 @@ function di(e, t, n, r) {
 		pos2: [u, d],
 		pos3: [p, m],
 		pos4: [g, _],
-		direction: D
+		direction: T
 	};
 }
 function fi(e, t) {
-	var n = t.clientX, r = t.clientY, i = t.datas, a = e.state, o = a.moveableClientRect, s = a.rootMatrix, c = a.is3d, l = a.pos1, u = o.left, d = o.top, f = c ? 4 : 3, p = J(K(vc(s, [n - u, r - d], f), l), 2), m = p[0], h = p[1], g = J(bi({
+	var n = t.clientX, r = t.clientY, i = t.datas, a = e.state, o = a.moveableClientRect, s = a.rootMatrix, c = a.is3d, l = a.pos1, u = o.left, d = o.top, f = c ? 4 : 3, p = J(K(vc(s, [n - u, r - d], f), l), 2), m = J(bi({
 		datas: i,
-		distX: m,
-		distY: h
+		distX: p[0],
+		distY: p[1]
 	}), 2);
-	return [g[0], g[1]];
+	return [m[0], m[1]];
 }
 function pi(e, t) {
 	var n = t.datas, r = e.state, i = r.allMatrix, a = r.beforeMatrix, o = r.is3d, s = r.left, c = r.top, l = r.origin, u = r.offsetMatrix, d = r.targetMatrix, f = r.transformOrigin, p = o ? 4 : 3;
@@ -2708,12 +2706,12 @@ function gi(e, t, n) {
 	return `${e.beforeFunctionTexts.join(" ")} ${e.isAppendTransform ? n : t} ${e.afterFunctionTexts.join(" ")}`;
 }
 function _i(e) {
-	var t = e.datas, n = e.distX, r = e.distY, i = J(yi({
+	var t = e.datas, n = J(yi({
 		datas: t,
-		distX: n,
-		distY: r
-	}), 2), a = i[0], o = i[1];
-	return en(vi(t, Kt([a, o], 4)), qt([
+		distX: e.distX,
+		distY: e.distY
+	}), 2);
+	return en(vi(t, Kt([n[0], n[1]], 4)), qt([
 		0,
 		0,
 		0
@@ -2788,8 +2786,7 @@ function ji(e, t) {
 	};
 }
 function Mi(e, t, n) {
-	var r = Fi(t).startTransforms;
-	Ni(e, t, ut(r, function(e) {
+	Ni(e, t, ut(Fi(t).startTransforms, function(e) {
 		return e.indexOf(`${n}(`) === 0;
 	}));
 }
@@ -2887,7 +2884,7 @@ function Zi(e, t, n) {
 		y && (p = !0, k = js(r), m = k.fixedContainer);
 		var A = x.length;
 		!c && (A === 16 || b.length) && (c = !0, l = 4, As(i), f &&= Jt(f, 3, 4)), c && A === 9 && (x = Jt(x, 3, 4));
-		var j = Os(r, e), M = j.tagName, N = j.hasOffset, P = j.isSVG, F = j.origin, I = j.targetOrigin, L = j.offset, R = J(L, 2), z = R[0], ee = R[1];
+		var j = Os(r, e), M = j.tagName, N = j.hasOffset, P = j.isSVG, F = j.origin, I = j.targetOrigin, L = J(j.offset, 2), R = L[0], z = L[1];
 		M === "svg" && !r.ownerSVGElement && f && (i.push({
 			type: "target",
 			target: r,
@@ -2897,20 +2894,20 @@ function Zi(e, t, n) {
 			target: r,
 			matrix: un(l)
 		}));
-		var te = parseFloat(g("zoom")) || 1;
+		var ee = parseFloat(g("zoom")) || 1;
 		if (y) S = k.fixedContainer, C = !0;
 		else {
-			var B = Ds(r, t, !1, !0, g), V = B.offsetZoom;
-			if (S = B.offsetParent, C = B.isEnd, w = B.isStatic, h *= V, (B.isCustomElement || V !== 1) && w) z -= S.offsetLeft, ee -= S.offsetTop;
-			else if ((Yr || Jr) && B.parentSlotElement) {
-				for (var ne = S, H = 0, U = 0; ne && Yi(ne);) H += ne.offsetLeft, U += ne.offsetTop, ne = ne.offsetParent;
-				z -= H, ee -= U;
+			var te = Ds(r, t, !1, !0, g), B = te.offsetZoom;
+			if (S = te.offsetParent, C = te.isEnd, w = te.isStatic, h *= B, (te.isCustomElement || B !== 1) && w) R -= S.offsetLeft, z -= S.offsetTop;
+			else if ((Yr || Jr) && te.parentSlotElement) {
+				for (var V = S, ne = 0, H = 0; V && Yi(V);) ne += V.offsetLeft, H += V.offsetTop, V = V.offsetParent;
+				R -= ne, z -= H;
 			}
 		}
-		if (Vr && !Xr && N && !P && w && (_ === "relative" || _ === "static") && (z -= S.offsetLeft, ee -= S.offsetTop, o ||= C), y) N && k.hasTransform && (D = S.clientLeft, O = S.clientTop);
+		if (Vr && !Xr && N && !P && w && (_ === "relative" || _ === "static") && (R -= S.offsetLeft, z -= S.offsetTop, o ||= C), y) N && k.hasTransform && (D = S.clientLeft, O = S.clientTop);
 		else if (N && m !== S && (T = S.clientLeft, E = S.clientTop), N && S === a) {
-			var W = ks(r, !1);
-			z += W[0], ee += W[1];
+			var U = ks(r, !1);
+			R += U[0], z += U[1];
 		}
 		if (i.push({
 			type: "target",
@@ -2925,21 +2922,21 @@ function Zi(e, t, n) {
 			target: r,
 			matrix: xs(gn(b), l, F)
 		})), N) {
-			var re = r === e, ie = re ? 0 : r.scrollLeft, ae = re ? 0 : r.scrollTop;
+			var W = r === e, re = W ? 0 : r.scrollLeft, ie = W ? 0 : r.scrollTop;
 			i.push({
 				type: "offset",
 				target: r,
-				matrix: fn([z - ie + T - D, ee - ae + E - O], l)
+				matrix: fn([R - re + T - D, z - ie + E - O], l)
 			});
 		} else i.push({
 			type: "offset",
 			target: r,
 			origin: F
 		});
-		if (te !== 1 && i.push({
+		if (ee !== 1 && i.push({
 			type: "zoom",
 			target: r,
-			matrix: xs(dn([te, te], l), l, [0, 0])
+			matrix: xs(dn([ee, ee], l), l, [0, 0])
 		}), f ||= x, u ||= F, d ||= I, s || y) break;
 		r = S, o = C, n && r !== a || (s = o);
 	}
@@ -3147,12 +3144,12 @@ function ga(e, t, n, r) {
 	});
 }
 function _a(e, t, n) {
-	var r = e || {}, i = r.position, a = i === void 0 ? "client" : i, o = r.left, s = o === void 0 ? -Infinity : o, c = r.top, l = c === void 0 ? -Infinity : c, u = r.right, d = u === void 0 ? Infinity : u, f = r.bottom, p = {
+	var r = e || {}, i = r.position, a = i === void 0 ? "client" : i, o = r.left, s = o === void 0 ? -1e400 : o, c = r.top, l = c === void 0 ? -1e400 : c, u = r.right, d = u === void 0 ? 1e400 : u, f = r.bottom, p = {
 		position: a,
 		left: s,
 		top: l,
 		right: d,
-		bottom: f === void 0 ? Infinity : f
+		bottom: f === void 0 ? 1e400 : f
 	};
 	return {
 		vertical: ba(p, t, !0),
@@ -3160,7 +3157,7 @@ function _a(e, t, n) {
 	};
 }
 function va(e, t) {
-	var n = e.state, r = n.containerClientRect, i = r.clientHeight, a = r.clientWidth, o = r.clientLeft, s = r.clientTop, c = n.snapOffset, l = c.left, u = c.top, d = c.right, f = c.bottom, p = t || e.props.bounds || {}, m = (p.position || "client") === "css", h = p.left, g = h === void 0 ? -Infinity : h, _ = p.top, v = _ === void 0 ? -Infinity : _, y = p.right, b = y === void 0 ? m ? -Infinity : Infinity : y, x = p.bottom, S = x === void 0 ? m ? -Infinity : Infinity : x;
+	var n = e.state, r = n.containerClientRect, i = r.clientHeight, a = r.clientWidth, o = r.clientLeft, s = r.clientTop, c = n.snapOffset, l = c.left, u = c.top, d = c.right, f = c.bottom, p = t || e.props.bounds || {}, m = (p.position || "client") === "css", h = p.left, g = h === void 0 ? -1e400 : h, _ = p.top, v = _ === void 0 ? -1e400 : _, y = p.right, b = y === void 0 ? m ? -1e400 : 1e400 : y, x = p.bottom, S = x === void 0 ? m ? -1e400 : 1e400 : x;
 	return m && (b = a + d - l - b, S = i + f - u - S), {
 		left: g + l - o,
 		right: b + l - o,
@@ -3727,16 +3724,16 @@ function ao(e, t) {
 	]), n;
 }
 function oo(e, t, n, r) {
-	var i = e.state, a = i.allMatrix, o = i.is3d, s = Ls(a, 100, 100, o ? 4 : 3), c = Ei(s, [0, 0]);
+	var i = e.state, a = Ls(i.allMatrix, 100, 100, i.is3d ? 4 : 3), o = Ei(a, [0, 0]);
 	return ao(n, r).map(function(e) {
-		var n = J(e, 3), r = n[0], i = n[1], a = n[2], o = [Ei(s, i), Ei(s, a)], l = Fa(o), u = Za(c, o), d = u.vertical, f = u.horizontal;
+		var n = J(e, 3), r = n[0], i = n[1], s = n[2], c = [Ei(a, i), Ei(a, s)], l = Fa(c), u = Za(o, c), d = u.vertical, f = u.horizontal;
 		return {
 			multiple: r,
-			centerSign: Qa(c, o) <= 0,
+			centerSign: Qa(o, c) <= 0,
 			verticalSign: d,
 			horizontalSign: f,
 			lineConstants: l,
-			line: [Ei(t, i), Ei(t, a)]
+			line: [Ei(t, i), Ei(t, s)]
 		};
 	});
 }
@@ -4032,9 +4029,9 @@ function Co(e, t, n, r) {
 	};
 }
 function wo(e, t, n, r, i) {
-	var a = [-n[0], -n[1]], o = e.state, s = o.width, c = o.height, l = e.props.bounds, u = Infinity, d = Infinity;
+	var a = [-n[0], -n[1]], o = e.state, s = o.width, c = o.height, l = e.props.bounds, u = 1e400, d = 1e400;
 	if (l) {
-		var f = [[n[0], -n[1]], [-n[0], n[1]]], p = l.left, m = p === void 0 ? -Infinity : p, h = l.top, g = h === void 0 ? -Infinity : h, _ = l.right, v = _ === void 0 ? Infinity : _, y = l.bottom, b = y === void 0 ? Infinity : y;
+		var f = [[n[0], -n[1]], [-n[0], n[1]]], p = l.left, m = p === void 0 ? -1e400 : p, h = l.top, g = h === void 0 ? -1e400 : h, _ = l.right, v = _ === void 0 ? 1e400 : _, y = l.bottom, b = y === void 0 ? 1e400 : y;
 		f.forEach(function(e) {
 			var n = e[0] !== a[0], o = e[1] !== a[1], l = Ei(t, e), f = xt(r, l) * 360 / Math.PI;
 			if (o) {
@@ -4304,7 +4301,7 @@ var ko = wc("resizable"), Ao = {
 	dragControlStart: function(e, t) {
 		var n = t.inputEvent, r = t.isPinch, i = t.isGroup, a = t.parentDirection, o = t.parentGesto, s = t.datas, c = t.parentFixedDirection, l = t.parentEvent, u = ec(a, r, n, s), d = e.state, f = d.target, p = d.width, m = d.height, h = d.gestos;
 		if (!u || !f || h.resizable) return !1;
-		h.resizable = o || e.controlGesto, !r && pi(e, t), s.datas = {}, s.direction = u, s.startOffsetWidth = p, s.startOffsetHeight = m, s.prevWidth = 0, s.prevHeight = 0, s.minSize = [0, 0], s.startWidth = d.inlineCSSWidth || d.cssWidth, s.startHeight = d.inlineCSSHeight || d.cssHeight, s.maxSize = [Infinity, Infinity], i || (s.minSize = [d.minOffsetWidth, d.minOffsetHeight], s.maxSize = [d.maxOffsetWidth, d.maxOffsetHeight]);
+		h.resizable = o || e.controlGesto, !r && pi(e, t), s.datas = {}, s.direction = u, s.startOffsetWidth = p, s.startOffsetHeight = m, s.prevWidth = 0, s.prevHeight = 0, s.minSize = [0, 0], s.startWidth = d.inlineCSSWidth || d.cssWidth, s.startHeight = d.inlineCSSHeight || d.cssHeight, s.maxSize = [1e400, 1e400], i || (s.minSize = [d.minOffsetWidth, d.minOffsetHeight], s.maxSize = [d.maxOffsetWidth, d.maxOffsetHeight]);
 		var g = e.props.transformOrigin || "% %";
 		s.transformOrigin = g && Xe(g) ? g.split(" ") : g, s.startOffsetMatrix = d.offsetMatrix, s.startTransformOrigin = d.transformOrigin, s.isWidth = t?.parentIsWidth ?? (!u[0] && !u[1] || u[0] || !u[1]);
 		function _(e) {
@@ -4323,8 +4320,8 @@ var ko = wc("resizable"), Ao = {
 			s.minSize = [ht(`${e[0]}`, 0) || 0, ht(`${e[1]}`, 0) || 0];
 		}
 		function x(e) {
-			var t = [e[0] || Infinity, e[1] || Infinity];
-			(!Ze(t[0]) || isFinite(t[0])) && (t[0] = ht(`${t[0]}`, 0) || Infinity), (!Ze(t[1]) || isFinite(t[1])) && (t[1] = ht(`${t[1]}`, 0) || Infinity), s.maxSize = t;
+			var t = [e[0] || 1e400, e[1] || 1e400];
+			(!Ze(t[0]) || isFinite(t[0])) && (t[0] = ht(`${t[0]}`, 0) || 1e400), (!Ze(t[1]) || isFinite(t[1])) && (t[1] = ht(`${t[1]}`, 0) || 1e400), s.maxSize = t;
 		}
 		_(p / m), v(c || [-u[0], -u[1]]), s.setFixedDirection = v, s.setFixedPosition = y, s.setMin = b, s.setMax = x;
 		var S = Z(e, t, {
@@ -4729,10 +4726,10 @@ var Lo = {
 			};
 			var M = w;
 			w = function(t) {
-				var n = u.is3d ? 4 : 3, i = J(Zt(Gt(y, n), t), 2), a = i[0], o = i[1], s = en(v, qt([a, o], n)), c = en(b, qt([t[0], t[1]], n));
+				var n = u.is3d ? 4 : 3, i = J(Zt(Gt(y, n), t), 2), a = en(v, qt([i[0], i[1]], n)), o = en(b, qt([t[0], t[1]], n));
 				M(t);
-				var l = u.posDelta;
-				r.beforeInfo.origin = K(s, l), r.afterInfo.origin = K(c, l), r.absoluteInfo.origin = K(c, l), jo(e, r.beforeInfo, E, D, _), jo(e, r.afterInfo, E, D, _), jo(e, r.absoluteInfo, E, D, _);
+				var s = u.posDelta;
+				r.beforeInfo.origin = K(a, s), r.afterInfo.origin = K(o, s), r.absoluteInfo.origin = K(o, s), jo(e, r.beforeInfo, E, D, _), jo(e, r.afterInfo, E, D, _), jo(e, r.absoluteInfo, E, D, _);
 			}, T = function(e) {
 				var t = Ei([
 					[0, 0],
@@ -5071,7 +5068,7 @@ function Go(e, t, n, r, i) {
 	}), a;
 }
 function Ko(e) {
-	var t = e.state, n = t.containerClientRect, r = t.hasFixed, i = n.overflow, a = n.scrollHeight, o = n.scrollWidth, s = n.clientHeight, c = n.clientWidth, l = n.clientLeft, u = n.clientTop, d = e.props, f = d.snapGap, p = f === void 0 || f, m = d.verticalGuidelines, h = d.horizontalGuidelines, g = d.snapThreshold, _ = g === void 0 ? 5 : g, v = d.maxSnapElementGuidelineDistance, y = v === void 0 ? Infinity : v, b = d.isDisplayGridGuidelines, x = Rs(rc(e.state)), S = x.top, C = x.left, w = x.bottom, T = x.right, E = {
+	var t = e.state, n = t.containerClientRect, r = t.hasFixed, i = n.overflow, a = n.scrollHeight, o = n.scrollWidth, s = n.clientHeight, c = n.clientWidth, l = n.clientLeft, u = n.clientTop, d = e.props, f = d.snapGap, p = f === void 0 || f, m = d.verticalGuidelines, h = d.horizontalGuidelines, g = d.snapThreshold, _ = g === void 0 ? 5 : g, v = d.maxSnapElementGuidelineDistance, y = v === void 0 ? 1e400 : v, b = d.isDisplayGridGuidelines, x = Rs(rc(e.state)), S = x.top, C = x.left, w = x.bottom, T = x.right, E = {
 		top: S,
 		left: C,
 		bottom: w,
@@ -5094,13 +5091,11 @@ function Ko(e) {
 	}
 	return D.push.apply(D, Y([], J($o(h || !1, m || !1, i ? o : c, i ? a : s, l, u, k)), !1)), D = D.filter(function(e) {
 		var t = e.element, n = e.elementRect, r = e.type;
-		if (!t || !n) return !0;
-		var i = n.rect;
-		return Xo(E, i, r, y);
+		return !t || !n || Xo(E, n.rect, r, y);
 	}), D;
 }
 function qo(e, t, n) {
-	var r = e.props, i = r.maxSnapElementGuidelineDistance, a = i === void 0 ? Infinity : i, o = r.maxSnapElementGapDistance, s = o === void 0 ? Infinity : o, c = e.state.elementRects, l = [];
+	var r = e.props, i = r.maxSnapElementGuidelineDistance, a = i === void 0 ? 1e400 : i, o = r.maxSnapElementGapDistance, s = o === void 0 ? 1e400 : o, c = e.state.elementRects, l = [];
 	return [[
 		"vertical",
 		Da,
@@ -5390,15 +5385,15 @@ function rs(e) {
 	return e ? e / $(e) : 0;
 }
 function is(e, t, n, r, i, a) {
-	var o = a.fixedDirection, s = Xa(n, o, r), c = oo(e, t, n, r), l = Y(Y([], J(xo(e, t, s, r, i, a)), !1), J(ro(e, c, a)), !1), u = Ya(l, 0), d = Ya(l, 1);
+	var o = Xa(n, a.fixedDirection, r), s = oo(e, t, n, r), c = Y(Y([], J(xo(e, t, o, r, i, a)), !1), J(ro(e, s, a)), !1), l = Ya(c, 0), u = Ya(c, 1);
 	return {
 		width: {
-			isBound: u.isBound,
-			offset: u.offset[0]
+			isBound: l.isBound,
+			offset: l.offset[0]
 		},
 		height: {
-			isBound: d.isBound,
-			offset: d.offset[1]
+			isBound: u.isBound,
+			offset: u.offset[1]
 		}
 	};
 }
@@ -5412,7 +5407,7 @@ function as(e, t, n, r, i, a, o, s, c) {
 			datas: c,
 			distX: -f,
 			distY: -d
-		}), 2), m = p[0], h = p[1], g = Math.min(i || Infinity, n + o[0] * m), _ = Math.min(a || Infinity, r + o[1] * h);
+		}), 2), m = p[0], h = p[1], g = Math.min(i || 1e400, n + o[0] * m), _ = Math.min(a || 1e400, r + o[1] * h);
 		return [g - n, _ - r];
 	}
 	return [0, 0];
@@ -5741,8 +5736,8 @@ function Ss(e, t, n) {
 }
 function Cs(e) {
 	return Ts(uc(e, ":before")).map(function(t, n) {
-		var r = st(t), i = r.value, a = r.unit;
-		return i * Ss(e, a, n === 0);
+		var r = st(t);
+		return r.value * Ss(e, r.unit, n === 0);
 	});
 }
 function ws(e) {
@@ -5989,7 +5984,7 @@ function Ks(e, t) {
 	return Je(n) ? q(q({}, e), n) : e;
 }
 function qs(e) {
-	var t = e && !qe(e.offsetWidth), n = 0, r = 0, i = 0, a = 0, o = 0, s = 0, c = 0, l = 0, u = 0, d = 0, f = 0, p = 0, m = Infinity, h = Infinity, g = Infinity, _ = Infinity, v = 0, y = 0, b = !1;
+	var t = e && !qe(e.offsetWidth), n = 0, r = 0, i = 0, a = 0, o = 0, s = 0, c = 0, l = 0, u = 0, d = 0, f = 0, p = 0, m = 1e400, h = 1e400, g = 1e400, _ = 1e400, v = 0, y = 0, b = !1;
 	if (e) {
 		if (!t && e.ownerSVGElement) {
 			var x = e.getBBox();
@@ -6003,7 +5998,7 @@ function qs(e) {
 					ee = parseFloat(V("width")), te = parseFloat(V("height"));
 				}
 			}
-			u = Math.max(N, ht(S("minWidth"), ee) || 0), d = Math.max(P, ht(S("minHeight"), te) || 0), m = ht(S("maxWidth"), ee), h = ht(S("maxHeight"), te), isNaN(m) && (m = Infinity), isNaN(h) && (h = Infinity), v = ht(C.width, 0) || 0, y = ht(C.height, 0) || 0, o = parseFloat(S("width")) || 0, s = parseFloat(S("height")) || 0, c = $(o - v) < 1 ? gt(u, v || o, m) : o, l = $(s - y) < 1 ? gt(d, y || s, h) : s, n = c, r = l, i = c, a = l, w ? (g = m, _ = h, f = u, p = d, c = n - L, l = r - R) : (g = m + L, _ = h + R, f = u + L, p = d + R, n = c + L, r = l + R), i = c + N, a = l + P;
+			u = Math.max(N, ht(S("minWidth"), ee) || 0), d = Math.max(P, ht(S("minHeight"), te) || 0), m = ht(S("maxWidth"), ee), h = ht(S("maxHeight"), te), isNaN(m) && (m = 1e400), isNaN(h) && (h = 1e400), v = ht(C.width, 0) || 0, y = ht(C.height, 0) || 0, o = parseFloat(S("width")) || 0, s = parseFloat(S("height")) || 0, c = $(o - v) < 1 ? gt(u, v || o, m) : o, l = $(s - y) < 1 ? gt(d, y || s, h) : s, n = c, r = l, i = c, a = l, w ? (g = m, _ = h, f = u, p = d, c = n - L, l = r - R) : (g = m + L, _ = h + R, f = u + L, p = d + R, n = c + L, r = l + R), i = c + N, a = l + P;
 		}
 	}
 	return {
@@ -6091,14 +6086,7 @@ function $s(e) {
 	return !n && s && r ? Pc(r, a, o) : c;
 }
 function ec(e, t, n, r) {
-	var i;
-	if (e) i = e;
-	else if (t) i = [0, 0];
-	else {
-		var a = n.target;
-		i = tc(a, r);
-	}
-	return i;
+	return e || (t ? [0, 0] : tc(n.target, r));
 }
 function tc(e, t) {
 	if (e) {
@@ -6118,12 +6106,12 @@ function nc(e, t) {
 	];
 }
 function rc(e) {
-	var t = e.left, n = e.top, r = e.pos1, i = e.pos2, a = e.pos3, o = e.pos4;
+	var t = e.left, n = e.top;
 	return nc([
-		r,
-		i,
-		a,
-		o
+		e.pos1,
+		e.pos2,
+		e.pos3,
+		e.pos4
 	], [t, n]);
 }
 function ic(e, t) {
@@ -6568,40 +6556,40 @@ var Vc = Fr("pinchable", {
 	dragControlCondition: Hc,
 	viewClassName: Cc("scalable"),
 	dragControlStart: function(e, t) {
-		var n = t.datas, r = t.isPinch, i = t.inputEvent, a = t.parentDirection, o = ec(a, r, i, n), s = e.state, c = s.width, l = s.height, u = s.targetTransform, d = s.target, f = s.pos1, p = s.pos2, m = s.pos4;
-		if (!o || !d) return !1;
-		r || pi(e, t), n.datas = {}, n.transform = u, n.prevDist = [1, 1], n.direction = o, n.startOffsetWidth = c, n.startOffsetHeight = l, n.startValue = [1, 1];
-		var h = !o[0] && !o[1] || o[0] || !o[1];
-		Mi(e, t, "scale"), n.isWidth = h;
-		function g(e) {
+		var n = t.datas, r = t.isPinch, i = t.inputEvent, a = ec(t.parentDirection, r, i, n), o = e.state, s = o.width, c = o.height, l = o.targetTransform, u = o.target, d = o.pos1, f = o.pos2, p = o.pos4;
+		if (!a || !u) return !1;
+		r || pi(e, t), n.datas = {}, n.transform = l, n.prevDist = [1, 1], n.direction = a, n.startOffsetWidth = s, n.startOffsetHeight = c, n.startValue = [1, 1];
+		var m = !a[0] && !a[1] || a[0] || !a[1];
+		Mi(e, t, "scale"), n.isWidth = m;
+		function h(e) {
 			n.ratio = e && isFinite(e) ? e : 0;
 		}
 		n.startPositions = rc(e.state);
-		function _(e) {
+		function g(e) {
 			var t = Eo(n.startPositions, e);
 			n.fixedDirection = t.fixedDirection, n.fixedPosition = t.fixedPosition, n.fixedOffset = t.fixedOffset;
 		}
-		n.setFixedDirection = _, g(wt(f, p) / wt(p, m)), _([-o[0], -o[1]]);
-		var v = function(e) {
+		n.setFixedDirection = g, h(wt(d, f) / wt(f, p)), g([-a[0], -a[1]]);
+		var _ = function(e) {
 			n.minScaleSize = e;
-		}, y = function(e) {
+		}, v = function(e) {
 			n.maxScaleSize = e;
 		};
-		v([-Infinity, -Infinity]), y([Infinity, Infinity]);
-		var b = Z(e, t, q(q({
-			direction: o,
+		_([-1e400, -1e400]), v([1e400, 1e400]);
+		var y = Z(e, t, q(q({
+			direction: a,
 			set: function(e) {
 				n.startValue = e;
 			},
-			setRatio: g,
-			setFixedDirection: _,
-			setMinScaleSize: v,
-			setMaxScaleSize: y
-		}, ji(e, t)), { dragStart: To.dragStart(e, new ui().dragStart([0, 0], t)) })), x = Q(e, "onScaleStart", b);
-		return n.startFixedDirection = n.fixedDirection, x !== !1 && (n.isScale = !0, e.state.snapRenderInfo = {
+			setRatio: h,
+			setFixedDirection: g,
+			setMinScaleSize: _,
+			setMaxScaleSize: v
+		}, ji(e, t)), { dragStart: To.dragStart(e, new ui().dragStart([0, 0], t)) })), b = Q(e, "onScaleStart", y);
+		return n.startFixedDirection = n.fixedDirection, b !== !1 && (n.isScale = !0, e.state.snapRenderInfo = {
 			request: t.isRequest,
-			direction: o
-		}), n.isScale ? b : !1;
+			direction: a
+		}), n.isScale ? y : !1;
 	},
 	dragControl: function(e, t) {
 		hi(e, t, "scale");
@@ -6831,16 +6819,16 @@ var qc = {
 		return Ot(n, X("direction")) && Ot(n, X("warpable"));
 	},
 	dragControlStart: function(e, t) {
-		var n = t.datas, r = t.inputEvent, i = e.props.target, a = r.target, o = tc(a, n);
-		if (!o || !i) return !1;
-		var s = e.state, c = s.transformOrigin, l = s.is3d, u = s.targetTransform, d = s.targetMatrix, f = s.width, p = s.height, m = s.left, h = s.top;
-		return n.datas = {}, n.targetTransform = u, n.warpTargetMatrix = l ? d : Jt(d, 3, 4), n.targetInverseMatrix = Ht(Ut(n.warpTargetMatrix, 4), 3, 4), n.direction = o, n.left = m, n.top = h, n.poses = [
+		var n = t.datas, r = t.inputEvent, i = e.props.target, a = tc(r.target, n);
+		if (!a || !i) return !1;
+		var o = e.state, s = o.transformOrigin, c = o.is3d, l = o.targetTransform, u = o.targetMatrix, d = o.width, f = o.height, p = o.left, m = o.top;
+		return n.datas = {}, n.targetTransform = l, n.warpTargetMatrix = c ? u : Jt(u, 3, 4), n.targetInverseMatrix = Ht(Ut(n.warpTargetMatrix, 4), 3, 4), n.direction = a, n.left = p, n.top = m, n.poses = [
 			[0, 0],
-			[f, 0],
-			[0, p],
-			[f, p]
+			[d, 0],
+			[0, f],
+			[d, f]
 		].map(function(e) {
-			return K(e, c);
+			return K(e, s);
 		}), n.nextPoses = n.poses.map(function(e) {
 			var t = J(e, 2), r = t[0], i = t[1];
 			return en(n.warpTargetMatrix, [
@@ -6849,9 +6837,9 @@ var qc = {
 				0,
 				1
 			], 4);
-		}), n.startValue = un(4), n.prevMatrix = un(4), n.absolutePoses = rc(s), n.posIndexes = Ci(o), pi(e, t), Mi(e, t, "matrix3d"), s.snapRenderInfo = {
+		}), n.startValue = un(4), n.prevMatrix = un(4), n.absolutePoses = rc(o), n.posIndexes = Ci(a), pi(e, t), Mi(e, t, "matrix3d"), o.snapRenderInfo = {
 			request: t.isRequest,
-			direction: o
+			direction: a
 		}, Q(e, "onWarpStart", Z(e, t, q({ set: function(e) {
 			n.startValue = e;
 		} }, ji(e, t)))) !== !1 && (n.isWarp = !0), n.isWarp;
@@ -7016,8 +7004,8 @@ var el = {
 	render: function(e, t) {
 		var n = e.props, r = n.zoom, i = n.svgOrigin, a = n.groupable, o = e.getState(), s = o.beforeOrigin, c = o.rotation, l = o.svg, u = o.allMatrix, d = o.is3d, f = o.left, p = o.top, m = o.offsetWidth, h = o.offsetHeight, g;
 		if (!a && l && i) {
-			var _ = J(Pc(i, m, h), 2), v = _[0], y = _[1];
-			g = Gs(c, r, K(Is(u, [v, y], d ? 4 : 3), [f, p]));
+			var _ = J(Pc(i, m, h), 2);
+			g = Gs(c, r, K(Is(u, [_[0], _[1]], d ? 4 : 3), [f, p]));
 		} else g = Gs(c, r, s);
 		return [t.createElement("div", {
 			className: X("control", "origin"),
@@ -7048,17 +7036,16 @@ var rl = {
 		t.datas.dragScroll = o, e.state.dragScroll = o;
 		var c = t.isControl ? "controlGesto" : "targetGesto", l = t.targets;
 		o.on("scroll", function(n) {
-			var r = n.container, i = n.direction, a = Z(e, t, {
-				scrollContainer: r,
-				direction: i
-			}), o = l ? "onScrollGroup" : "onScroll";
-			l && (a.targets = l), Q(e, o, a);
+			var r = Z(e, t, {
+				scrollContainer: n.container,
+				direction: n.direction
+			}), i = l ? "onScrollGroup" : "onScroll";
+			l && (r.targets = l), Q(e, i, r);
 		}).on("move", function(t) {
 			var n = t.offsetX, r = t.offsetY, i = t.inputEvent;
 			e[c].scrollBy(n, r, i.inputEvent, !1);
 		}).on("scrollDrag", function(t) {
-			var n = t.next;
-			n(e[c].getCurrentEvent());
+			(0, t.next)(e[c].getCurrentEvent());
 		}), o.dragStart(t, q({ container: s }, a));
 	},
 	checkScroll: function(e, t) {
@@ -7134,11 +7121,11 @@ var rl = {
 			c.pos4
 		], d = [];
 		return i > 0 && d.push([0, 2]), a > 0 && d.push([0, 1]), o > 0 && d.push([1, 3]), s > 0 && d.push([2, 3]), d.map(function(e, n) {
-			var r = J(e, 2), i = r[0], a = r[1], o = u[i], s = u[a], c = l[i], d = l[a], f = pn([0, 0], [100, 0], [0, 100], [100, 100], o, s, c, d);
-			if (f.length) return t.createElement("div", {
+			var r = J(e, 2), i = r[0], a = r[1], o = pn([0, 0], [100, 0], [0, 100], [100, 100], u[i], u[a], l[i], l[a]);
+			if (o.length) return t.createElement("div", {
 				key: `padding${n}`,
 				className: X("padding"),
-				style: { transform: Ms(f, !0) }
+				style: { transform: Ms(o, !0) }
 			});
 		});
 	}
@@ -7409,7 +7396,7 @@ function xl(e, t, n, r) {
 	});
 }
 function Sl(e) {
-	var t = [Infinity, -Infinity], n = [Infinity, -Infinity];
+	var t = [1e400, -1e400], n = [1e400, -1e400];
 	return e.forEach(function(e) {
 		var r = e.pos;
 		t[0] = Math.min(t[0], r[0]), t[1] = Math.max(t[1], r[0]), n[0] = Math.min(n[0], r[1]), n[1] = Math.max(n[1], r[1]);
@@ -7733,11 +7720,11 @@ var Dl = {
 	dragControlStart: function(e, t) {
 		var n = e.state, r = e.props, i = r.defaultClipPath, a = r.customClipPath, o = n.target, s = n.width, c = n.height, l = t.inputEvent ? t.inputEvent.target : null, u = l && l.getAttribute("class") || "", d = t.datas, f = Cl(o, s, c, i || "inset", a);
 		if (!f) return !1;
-		var p = f.clipText, m = f.type, h = f.poses;
+		var p = f.clipText;
 		return Q(e, "onClipStart", Z(e, t, {
-			clipType: m,
+			clipType: f.type,
 			clipStyle: p,
-			poses: h.map(function(e) {
+			poses: f.poses.map(function(e) {
 				return e.pos;
 			})
 		})) === !1 ? (d.isClipStart = !1, !1) : (d.isControl = u && u.indexOf("clip-control") > -1, d.isLine = u.indexOf("clip-line") > -1, d.isArea = u.indexOf("clip-area") > -1 || u.indexOf("clip-ellipse") > -1, d.clipIndex = l ? parseInt(l.getAttribute("data-clip-index"), 10) : -1, d.clipPath = f, d.isClipStart = !0, n.clipPathState = p, pi(e, t), !0);
@@ -7993,18 +7980,18 @@ function Ml(e, t, n, r, i) {
 	return a = !e || e === "0px" ? [] : it(e), ml(a, t, n, 0, 0, r, i);
 }
 function Nl(e, t, n, r, i) {
-	var a = e.state, o = a.width, s = a.height, c = fl(i, e.props.roundRelative, o, s), l = c.raws, u = c.styles, d = c.radiusPoses, f = _l(d, l), p = f.horizontals, m = f.verticals, h = u.join(" ");
-	a.borderRadiusState = h;
-	var g = Z(e, t, q({
-		horizontals: p,
-		verticals: m,
-		borderRadius: h,
+	var a = e.state, o = a.width, s = a.height, c = fl(i, e.props.roundRelative, o, s), l = c.raws, u = c.styles, d = _l(c.radiusPoses, l), f = d.horizontals, p = d.verticals, m = u.join(" ");
+	a.borderRadiusState = m;
+	var h = Z(e, t, q({
+		horizontals: f,
+		verticals: p,
+		borderRadius: m,
 		width: o,
 		height: s,
 		delta: r,
 		dist: n
-	}, oc({ borderRadius: h }, t)));
-	return Q(e, "onRound", g), g;
+	}, oc({ borderRadius: m }, t)));
+	return Q(e, "onRound", h), h;
 }
 function Pl(e) {
 	var t = e.getState().style, n = t.borderRadius || "";
@@ -8125,15 +8112,15 @@ var Fl = {
 		if (i && f) {
 			if (a && (f === !0 || f === "control")) jl(l, o);
 			else if (s && (f === !0 || f === "line")) {
-				var p = J(fi(e, t), 2), m = p[0], h = p[1];
-				kl(l, c, m, h);
+				var p = J(fi(e, t), 2);
+				kl(l, c, p[0], p[1]);
 			}
 			u !== l.filter(function(e) {
 				return e.virtual;
 			}).length && Nl(e, t, [0, 0], [0, 0], l);
 		}
-		var g = cc(e, t, {});
-		return Q(e, "onRoundEnd", g), n.borderRadiusState = "", g;
+		var m = cc(e, t, {});
+		return Q(e, "onRoundEnd", m), n.borderRadiusState = "", m;
 	},
 	dragGroupControlStart: function(e, t) {
 		var n = this.dragControlStart(e, t);
@@ -8491,11 +8478,11 @@ function Hl(e, t) {
 }
 function Ul(e, t, n, r, i) {
 	i === void 0 && (i = {});
-	var a = n === "targetAbles", o = e.props, s = o.pinchOutside, c = o.pinchThreshold, l = o.preventClickEventOnDrag, u = o.preventClickDefault, d = o.checkInput, f = o.dragFocusedInput, p = o.preventDefault, m = p === void 0 || p, h = o.preventRightClick, g = h === void 0 || h, _ = o.preventWheelClick, v = _ === void 0 || _, y = o.dragContainer, b = new yr(t, {
+	var a = n === "targetAbles", o = e.props, s = o.pinchOutside, c = o.pinchThreshold, l = o.preventClickEventOnDrag, u = o.preventClickDefault, d = o.checkInput, f = o.dragFocusedInput, p = o.preventDefault, m = p === void 0 || p, h = o.preventRightClick, g = h === void 0 || h, _ = o.preventWheelClick, v = new yr(t, {
 		preventDefault: m,
 		preventRightClick: g,
-		preventWheelClick: v,
-		container: Dc(y, !0) || It(e.getControlBoxElement()),
+		preventWheelClick: _ === void 0 || _,
+		container: Dc(o.dragContainer, !0) || It(e.getControlBoxElement()),
 		pinchThreshold: c,
 		pinchOutside: s,
 		preventClickEventOnDrag: a ? l : !1,
@@ -8505,23 +8492,23 @@ function Ul(e, t, n, r, i) {
 		},
 		checkInput: a ? d : !1,
 		dragFocusedInput: f
-	}), x = r === "Control";
+	}), y = r === "Control";
 	return ["drag", "pinch"].forEach(function(t) {
 		[
 			"Start",
 			"",
 			"End"
 		].forEach(function(a) {
-			b.on(`${t}${a}`, function(o) {
+			v.on(`${t}${a}`, function(o) {
 				var s, c = o.eventType, l = t === "drag" && o.isPinch;
 				if (i[c] && !i[c](o)) o.stop();
 				else if (!l) {
 					var u = t === "drag" ? [t] : ["drag", t];
-					zl(e, Y([], J(e[n]), !1), u, r, a, o) ? (e.props.stopPropagation || a === "Start" && x) && ((s = o?.inputEvent) == null || s.stopPropagation()) : o.stop();
+					zl(e, Y([], J(e[n]), !1), u, r, a, o) ? (e.props.stopPropagation || a === "Start" && y) && ((s = o?.inputEvent) == null || s.stopPropagation()) : o.stop();
 				}
 			});
 		});
-	}), b;
+	}), v;
 }
 var Wl = /* @__PURE__ */ function() {
 	function e(e, t, n) {
@@ -8551,11 +8538,7 @@ function Gl(e, t, n, r) {
 		return Xt(e, t.matrix, y);
 	}, un(y));
 	a.forEach(function(e, t) {
-		if (E - 2 === t && (w = S.slice()), E - 1 === t && (T = S.slice()), !e.matrix) {
-			var n = a[t + 1];
-			e.matrix = fn(Bs(e, n, k, y, Xt(A, S, y)), y);
-		}
-		S = Xt(S, e.matrix, y);
+		E - 2 === t && (w = S.slice()), E - 1 === t && (T = S.slice()), e.matrix ||= fn(Bs(e, a[t + 1], k, y, Xt(A, S, y)), y), S = Xt(S, e.matrix, y);
 	});
 	var j = !b && o;
 	x ||= un(j ? 4 : 3);
@@ -8872,8 +8855,8 @@ var Yl = /* @__PURE__ */ function(e) {
 			t?.isIdle() === !1 && ic(this, !0), t?.stop();
 		}
 	}, t.prototype.getRotation = function() {
-		var e = this.state, t = e.pos1, n = e.pos2, r = e.direction;
-		return kc(t, n, r);
+		var e = this.state;
+		return kc(e.pos1, e.pos2, e.direction);
 	}, t.prototype.request = function(e, t, n) {
 		t === void 0 && (t = {});
 		var r = this, i = r.props, a = i.parentMoveable || i.wrapperMoveable || r, o = a.props.ables, s = i.groupable, c = dt(o, function(t) {
@@ -9008,8 +8991,7 @@ var Yl = /* @__PURE__ */ function(e) {
 	}, t.prototype.renderAbles = function() {
 		var e = this, t = this.props.triggerAblesSimultaneously, n = { createElement: W.createElement };
 		return this.renderState = {}, hc(gc(dc(this.getEnabledAbles(), ["render"], t).map(function(t) {
-			var r = t.render;
-			return r(e, n) || [];
+			return (0, t.render)(e, n) || [];
 		})).filter(function(e) {
 			return e;
 		}), function(e) {
@@ -9410,8 +9392,8 @@ function ou(e, t) {
 			[E, D],
 			[E, O]
 		].map(function(e) {
-			var t = J(e, 2), n = t[0], r = t[1];
-			return Qn(n, r)[0];
+			var t = J(e, 2);
+			return Qn(t[0], t[1])[0];
 		}), 4), a = n[0], o = n[1], s = n[2], c = n[3], l = _[1] - _[0], u = h[1] - h[0];
 	} else {
 		var k = au(e, 0), A = au(e, 1), j = iu(e, 0), M = iu(e, 1);

@@ -69,7 +69,7 @@ var a = "skynovel", o = class {
 			import("./Config.js"),
 			import("./ScriptMng.js"),
 			import("./Sprite.js").then((e) => e.t),
-			import("./store.js")
+			import("./store.js").then((e) => e.t)
 		]);
 		s((e, t) => this.fetch(e, t)), c((e, t) => this.dec(e, t), (e) => this.decAB(e), this.arg.crypto), this.#e && (this.scrMng?.destroy(), this.#e.unmount(), u());
 		let d;
@@ -101,7 +101,7 @@ var a = "skynovel", o = class {
 		this.#n = !0;
 		let e = Object.values(this.hPlg);
 		if (e.length === 0) return;
-		let [{ addLayCls: t }, { ScriptEngine: n }] = await Promise.all([import("./LayCls.js").then((e) => e.t), import("./ScriptEngine.js")]);
+		let [{ addLayCls: t }, { ScriptEngine: n }] = await Promise.all([import("./LayCls.js").then((e) => e.t), import("./ScriptEngine.js").then((e) => e.t)]);
 		await Promise.all(e.map((e) => e.init({
 			getInfo: () => ({ window: {
 				width: r.stageW,
@@ -124,7 +124,7 @@ var a = "skynovel", o = class {
 	async stop() {
 		if (!this.#e) return;
 		this.scrMng?.destroy(), this.#e.unmount(), this.#e = void 0, this.scrMng = void 0;
-		let { resetStore: e } = await import("./store.js");
+		let { resetStore: e } = await import("./store.js").then((e) => e.t);
 		e();
 	}
 	$path_downloads = "";
