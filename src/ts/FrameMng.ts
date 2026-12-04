@@ -19,6 +19,7 @@ import type {T_SEARCHPATH} from '../sn/ConfigBase';
 import {SEARCH_PATH_ARG_EXT} from '../sn/ConfigBase';
 import {CmnLib} from '../sn/CmnLib';
 import {decryptPicUrl} from './Crypto';
+import {focusMng} from './FocusMng';
 
 // [add_frame]/[frame]で指定できる見た目。**書かれた属性だけ**を持つ
 export type T_FRM_STY = {
@@ -137,8 +138,9 @@ export class FrameMng {
 		//	そのままだと[set_focus to=next]で一度フレームへ入ったら最後、矢印キーが効かなくなる。
 		//	本家も同じ事情で各フレームのbodyへイベントを張っている（EventMng.resvFlameEvent()）。
 		//	こちらは同じ内容のイベントを親のdocumentへ投げ直して、Main.tsxの1本の経路へ合流させる
-		f.contentDocument?.addEventListener('keydown', e=> {
-			document.dispatchEvent(new KeyboardEvent('keydown', {
+		//	keyupも要る：keydownだけ中継すると、Main.tsxが立てた押下状態（const.sn.key.*）が戻らない
+		for (const type of ['keydown', 'keyup'] as const) f.contentDocument?.addEventListener(type, e=> {
+			document.dispatchEvent(new KeyboardEvent(type, {
 				key: e.key, code: e.code, bubbles: true,
 				altKey: e.altKey, ctrlKey: e.ctrlKey, metaKey: e.metaKey, shiftKey: e.shiftKey,
 			}));
@@ -175,6 +177,9 @@ export class FrameMng {
 		const f = this.#get('frame', id);
 		// 書かれた分だけを現在の見た目へ重ね、まとめて反映する（transformの取りこぼし対策。#hSty参照）
 		this.#apply(f, Object.assign(this.#hSty[id] ??= {}, sty));
+		// 非表示にしてもiframeはフォーカスを持ったままで、キー入力が見えないフレームへ行き続ける
+		//	（本家との相違点：本家は未対応）。持っている時だけ本体へ戻す
+		if (sty.visible === false && document.activeElement === f) focusMng.blur();
 
 		if (order) {
 			// 本家は前面へ出すたびz-indexを増やしていく方式。diveは負にして最背面へ

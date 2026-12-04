@@ -12,6 +12,9 @@
 [add_frame id=yesno src=yesno visible=false width=400 height=200]
 [event key='dom=yesno:#ok' label=*y global=true]
 [event key='dom=yesno:#close' label=*cancel global=true]
+; フレーム内で押して離したキーの押下状態（const.sn.key.*）を覗く
+[event global=true call=true key=f2 label=*keys]
+[event global=true call=true key=ctrl+f2 label=*keys]
 ; 読み込み完了で立つ組み込み変数（本家と同じ一式）
 [trace text="&'frm:'+ const.sn.frm.yesno +'/'+ const.sn.frm.yesno.width +'/'+ const.sn.frm.yesno.visible"]
 よみこんだ[p]
@@ -77,6 +80,10 @@
 ;	range1等もフレーム内なので#ok/#closeと同じく輪から飛ばされる
 [frame id=yesno visible=false]
 かくした[s]
+
+*keys
+[trace text="&'ctrl:'+ const.sn.key.control"]
+[return]
 
 *fcs
 [set_focus to=&sn.eventArg]

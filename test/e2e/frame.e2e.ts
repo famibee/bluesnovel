@@ -228,3 +228,33 @@ test('フレーム内の<img data-src=…>はプロジェクトのパス解決�
 	expect(pics.local.w).toBeGreaterThan(0);
 });
 
+test('フレーム内で離したキーのkeyupも親へ中継され、const.sn.key.*が戻る', async ({page})=> {
+	await seeText(page, 'よみこんだ');
+	await advance(page, 'ひょうじ');
+	await waitIdle(page);
+	await page.frameLocator('#yesno').locator('#chk1').focus();
+
+	await page.keyboard.down('Control');
+	await page.keyboard.press('F2');	// 押している間（ctrl+f2）
+	await expect.poll(async ()=> traceText(page)).toContain('ctrl:true');
+	await page.keyboard.up('Control');
+	await page.keyboard.press('F2');
+	await expect.poll(async ()=> traceText(page)).toContain('ctrl:false');
+});
+
+test('フォーカスを持つフレームを[frame visible=false]で隠すと、フォーカスは本体へ戻る', async ({page})=> {
+	await seeText(page, 'よみこんだ');
+	for (const t of ['ひょうじ', 'とれた', 'うごかした', 'ふぉーかす', 'ふぉーかすぱっど',
+	'ふぉーかすぱっどえをだした', 'むこうにした', 'もどした', 'おおった', 'はずした']) {
+		await advance(page, t);
+	}
+	await waitIdle(page);
+	const activeId = ()=> page.evaluate(()=> document.activeElement?.id ?? '');
+	await page.frameLocator('#yesno').locator('#chk1').focus();
+	expect(await activeId()).toBe('yesno');	// 親から見るとiframeがフォーカスを持つ
+
+	// Spaceはチェックボックスの操作と重なるのでPageDownで読み進める（フレームから中継される）
+	await page.keyboard.press('PageDown');
+	await seeText(page, 'かくした');
+	expect(await activeId()).not.toBe('yesno');
+});
