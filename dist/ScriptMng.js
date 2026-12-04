@@ -4908,7 +4908,7 @@ var Mc = class _ {
 	#tt = /* @__PURE__ */ new Map();
 	resolveRuleSrc(e) {
 		let t = this.#tt.get(e);
-		return t || (t = this.#et(e), this.#tt.set(e, t), t.catch(() => this.#tt.delete(e))), t;
+		return t || (t = this.#st.get(e) ?? this.#et(e), this.#st.delete(e), this.#tt.set(e, t), t.catch(() => this.#tt.delete(e))), t;
 	}
 	#nt = /* @__PURE__ */ new Map();
 	#rt = /* @__PURE__ */ new Map();

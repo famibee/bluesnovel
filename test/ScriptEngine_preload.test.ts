@@ -68,3 +68,11 @@ it('peekUpcomingPicFn_emptyAtScriptEnd', ()=> {
 	se.step();	// [s]（スクリプト終端相当）まで進む
 	expect(se.peekUpcomingPicFn()).toEqual([]);
 });
+
+it('peekUpcomingPicFn_collectsTransRule', ()=> {
+	// [trans rule=]のルール画像も温める（読み込みが演出時間より遅いとワイプが出ないため）
+	const se = new ScriptEngine('t1', '[s][trans time=100 rule=rule_a][trans time=100 rule=&x][trans time=100][s]');
+	se.step();
+	expect(se.peekUpcomingPicFn()).toEqual(['rule_a']);
+});
+

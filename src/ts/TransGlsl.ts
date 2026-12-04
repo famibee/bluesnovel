@@ -50,6 +50,7 @@ export type T_GLSL_TRANS = {
 	time	: number;			// ミリ秒
 	vague	: number;			// 境界のぼかし幅
 	ruleSrc?: string;			// rule= 併用時のルール画像URL（解決済み）
+	onWarn	: (mes: string)=> void;	// 演出は続けるが知らせたい失敗
 	t0		: number;			// performance.now()（[trans]開始時刻。ScriptMng の終了タイマーと歩調を合わせる）
 	backSrcs: string[];			// 裏（遷移先）ページに出るはずの画像 src（store 由来）。
 		//	GrpLayer は `useLoadedImg` で decode 完了まで <img> を DOM へ出さないため、[trans] 直後に
@@ -164,7 +165,7 @@ export async function runGlslTrans(o: T_GLSL_TRANS): Promise<()=> void> {
 	const [foreUrl, backUrl] = await Promise.all([snap('fore'), snap('back')]);
 	const [foreImg, backImg, ruleImg] = await Promise.all([
 		loadImg(foreUrl), loadImg(backUrl),
-		o.ruleSrc ? loadImg(o.ruleSrc).catch(()=> null) : Promise.resolve(null),
+		o.ruleSrc ? loadImg(o.ruleSrc).catch(()=> {o.onWarn('ルール画像が読めません'); return null}) : Promise.resolve(null),
 	]);
 
 	const cvs = document.createElement('canvas');

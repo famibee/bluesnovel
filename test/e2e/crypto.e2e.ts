@@ -129,7 +129,7 @@ const btnUrls = (page: Page)=> page.$$eval('#skynovel [data-page="fore"] *', aEl
 const alive = (page: Page, aUrl: string[])=> page.evaluate(aUrl=> Promise.all(
 	aUrl.map(u=> fetch(u).then(r=> r.ok, ()=> false))), aUrl);
 const readAlive = async (page: Page)=> alive(page, await btnUrls(page));
-const OK = [true, true, true, true];	// 画像レイヤのシート、文字レイヤのb_pic、ボタンのpic=とb_pic=
+const OK = [true, true, true, true, true];	// 画像レイヤのシート、文字レイヤのb_pic、[graph]、ボタンのpic=とb_pic=
 
 // ボタンのページを[save place=1]して、書けるまで待つ。返すのは保存時点の絵のURL
 async function saveBtnPage(page: Page) {
@@ -154,7 +154,7 @@ test('暗号化画像ボタンは、別セッションで[load]しても復号�
 	// 開き直す＝前のセッションのBlob URLは無効になる
 	await gotoSn(page, 'crypto');
 	await page.keyboard.press('l');
-	await seeText(page, 'ぼたん。');
+	await seeText(page, 'ぼたん\u3000。');
 	await expect.poll(()=> readAlive(page), {timeout: 10_000}).toEqual(OK);
 	expect((await btnUrls(page)).filter(u=> aOld.includes(u))).toEqual([]);	// 作り直されている
 	expect(await traceText(page)).toBe('');
@@ -165,9 +165,9 @@ test('[load]で画像1枚の復号に失敗しても、他は表示して先へ�
 	await gotoSn(page, 'crypto');
 	await page.route(/prj_crypto\/bpic\.png/, r=> r.abort());	// 文字レイヤとボタンのb_pic
 	await page.keyboard.press('l');
-	await seeText(page, 'ぼたん。');
+	await seeText(page, 'ぼたん\u3000。');
 	await waitWaitMark(page);	// ロードは中断せず、[l]まで流れる
-	await expect.poll(async ()=> (await readAlive(page)).filter(Boolean).length, {timeout: 10_000}).toBe(2);	// シートとpic=
+	await expect.poll(async ()=> (await readAlive(page)).filter(Boolean).length, {timeout: 10_000}).toBe(3);	// シートと[graph]とpic=
 	expect(await traceText(page)).toContain('bpic');
 });
 
@@ -199,3 +199,25 @@ test('[record_place]が復号を待たずに写した画像も、[reload_script]
 	await expect.poll(src).toMatch(/^blob:/);
 	expect(await traceText(page)).toBe('');
 });
+
+test('[trans glsl= rule=]にも復号したルール画像が渡る', async ({page})=> {
+	await page.keyboard.press('g');
+	const cvs = page.locator('#skynovel canvas');
+	await expect(cvs).toHaveCount(1);
+	// シェーダはルール画像（左が黒・右が白）をそのまま出す。渡っていなければ全面が透明＝黒
+	const bright = async ()=> {
+		const box = (await cvs.boundingBox())!;
+		const b64 = (await page.screenshot({clip: {x: box.x + box.width * 0.9, y: box.y + box.height * 0.5, width: 1, height: 1}})).toString('base64');
+		return page.evaluate(async b64=> {
+			const img = new Image;
+			img.src = `data:image/png;base64,${b64}`;
+			await img.decode();
+			const ctx = document.createElement('canvas').getContext('2d')!;
+			ctx.drawImage(img, 0, 0);
+			return ctx.getImageData(0, 0, 1, 1).data[0]!;
+		}, b64);
+	};
+	await expect.poll(bright, {timeout: 10_000}).toBeGreaterThan(180);
+	expect(await traceText(page)).toBe('');
+});
+

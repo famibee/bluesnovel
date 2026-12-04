@@ -1789,7 +1789,8 @@ export class ScriptMng {
 	resolveRuleSrc(url: string): Promise<string> {
 		let p = this.#ruleCache.get(url);
 		if (! p) {
-			p = this.#decryptPic(url);
+			p = this.#picPreloadCache.get(url) ?? this.#decryptPic(url);	// 先読み分があれば使う
+			this.#picPreloadCache.delete(url);
 			this.#ruleCache.set(url, p);
 			p.catch(()=> this.#ruleCache.delete(url));	// 失敗は覚えない（次の[trans]で取り直す）
 		}

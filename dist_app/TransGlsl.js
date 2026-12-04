@@ -93,7 +93,7 @@ async function f(n) {
 	let [l, u] = await Promise.all([s("fore"), s("back")]), [d, f, m] = await Promise.all([
 		c(l),
 		c(u),
-		n.ruleSrc ? c(n.ruleSrc).catch(() => null) : Promise.resolve(null)
+		n.ruleSrc ? c(n.ruleSrc).catch(() => (n.onWarn("ルール画像が読めません"), null)) : Promise.resolve(null)
 	]), h = document.createElement("canvas");
 	h.width = r, h.height = i, h.style.cssText = "position:absolute;inset:0;width:100%;height:100%;pointer-events:none";
 	let g = h.getContext("webgl", {

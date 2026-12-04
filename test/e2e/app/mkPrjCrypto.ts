@@ -77,6 +77,7 @@ const SN = `; 暗号化アセット（sys.arg.crypto）のリソース検査用�
 [event global=true key=l label=*load]
 [event global=true key=r label=*rl]
 [event global=true key=t label=*rlrun]
+[event global=true key=g label=*glsl]
 はじめ。[p]
 
 ; 暗号化画像 → ts/Crypto.ts の decryptPicUrl が fetch→decAB→Blob URL 化する
@@ -112,7 +113,7 @@ const SN = `; 暗号化アセット（sys.arg.crypto）のリソース検査用�
 [er]
 [button layer=mes page=fore nm=b1 pic=pic label=*load]
 [button layer=mes page=fore nm=b2 text=ぼたん b_pic=bpic left=200 label=*load]
-ぼたん。[l]
+ぼたん[graph pic=pic]。[l]
 ; [save]の後ろに本文は置かない（ロード後はここから流れ直すので、本文を比べやすくする）
 [record_place]
 [save place=1]
@@ -137,6 +138,11 @@ const SN = `; 暗号化アセット（sys.arg.crypto）のリソース検査用�
 
 *rlrun
 [reload_script]
+
+; [trans glsl= rule=]（gキー）：ルール画像をそのまま画面へ出すシェーダ＝復号できていれば左が黒、右が白
+*glsl
+[trans time=9000000 rule=rule_lr glsl="precision mediump float; uniform sampler2D rule; varying vec2 vTextureCoord; void main() {gl_FragColor = texture2D(rule, vTextureCoord);}"]
+[s]
 `;
 // フレーム内の画像差し替え規約はprj_frame/yesno.htmlと同じ（sn_repRes(setImg)を受け取り、
 //	各<img data-src>へ適用する）。frame_pic はpath.jsonに載る拡張子なしの論理名

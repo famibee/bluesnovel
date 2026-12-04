@@ -1496,6 +1496,11 @@ var Ee = /* @__PURE__ */ e({ ScriptEngine: () => $ }), $ = class e {
 				o.name && n.set(o.name, o.fn || o.name);
 				continue;
 			}
+			if (a === "trans") {
+				let { rule: e } = o;
+				e && !e.startsWith("&") && !e.startsWith("%") && t.push(e);
+				continue;
+			}
 			if (a !== "lay") continue;
 			let s = o.fn || o.pic;
 			if (s && !s.startsWith("&") && !s.startsWith("%") && t.push(s), o.face) for (let e of o.face.split(",")) e.startsWith("&") || e.startsWith("%") || t.push(n.get(e) ?? e);

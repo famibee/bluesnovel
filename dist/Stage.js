@@ -11255,7 +11255,8 @@ function id({ arg: { heStage: e, sys: t, scrMng: n }, onClick: r, prev: l, next:
 					backSrcs: u,
 					vague: r ?? .04,
 					...l ? { ruleSrc: l } : {},
-					t0: o
+					t0: o,
+					onWarn: (e) => n.myTrace(`[trans glsl=] ${e}`, "E")
 				});
 				m ? f() : d = f;
 			}).catch((e) => n.myTrace(`[trans glsl=] ${e instanceof Error ? e.message : String(e)}`, "E")), () => {
@@ -11463,6 +11464,7 @@ function id({ arg: { heStage: e, sys: t, scrMng: n }, onClick: r, prev: l, next:
 					height: ie,
 					children: D?.trans === h && /* @__PURE__ */ I("image", {
 						onLoad: () => j(h),
+						onError: () => n.myTrace(`[trans rule=] ルール画像が読めません ${h.ruleSrc ?? ""}`, "E"),
 						href: D.url,
 						x: "0",
 						y: "0",

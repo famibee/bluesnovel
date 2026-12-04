@@ -795,6 +795,12 @@ export class ScriptEngine {
 				if (args.name) hFace.set(args.name, args.fn || args.name);
 				continue;
 			}
+			// [trans rule=]のルール画像も温める（読み込みが演出時間より遅いとワイプが出ないため）
+			if (name === 'trans') {
+				const {rule} = args;
+				if (rule && ! rule.startsWith('&') && ! rule.startsWith('%')) aFn.push(rule);
+				continue;
+			}
 			if (name !== 'lay') continue;
 
 			const picFn = args.fn || args.pic;

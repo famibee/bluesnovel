@@ -186,7 +186,8 @@ export default function Stage({
 					const rule = ruleSrc ? await scrMng.resolveRuleSrc(ruleSrc) : '';
 					if (cancelled) return;
 					const d = await runGlslTrans({stageEl, holder, glslSrc, time, backSrcs,
-						vague: vague ?? VAGUE_DEF, ...rule ? {ruleSrc: rule} : {}, t0});
+						vague: vague ?? VAGUE_DEF, ...rule ? {ruleSrc: rule} : {}, t0,
+						onWarn: m=> scrMng.myTrace(`[trans glsl=] ${m}`, 'E')});
 					if (cancelled) d(); else dispose = d;
 				}).catch((e: unknown)=> scrMng.myTrace(
 					`[trans glsl=] ${e instanceof Error ? e.message : String(e)}`, 'E'));
@@ -522,6 +523,7 @@ export default function Stage({
 						（同じ画像が続いてもhrefの変化に頼らない。seqはkeyに使えない）。
 						読み込み中も進度は[trans]開始時刻から数える（ScriptMngの終了タイマーと揃える） */}
 					{ruleUrl?.trans === trans && <image onLoad={()=> setRuleLoaded(trans)}
+						onError={()=> scrMng.myTrace(`[trans rule=] ルール画像が読めません ${trans.ruleSrc ?? ''}`, 'E')}
 						href={ruleUrl.url} x="0" y="0" width={stageW} height={stageH}
 						preserveAspectRatio="none" filter="url(#sn_rule_flt)"/>}
 				</mask>

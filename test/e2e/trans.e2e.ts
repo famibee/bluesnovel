@@ -14,7 +14,7 @@
 //	test/ScriptEngine_trans.test.ts が持っているので、ここでは重ねて確かめない
 
 import {expect, test, type Page} from '@playwright/test';
-import {SEL_FORE, gotoSn, mesStr, pageStyle, pressKeyToWaitMark, snap, txtBoxStyle, waitIdle, waitTransCleared, waitTransDone, waitTransRunning} from './snPage';
+import {SEL_FORE, gotoSn, mesStr, pageStyle, pressKeyToWaitMark, snap, traceText, txtBoxStyle, waitIdle, waitTransCleared, waitTransDone, waitTransRunning} from './snPage';
 import {ruleMaskFunc} from '../../src/ts/Trans';
 
 test.beforeEach(async ({page})=> {await gotoSn(page, 'trans')});
@@ -320,10 +320,22 @@ test('同じルール画像の[trans]が間を置かず続いても、次のワ�
 		const {trans, finishTrans, startTrans} = (globalThis as any).__sn.store.getState();
 		finishTrans();
 		startTrans({aLayNm: null, time: 9000000, ruleSrc: trans.ruleSrc});
+		// 描画が反映されるのを待って返す（直後は前のマスクが残っていて素通りする）。
+		//	freezeRaf済みなのでrAFでなくタイマで待つ
+		return new Promise<void>(re=> setTimeout(re, 0));
 	});
-	// 描画とloadの機会を与えてから見る（直後は前のマスクが残っていて素通りする）
-	await page.waitForTimeout(500);
 	await expect(page.locator('#skynovel [data-page="fore"]')).toHaveAttribute('style', /sn_rule_msk/);
+});
+
+test('ルール画像が読めない時は、トレースに出してワイプ無しで進む', async ({page})=> {
+	await page.route(/rule_lr/, r=> r.fulfill({status: 200, contentType: 'image/png', body: 'broken'}));
+	for (let i = 0; i < 9; ++i) {
+		await pressKeyToWaitMark(page, 'Space');
+		await waitTransDone(page);
+	}
+	await page.keyboard.press('Space');	// [trans time=9000000 rule=rule_lr]
+	await expect.poll(()=> traceText(page)).toContain('ルール画像が読めません');
+	expect(await page.locator(SEL_FORE).getAttribute('style')).not.toContain('sn_rule_msk');
 });
 
 test('境界はvague幅でぼける（中間色が出る）', async ({page})=> {
