@@ -20,8 +20,10 @@ test.beforeEach(async ({page})=> {await gotoSn(page, 'pic')});
 //	waitIdle()は文字送りの完了しか見ておらず<img>のネットワーク読み込み完了までは
 //	保証しないため（GrpLayerはonLoadを待たずsrcを張るだけ）、ここでロード完了を
 //	待ってからnaturalWidth/Heightを読む（さもないと稀に0のまま読んでflakyになる）
-const imgs = (page: import('@playwright/test').Page)=> page.evaluate(
-	async ()=> {
+//	<img>自体も絵のデコード後にDOMへ出る（useLoadedImg）ので、枚数が分かる時はnで出るのを待つ
+const imgs = async (page: import('@playwright/test').Page, n?: number)=> {
+	if (n !== undefined) await expect(page.locator(`${SEL_FORE} img`)).toHaveCount(n);
+	return page.evaluate(async ()=> {
 		const els = [...document.querySelectorAll<HTMLImageElement>('#skynovel [data-page="fore"] img')];
 		await Promise.all(els.map(e=> e.complete ? Promise.resolve() : new Promise<void>(re=> {
 			e.addEventListener('load', ()=> {re()}, {once: true});
@@ -30,11 +32,12 @@ const imgs = (page: import('@playwright/test').Page)=> page.evaluate(
 		return els.map(e=> ({src: e.getAttribute('src') ?? '', w: e.naturalWidth, h: e.naturalHeight,
 			left: e.style.left, top: e.style.top}));
 	});
+};
 
 test('[lay fn=…]がpath.json経由で解決され、画像が表示される', async ({page})=> {
 	expect(await mesStr(page)).toBe('はいけい');
 
-	const a = await imgs(page);
+	const a = await imgs(page, 1);
 	expect(a).toHaveLength(1);
 	expect(a[0]!.src).toContain('bg.png');
 	expect(a[0]!.w).toBe(40);	// 実際に読めている（読めなければ0）
@@ -50,7 +53,7 @@ test('[add_face]の差分絵が親画像の上に重なる', async ({page})=> {
 	await pressKey(page, 'Space');
 	expect(await mesStr(page)).toBe('さぶん');
 
-	const a = await imgs(page);
+	const a = await imgs(page, 2);
 	expect(a).toHaveLength(2);	// 親＋差分。重なり順＝記述順
 	expect(a[1]!.src).toContain('face_a.png');
 	expect(a[1]!.w).toBe(10);
@@ -88,7 +91,7 @@ test('[lay width=/height=]で画像の表示サイズが拡縮される（本家
 	for (let i = 0; i < 4; ++i) await pressKey(page, 'Space');
 	expect(await mesStr(page)).toBe('かくだい');
 
-	const a = await imgs(page);
+	const a = await imgs(page, 1);
 	expect(a).toHaveLength(1);
 	expect(a[0]!.w).toBe(40);	// naturalWidth/Heightは元のまま（拡縮は表示サイズだけ）
 	expect(a[0]!.h).toBe(30);

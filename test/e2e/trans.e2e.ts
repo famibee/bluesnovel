@@ -75,17 +75,14 @@ test('[wt]は演出が終わるまでシナリオを止める', async ({page})=>
 });
 
 test('[wt]中のクリックで演出を飛ばせる（中途半端な状態では止まらない）', async ({page})=> {
-	await page.keyboard.press('Space');
+	await page.keyboard.press('w');
 	await waitTransRunning(page);
 
-	// 演出（600ms）の途中で表ページをクリック。終了状態へ飛んで即座に続きが流れる。
+	// 演出（60秒）の途中で表ページをクリック。終了状態へ飛んで続きが流れる
+	//	（時間を測る形は高負荷で落ちるので、自然には終わらない長さにして判定する）。
 	//	文字レイヤのルートのspanはpointer-events:noneで押せないので、ページ自体を押す
-	const t0 = Date.now();
 	await page.locator(SEL_FORE).click();
-	// **測るのは演出の終わりまで**。waitTransDone()だと続く本文の文字送り
-	//	（[ch_in_style]の既定で500ms）まで込みになり、演出を飛ばせたかが見えなくなる
-	await waitTransCleared(page);
-	expect(Date.now() - t0).toBeLessThan(600);
+	await waitTransCleared(page);	// 自然終了なら15秒の待ちで落ちる
 	await waitIdle(page);
 
 	// 「終了状態」なので、途中のopacityのまま止まったりはしない

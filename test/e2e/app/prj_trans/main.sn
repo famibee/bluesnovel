@@ -12,6 +12,7 @@
 ;	[add_lay]の時点で明示しておく（表裏両方に効く。本家 Pages コンストラクタと同じ扱い）
 [add_lay layer=mes class=txt b_color=0x7FFFD4]
 [current layer=mes]
+[event global=true key=w label=*longwt]
 
 おもて[l]
 
@@ -86,3 +87,12 @@
 
 *btn
 おされた[s]
+
+; 長い演出（wキー）。自然には終わらないので、続きが流れればクリックで飛ばせたと分かる
+*longwt
+[lay layer=mes b_alpha=0.2 b_color=0x7FFFD4 page=back]
+[trans time=60000]
+[wt]
+[er]
+うら[l]
+
