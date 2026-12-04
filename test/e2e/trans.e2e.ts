@@ -255,12 +255,8 @@ async function toRuleScene(page: Page) {
 	// freezeRaf()は差し替え時点で既に発行済みの実rAF（1回分）が走り終わるまで待ってから返る
 	//	（そうしないと直後のsetTick()と競合し、実測tickで上書きされたまま返ることがある）
 	await page.evaluate(()=> (globalThis as any).__sn.freezeRaf());
-	// **ルール画像が描けるまで待つ**。読み込み前の<mask>は表ページを丸ごと消すので、
-	//	高負荷時に待たず画素を撮ると全面が裏（青）になる。進度0で右端まで表（赤）なら描けている
-	await setTick(page, 0);
-	const box = (await page.locator(SEL_FORE).boundingBox())!;
-	await expect.poll(()=> pixels(page, [{x: box.x + box.width * 0.9, y: box.y + box.height * 0.8}]),
-		{timeout: 10_000}).toEqual([[255, 0, 0]]);
+	// **ルール画像の読み込みを待つ**：マスクは読み込み後に掛かる（Stage.tsx）
+	await expect(page.locator(SEL_FORE)).toHaveAttribute('style', /sn_rule_msk/);
 }
 // 進度tickの係数をSVGフィルタへ流し込む（Stage側が毎フレームやっているのと同じ計算・同じ場所）
 async function setTick(page: Page, tick: number) {
@@ -296,6 +292,38 @@ test('[trans rule=…]は進度に応じてルール画像の暗い所から表�
 	// tick=1：全部消えて裏だけ
 	await setTick(page, 1);
 	expect(await pixels(page, aPt)).toEqual([BLUE, BLUE, BLUE, BLUE, BLUE]);
+});
+
+test('ルール画像の読み込み中は表ページを消さない', async ({page})=> {
+	let release = ()=> {};
+	const gate = new Promise<void>(re=> {release = re});
+	await page.route(/rule_lr/, async r=> {await gate; await r.continue()});
+	for (let i = 0; i < 9; ++i) {
+		await pressKeyToWaitMark(page, 'Space');
+		await waitTransDone(page);
+	}
+	await page.keyboard.press('Space');	// [trans time=9000000 rule=rule_lr]
+	await expect(page.locator('#sn_rule_msk')).toHaveCount(1);
+
+	const box = (await page.locator(SEL_FORE).boundingBox())!;
+	const aPt = [0.1, 0.9].map(f=> ({x: box.x + box.width * f, y: box.y + box.height * 0.8}));
+	expect(await pixels(page, aPt)).toEqual([[255, 0, 0], [255, 0, 0]]);	// 表（赤）のまま
+
+	release();	// 読み込めたらマスクが掛かる
+	await expect(page.locator(SEL_FORE)).toHaveAttribute('style', /sn_rule_msk/);
+});
+
+test('同じルール画像の[trans]が間を置かず続いても、次のワイプにマスクが掛かる', async ({page})=> {
+	await toRuleScene(page);
+	// [wt]直後の[trans]と同じく、終了と開始を同じ同期処理で行う（Reactは1回の描画にまとめる）
+	await page.evaluate(()=> {
+		const {trans, finishTrans, startTrans} = (globalThis as any).__sn.store.getState();
+		finishTrans();
+		startTrans({aLayNm: null, time: 9000000, ruleSrc: trans.ruleSrc});
+	});
+	// 描画とloadの機会を与えてから見る（直後は前のマスクが残っていて素通りする）
+	await page.waitForTimeout(500);
+	await expect(page.locator('#skynovel [data-page="fore"]')).toHaveAttribute('style', /sn_rule_msk/);
 });
 
 test('境界はvague幅でぼける（中間色が出る）', async ({page})=> {

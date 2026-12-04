@@ -62,6 +62,7 @@ fs.writeFileSync(`${DIR}clock.5x8.png`, await encAB(fs.readFileSync(`${SRC}prj_a
 fs.writeFileSync(`${DIR}snd.wav`, await encAB(fs.readFileSync(`${SRC}prj_snd/se.wav`)));
 fs.writeFileSync(`${DIR}frame_pic.png`, await encAB(fs.readFileSync(`${SRC}prj_pic/face_a.png`)));
 fs.writeFileSync(`${DIR}bpic.png`, await encAB(fs.readFileSync(`${SRC}prj_pic/wide.png`)));
+fs.writeFileSync(`${DIR}rule_lr.png`, await encAB(fs.readFileSync(`${SRC}prj_trans/rule_lr.png`)));
 
 // --- アニメpngシート定義（.jsonはテキスト暗号化。中のmeta.imageはclock.5x8.pngに向け直す）
 const animeJson = fs.readFileSync(`${SRC}prj_anime/anime.json`, 'utf-8').replace('anime.4x1.png', 'clock.5x8.png');
@@ -97,7 +98,12 @@ const SN = `; 暗号化アセット（sys.arg.crypto）のリソース検査用�
 ; 暗号化HTMLフレーム。本体は FrameMng#add が sys.dec で複号し、中の<img data-src=…>は
 ;	sn_repRes フック経由で #srcOf が decryptPicUrl に通す
 [add_frame id=frm src=frm]
-ふれーむ。[s]
+ふれーむ。[p]
+
+; 暗号化ルール画像 → Stageがマスクへ渡す前にScriptMng#resolveRuleSrcが複号する
+[er]
+[trans time=9000000 rule=rule_lr]
+[s]
 `;
 // フレーム内の画像差し替え規約はprj_frame/yesno.htmlと同じ（sn_repRes(setImg)を受け取り、
 //	各<img data-src>へ適用する）。frame_pic はpath.jsonに載る拡張子なしの論理名
@@ -135,6 +141,7 @@ const PATH = {
 	'clock.5x8'	: {':cnt': 1, png: 'clock.5x8.png'},
 	frame_pic	: {':cnt': 1, png: 'frame_pic.png'},
 	bpic		: {':cnt': 1, png: 'bpic.png'},
+	rule_lr		: {':cnt': 1, png: 'rule_lr.png'},
 };
 fs.writeFileSync(`${DIR}prj.json`, await encTx(JSON.stringify(PRJ)));
 fs.writeFileSync(`${DIR}path.json`, await encTx(JSON.stringify(PATH)));

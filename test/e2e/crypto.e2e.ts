@@ -8,13 +8,13 @@
 // 暗号化アセット（sys.arg.crypto）のリソース検査。
 //	シナリオと資材は test/e2e/app/mkPrjCrypto.ts が生成する（鍵はE2E専用の使い捨て。
 //	test/e2e/app/snsys_pre.ts が最小の複号プラグインとして最終形を持つ）。
-//	画像・アニメpngシート・音声・[add_frame]（HTML本体＋フレーム内画像）の4経路を、
+//	画像・アニメpngシート・音声・[add_frame]（HTML本体＋フレーム内画像）・[trans rule=]の経路を、
 //	1本のシナリオで通しで見る。動画は対象外（todo.md「暗号化mp4はffmpeg依存が重い」）。
 //	改竄検査（path.jsonの`:id`ハッシュ照合）はConfigBase.ts側のロジックを
 //	test/ConfigBase_crypto.test.tsで別途検証済み
 
 import {expect, test} from '@playwright/test';
-import {gainNodeCount, gotoSn, mesStr, pressKey, traceText} from './snPage';
+import {gainNodeCount, gotoSn, mesStr, pressKey, traceText, waitWaitMark} from './snPage';
 
 test.beforeEach(async ({page})=> {await gotoSn(page, 'crypto')});
 
@@ -94,5 +94,18 @@ test('暗号化HTMLフレームと、フレーム内の暗号化画像が復号�
 	//	sn_repResフック経由で#srcOfが非同期にdecryptPicUrlへ通すため、Blob URL化まで少し待つ
 	const frame = page.frameLocator('#frm');
 	await expect.poll(()=> frame.locator('#p').getAttribute('src')).toMatch(/^blob:/);
+	expect(await traceText(page)).toBe('');
+});
+
+test('暗号化ルール画像が復号されて[trans rule=…]のマスクになる', async ({page})=> {
+	for (let i = 0; i < 4; ++i) await pressKey(page, 'Space');
+	await page.keyboard.press('Space');
+	await seeText(page, 'ふれーむ。');
+	await waitWaitMark(page);
+	await page.keyboard.press('Space');
+
+	await expect(page.locator('#sn_rule_msk image')).toHaveAttribute('href', /^blob:/);
+	// マスクはルール画像のloadで掛かる＝復号した中身が画像として読めている
+	await expect(page.locator('#skynovel [data-page="fore"]')).toHaveAttribute('style', /sn_rule_msk/);
 	expect(await traceText(page)).toBe('');
 });

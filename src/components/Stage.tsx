@@ -43,6 +43,7 @@ type T_PAGE_PROPS = {
 	idx		: 0 | 1;			// ストアのページ添字（PlgLayMng が 'fore'/'back' へ解決するのに要る）
 	isFore	: boolean;			// このページが現在の表か（i === foreIdx）
 	trans	: T_TRANS;			// 進行中の[trans]（無ければ null）
+	masked	: boolean;			// ルール画像ワイプのマスクを掛けるか（表ページのみ・画像の読み込み後）
 	aLay	: T_LAY[];			// このページに描くレイヤ配列（trans 中の合成は <Page> の外で解決済み）
 	cmn		: T_LAY_CMN['cmn'];	// 全レイヤ共通の render props（Stage 側で useMemo 済み）
 	scrMng	: T_ARG['scrMng'];
@@ -57,7 +58,7 @@ type T_PAGE_PROPS = {
 //	back サブツリー（レイヤコンポーネント）の再 render を丸ごとスキップできる。fore Page だけ
 //	再 render（正しい）。trans 中は back の aLay が毎 render 変わる＝再 render される想定でよい
 //	（可視なので正しい）。
-const Page = memo(function Page({idx, isFore, trans, aLay, cmn, scrMng, pgRef}: T_PAGE_PROPS) {
+const Page = memo(function Page({idx, isFore, trans, masked, aLay, cmn, scrMng, pgRef}: T_PAGE_PROPS) {
 	// 裏ページはトランジション中だけ見せる（本家の板テクスチャ2枚のクロスフェードと同じ）
 	const visible = isFore || !! trans;
 	return <div ref={pgRef} data-page={isFore ? 'fore' : 'back'} css={styPage} style={{
@@ -70,7 +71,7 @@ const Page = memo(function Page({idx, isFore, trans, aLay, cmn, scrMng, pgRef}: 
 		...({'--sn-ani-play': visible ? 'running' : 'paused'} as CSSProperties),
 		// ルール画像ワイプは**表ページを部分的に消していく**（下から裏が出る）。
 		//	クロスフェードがopacityでやることを、画素ごとの不透明度に置き換えたもの
-		...trans?.ruleSrc && ! trans.glslSrc && isFore ? {mask: 'url(#sn_rule_msk)'} : {},
+		...masked ? {mask: 'url(#sn_rule_msk)'} : {},
 	}}>
 		{aLay.map(l=> {
 			// [lay]で指定したレイヤ共通の見た目。デザインモードのMoveableが直接styleを触るので、
@@ -122,6 +123,21 @@ export default function Stage({
 	//	「ルール画像の赤チャンネル→不透明度」の一次変換1つで書ける（src/ts/Trans.ts）ので、
 	//	feFuncAのslope/interceptだけを動かせば同じ絵になる
 	const funcRef = useRef<SVGFEFuncAElement>(null);
+	// ルール画像の描画用URL（crypto:true構成は復号したBlob URL）。どの[trans]の分かも持つ
+	const [ruleUrl, setRuleUrl] = useState<{trans: T_TRANS; url: string} | null>(null);
+	useEffect(()=> {
+		if (! trans?.ruleSrc || trans.glslSrc) return;
+
+		let cancelled = false;
+		scrMng.resolveRuleSrc(trans.ruleSrc)
+		.then(url=> {if (! cancelled) setRuleUrl({trans, url})})
+		.catch((e: unknown)=> scrMng.myTrace(`[trans rule=] ${String(e)}`, 'E'));
+		return ()=> {cancelled = true};
+	}, [trans]);
+	// ルール画像を読み込み終えた[trans]。**読み込み前の<mask>は表ページを丸ごと消す**ので、
+	//	これが今のtransになるまでマスクを掛けない（掛けると裏ページが一瞬全面に出る）。
+	//	seqはtrans:nullを挟むと1へ戻るので、オブジェクトの同一性で見分ける
+	const [ruleLoaded, setRuleLoaded] = useState<T_TRANS>(null);
 	useEffect(()=> {
 		if (transRafRef.current !== null) cancelAnimationFrame(transRafRef.current);
 		transRafRef.current = null;
@@ -167,8 +183,10 @@ export default function Stage({
 			let cancelled = false;
 			if (holder && stageEl) {
 				import('../ts/TransGlsl').then(async ({runGlslTrans})=> {
+					const rule = ruleSrc ? await scrMng.resolveRuleSrc(ruleSrc) : '';
+					if (cancelled) return;
 					const d = await runGlslTrans({stageEl, holder, glslSrc, time, backSrcs,
-						vague: vague ?? VAGUE_DEF, ...ruleSrc ? {ruleSrc} : {}, t0});
+						vague: vague ?? VAGUE_DEF, ...rule ? {ruleSrc: rule} : {}, t0});
 					if (cancelled) d(); else dispose = d;
 				}).catch((e: unknown)=> scrMng.myTrace(
 					`[trans glsl=] ${e instanceof Error ? e.message : String(e)}`, 'E'));
@@ -500,8 +518,12 @@ export default function Stage({
 				</filter>
 				<mask id="sn_rule_msk" maskUnits="userSpaceOnUse" x="0" y="0" width={stageW} height={stageH}>
 					{/* ルール画像はステージ全面へ引き伸ばす（本家もステージ大のテクスチャとして扱う） */}
-					<image href={trans.ruleSrc} x="0" y="0" width={stageW} height={stageH}
-						preserveAspectRatio="none" filter="url(#sn_rule_flt)"/>
+					{/* **今の[trans]の分が解決するまで置かない**＝[trans]ごとに作り直されてloadが来る
+						（同じ画像が続いてもhrefの変化に頼らない。seqはkeyに使えない）。
+						読み込み中も進度は[trans]開始時刻から数える（ScriptMngの終了タイマーと揃える） */}
+					{ruleUrl?.trans === trans && <image onLoad={()=> setRuleLoaded(trans)}
+						href={ruleUrl.url} x="0" y="0" width={stageW} height={stageH}
+						preserveAspectRatio="none" filter="url(#sn_rule_flt)"/>}
 				</mask>
 			</defs>
 		</svg>}
@@ -583,6 +605,7 @@ export default function Stage({
 					? e : aPage[foreIdx].find(f=> f.nm === e.nm) ?? e)
 				: aLay0;
 			return <Page key={i} idx={i as 0 | 1} isFore={i === foreIdx} trans={trans}
+				masked={i === foreIdx && !! trans?.ruleSrc && ! trans.glslSrc && ruleLoaded === trans}
 				aLay={aLay} cmn={cmn} scrMng={scrMng} pgRef={aPgRef[i]!}/>;
 		})}
 		{/* [trans glsl=]のWebGL canvas 置き場。FrameMng（[add_frame]）と同じく「JSXでは子を持たない

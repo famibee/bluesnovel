@@ -1764,6 +1764,20 @@ export class ScriptMng {
 	#decryptPic(url: string): Promise<string> {
 		return decryptPicUrl(url, this.sys.crypto, this.sys.fetch, (ab: ArrayBuffer)=> this.sys.decAB(ab));
 	}
+	// [trans rule=]のルール画像URLを、描画に使えるURLへ（crypto:false構成はそのまま）。
+	//	**storeのtrans.ruleSrcは差し替えない**：差し替えるとStage側の演出が最初からやり直しになる。
+	//	使う側（Stage）がここで解決する。同じルール画像は場面転換で繰り返し使うので、
+	//	Blob URL（revokeしない）を作り続けないようキャッシュする
+	readonly #ruleCache = new Map<string, Promise<string>>();
+	resolveRuleSrc(url: string): Promise<string> {
+		let p = this.#ruleCache.get(url);
+		if (! p) {
+			p = this.#decryptPic(url);
+			this.#ruleCache.set(url, p);
+			p.catch(()=> this.#ruleCache.delete(url));	// 失敗は覚えない（次の[trans]で取り直す）
+		}
+		return p;
+	}
 	// chgPicの非同期解決が追い越されたとき、古い方でstoreを上書きしないための世代カウンタ
 	//	（key: `${nm}:${page}`）
 	readonly #picReqSeq = new Map<string, number>();
