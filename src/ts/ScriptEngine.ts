@@ -163,7 +163,7 @@ export type T_ENGINE_ACTION =
 	| {t: 'loadPlugin'; fn: string; join: boolean}	// [loadplugin fn=….css]。cssの読み込み。join=true（既定）は読み終わるまで待つのでstep()は一旦返る
 	| {t: 'snapshot'; fn: string; aLayNm: string[] | null; page: T_PAGE; width: number; height: number; smoothing: boolean; b_color?: number}	// [snapshot]。画面を画像で保存（b_colorは0xAARRGGBB）。width/heightの0はステージ実寸、aLayNm=nullは全レイヤ。画像化は非同期なのでstep()は一旦返る
 	| {t: 'recordPlace'; part: T_MARK_PART}	// [record_place]。しおり1件ぶんに組み立てて覚えておく（保存はしない）。partは**タグの時点**のエンジン側の中身
-	| {t: 'save'; place: number; json: {[k: string]: string}}	// [save]。覚えてあるしおりをplaceへ保存。jsonは見出し（[save]の属性そのまま）
+	| {t: 'save'; place: number; json: {[k: string]: string}; part: T_MARK_PART}	// [save]。覚えてあるしおりをplaceへ保存。jsonは見出し（[save]の属性そのまま）。partは覚えが無い時の代わり（この[save]の時点）
 	| {t: 'load'; place: number; fn: string; label: string; index?: number; doRec?: boolean}	// [load]。しおりから復元。スクリプトの読み直しが要るのでstep()は一旦返る。index指定時は保存時点の再開位置でなくfn（省略時は現在のスクリプト）のindex位置（トークン番号）へ直接ジャンプする（本家 ScriptIterator.ts:1454「ページ移動用」。labelは無視される）。doRec（既定true）はロードした状態を次の[record_place]代わりに持たせるかどうか
 	| {t: 'reloadScript'}	// [reload_script]。最後の[record_place]位置からスクリプトを読み直して再開
 	| {t: 'copyBookmark'; from: number; to: number}	// [copybookmark]
@@ -2514,7 +2514,13 @@ export class ScriptEngine {
 			//	本家もタグ名とplaceだけ落として丸ごと持たせる
 			const json: {[k: string]: string} = {text: '', ...args};
 			delete json.place;
-			aAct.push({t: 'save', place, json});
+			// [record_place]を一度も通っていない時の代わり。**タグの時点**を写し、再開位置は
+			//	この[save]の直後にする。写しへ書くだけで、エンジンのsave:変数は動かさない
+			const part = this.nowMarkPart();
+			const {fn, idx} = this.nowScrIdx();
+			part.hSave['const.sn.scriptFn'] = fn;
+			part.hSave['const.sn.scriptIdx'] = idx;
+			aAct.push({t: 'save', place, json, part});
 
 			// 「次に保存する枠」を1つ進める（本家と同じ、今書いた枠が現在値のときだけ）
 			const now = Number(this.#val.get('sys:const.sn.save.place'));

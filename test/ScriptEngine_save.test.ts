@@ -144,7 +144,16 @@ it('save_pushesActionWithAttrs', ()=> {
 	// place以外の属性がそのまましおりの見出し（const.sn.bookmark.json）になる
 	const a = acts('[save place=3 text=第一章 thumb=t.png][s]');
 	expect(a.find(v=> v.t === 'save'))
-		.toEqual({t: 'save', place: 3, json: {text: '第一章', thumb: 't.png'}});
+		.toMatchObject({t: 'save', place: 3, json: {text: '第一章', thumb: 't.png'}});
+});
+
+it('save_partは[save]の時点の写しで、再開位置はその直後。エンジンのsave:は動かさない', ()=> {
+	const se = new ScriptEngine('t1', '[add_lay layer=mes class=txt][current layer=mes]まえ[save place=1]あと[s]');
+	const act = se.step().find(v=> v.t === 'save');
+	expect(act?.part.hTxt['mes']).toBe('まえ');
+	expect(act?.part.hSave['const.sn.scriptFn']).toBe('t1');
+	expect(act?.part.hSave['const.sn.scriptIdx']).toBe(4);
+	expect(se.getVal('save:const.sn.scriptFn')).toBeUndefined();
 });
 
 it('save_placeRequired', ()=> {
@@ -165,7 +174,7 @@ it('save_bumpsNextPlaceOnlyWhenCurrent', ()=> {
 it('save_defaultTextIsEmpty', ()=> {
 	// text無指定でも見出しにtextキーは入る（本家 hArg.text = hArg.text ?? ''）
 	const a = acts('[save place=0][s]');
-	expect(a.find(v=> v.t === 'save')).toEqual({t: 'save', place: 0, json: {text: ''}});
+	expect(a.find(v=> v.t === 'save')).toMatchObject({t: 'save', place: 0, json: {text: ''}});
 });
 
 

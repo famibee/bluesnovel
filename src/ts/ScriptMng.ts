@@ -2200,9 +2200,9 @@ export class ScriptMng {
 			this.#mark = this.#mkMark({}, act.part);
 			break;
 		case 'save':
-			// [record_place]をまだ通っていなければ今の状態で代用する（本家は空の初期値を持つが、
+			// [record_place]をまだ通っていなければ[save]の時点で代用する（本家は空の初期値を持つが、
 			//	それだと「保存したのに真っ白」になるので、ここは今の画面を保存する方が親切）
-			this.#saveMng.setMark(act.place, {...this.#mark ?? this.#mkMark(), json: act.json});
+			this.#saveMng.setMark(act.place, {...this.#mark ?? this.#mkMark({}, act.part), json: act.json});
 			this.#flushSys();	// sys:const.sn.save.place（次の保存枠）が[save]で進むので一緒に
 			break;
 		case 'load':

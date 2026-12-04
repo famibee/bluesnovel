@@ -1,0 +1,11 @@
+; E2E用シナリオ（save.e2e.ts が使用）：[record_place]を一度も通らずに[save]する
+[add_lay layer=mes class=txt]
+[current layer=mes]
+[event global=true key=o label=*load]
+はじめ。[l]
+[er]まえ。[save place=1]
+あと。[l]
+[s]
+
+*load
+[load place=1]

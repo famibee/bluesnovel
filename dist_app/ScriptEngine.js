@@ -2475,13 +2475,16 @@ var Ee = /* @__PURE__ */ e({ ScriptEngine: () => $ }), $ = class e {
 					text: "",
 					...r
 				};
-				delete n.place, i.push({
+				delete n.place;
+				let a = this.nowMarkPart(), { fn: o, idx: s } = this.nowScrIdx();
+				a.hSave["const.sn.scriptFn"] = o, a.hSave["const.sn.scriptIdx"] = s, i.push({
 					t: "save",
 					place: t,
-					json: n
+					json: n,
+					part: a
 				});
-				let a = Number(this.#P.get("sys:const.sn.save.place"));
-				return t === a && this.#P.setNochk("sys:const.sn.save.place", a + 1), "skip";
+				let c = Number(this.#P.get("sys:const.sn.save.place"));
+				return t === c && this.#P.setNochk("sys:const.sn.save.place", c + 1), "skip";
 			}
 			case "load":
 				if (r.index === void 0 && "fn" in r != "label" in r) throw "[load] fnとlabelはセットで指定して下さい";

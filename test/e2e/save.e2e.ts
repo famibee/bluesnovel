@@ -12,7 +12,7 @@
 //	SaveMng単体（しおり表・bookmark.json）は test/SaveMng.test.ts が見ている。
 
 import {expect, test} from '@playwright/test';
-import {gotoSn, mesStr, pressKeyToWaitMark, waitWaitMark} from './snPage';
+import {gotoSn, mesStr, pressKeyToWaitMark, traceText, waitWaitMark} from './snPage';
 
 const NS = 'bluesnovel_e2e_save';	// prj_save/prj.json の save_ns
 const KEY_MARK = `skynovel.${NS} - mark`;
@@ -120,10 +120,23 @@ test('[record_place]の直後の本文と変数は、[load]で流れ直しても
 	await expect.poll(()=> mesStr(page), {timeout: 10_000}).toBe('まえ。あと。1');
 	await waitWaitMark(page);
 
+	await page.keyboard.press('Space');	// [s]（待ちマーカーが消える＝[load]で立ち直るのを待てる）
+	await expect.poll(()=> page.evaluate(()=> (globalThis as any).__sn.store.getState().wait)).toBeNull();
 	await page.keyboard.press('o');
-	// 読み直しを挟むので、いったん本文が変わるのを待つ手がかりが無い。[load]で停止点が立ち直るまで待つ
-	await page.waitForTimeout(1_000);
 	await waitWaitMark(page);
 	expect(await mesStr(page)).toBe('まえ。あと。1');
+});
+
+test('[record_place]を通らない[save]は、[save]の時点を保存してそこから再開する', async ({page})=> {
+	await gotoSn(page, 'nrec');
+	await pressKeyToWaitMark(page, 'Space');
+	expect(await mesStr(page)).toBe('まえ。あと。');
+	await page.keyboard.press('Space');	// [s]（待ちマーカーが消える）
+	await expect.poll(()=> page.evaluate(()=> (globalThis as any).__sn.store.getState().wait)).toBeNull();
+
+	await page.keyboard.press('o');
+	await waitWaitMark(page);
+	expect(await mesStr(page)).toBe('まえ。あと。');
+	expect(await traceText(page)).toBe('');
 });
 

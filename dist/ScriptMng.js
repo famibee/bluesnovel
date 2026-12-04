@@ -5319,7 +5319,7 @@ var Mc = class _ {
 				break;
 			case "save":
 				this.#m.setMark(e.place, {
-					...this.#y ?? this.#v(),
+					...this.#y ?? this.#v({}, e.part),
 					json: e.json
 				}), this.#_();
 				break;
