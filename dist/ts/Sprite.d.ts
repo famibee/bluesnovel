@@ -24,6 +24,7 @@ export declare function setDecFncs(dec: typeof snDec, decAB: typeof snDecAB, cry
 declare let snSearchPath: ((fn: string, extptn: SEARCH_PATH_ARG_EXT) => string) | undefined;
 export declare function setSearchPath(f: typeof snSearchPath): void;
 export declare function loadSheet(jsonSrc: string): Promise<T_SHEET | undefined>;
+export declare function withPicUrl(src: string, cb: (url: string) => void): void;
 export declare function sheetImgSrc(jsonSrc: string, json: unknown): string;
 export declare function setNatSize(src: string, w: number, h: number): void;
 export declare function getNatSize(src: string): {

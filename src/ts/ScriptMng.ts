@@ -402,9 +402,9 @@ export class ScriptMng {
 
 	// しおり1件を組み立てる（本家 ScriptIterator #record_place() の後半）。
 	//	エンジン側（save:変数・ifスタック）とストア側（表裏ページ）の合成
-	#mkMark(json: {[k: string]: string} = {}): T_MARK {
+	#mkMark(json: {[k: string]: string} = {}, part = this.#engine!.nowMarkPart()): T_MARK {
 		return {
-			...this.#engine!.nowMarkPart(),
+			...part,
 			sPages	: this.$fncs.getPagesJson(),
 			hPlgLay	: this.#plgLayMng.record(),
 			json,
@@ -2191,8 +2191,9 @@ export class ScriptMng {
 
 		// ---- しおり（セーブ・ロード）系 ----
 		case 'recordPlace':
-			// 今の状態をしおり1件ぶんに組み立てて覚えるだけ。保存するのは[save]
-			this.#mark = this.#mkMark();
+			// しおり1件ぶんに組み立てて覚えるだけ。保存するのは[save]。
+			//	エンジン側はタグの時点の写し（act.part）、ストア側はここまでのアクションを反映した今
+			this.#mark = this.#mkMark({}, act.part);
 			break;
 		case 'save':
 			// [record_place]をまだ通っていなければ今の状態で代用する（本家は空の初期値を持つが、

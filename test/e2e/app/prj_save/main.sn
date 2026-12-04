@@ -2,6 +2,8 @@
 ;	しおり（セーブ・ロード）はブラウザが要る：保存先がlocalStorageで、
 ;	しおりの中身にストアの表裏ページが含まれ、[load]はスクリプトの読み直しを挟むため。
 ;	なお「&式&」はトークンの先頭に「&」が来たときだけ効くので、[er]とは行を分ける
+[event global=true key=d label=*dup]
+[event global=true key=o label=*dupload]
 [add_lay layer=base class=grp]
 [add_lay layer=mes class=txt]
 [current layer=mes]
@@ -32,3 +34,16 @@
 *reload
 ; [record_place]の位置（hp=100の直後）へ戻る＝上の「&game:hp&」をもう一度通る
 [load place=1]
+
+; [record_place]の後、停止点までに本文と変数が進む場合（dキー）。しおりは**タグの時点**の
+;	状態なので、[load]（oキー）で流れ直しても二重にならない
+*dup
+&game:cnt = 0
+[er]まえ。[record_place]あと。
+&game:cnt = game:cnt + 1
+[save place=9]
+&game:cnt&[l]
+[s]
+
+*dupload
+[load place=9]

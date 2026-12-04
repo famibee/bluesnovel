@@ -3946,9 +3946,9 @@ var Oc = class _ {
 		let e = this.#r;
 		e && (this.#m.data.sys = e.cloneSys(), this.#m.data.kidoku = e.getKidoku(), this.#m.flush());
 	}
-	#v(e = {}) {
+	#v(e = {}, t = this.#r.nowMarkPart()) {
 		return {
-			...this.#r.nowMarkPart(),
+			...t,
 			sPages: this.$fncs.getPagesJson(),
 			hPlgLay: this.#E.record(),
 			json: e
@@ -5190,7 +5190,7 @@ var Oc = class _ {
 				break;
 			case "snapshot": break;
 			case "recordPlace":
-				this.#y = this.#v();
+				this.#y = this.#v({}, e.part);
 				break;
 			case "save":
 				this.#m.setMark(e.place, {

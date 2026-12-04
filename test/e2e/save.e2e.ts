@@ -12,7 +12,7 @@
 //	SaveMng単体（しおり表・bookmark.json）は test/SaveMng.test.ts が見ている。
 
 import {expect, test} from '@playwright/test';
-import {gotoSn, mesStr, pressKeyToWaitMark} from './snPage';
+import {gotoSn, mesStr, pressKeyToWaitMark, waitWaitMark} from './snPage';
 
 const NS = 'bluesnovel_e2e_save';	// prj_save/prj.json の save_ns
 const KEY_MARK = `skynovel.${NS} - mark`;
@@ -114,3 +114,16 @@ test('[export]がプレイデータ（.swpd）をダウンロードさせる', a
 	expect(Object.keys(o.mark)).toContain('1');
 	expect(Object.keys(o.kidoku)).toContain('main');
 });
+
+test('[record_place]の直後の本文と変数は、[load]で流れ直しても二重にならない', async ({page})=> {
+	await page.keyboard.press('d');
+	await expect.poll(()=> mesStr(page), {timeout: 10_000}).toBe('まえ。あと。1');
+	await waitWaitMark(page);
+
+	await page.keyboard.press('o');
+	// 読み直しを挟むので、いったん本文が変わるのを待つ手がかりが無い。[load]で停止点が立ち直るまで待つ
+	await page.waitForTimeout(1_000);
+	await waitWaitMark(page);
+	expect(await mesStr(page)).toBe('まえ。あと。1');
+});
+

@@ -109,6 +109,9 @@ export type T_LAY_STY_ARG = {
 //	**書かれた属性だけ**を持つ（省略時は本文の流れの中の位置・文字サイズなり）
 export type T_MARK_STY = {x?: number; y?: number; width?: number; height?: number};
 
+// しおりのうちエンジン側が持つ分（nowMarkPart()／restoreMarkPart()）
+export type T_MARK_PART = {hSave: {[k: string]: T_VAL_D}; aIfStk: number[]; hTxt: {[nm: string]: string}; hTxtBk: {[nm: string]: string}};
+
 export type T_ENGINE_ACTION =
 	// clsは'grp'/'txt'固定ではなく、[add_lay class=…]に登録済みの任意のcls文字列を取る
 	//	（本家[add_lay class=3d]相当。src/sn/LayCls.tsのレジストリ参照）
@@ -159,7 +162,7 @@ export type T_ENGINE_ACTION =
 	| {t: 'navigateTo'; url: string}	// [navigate_to url=…]。別タブでURLを開く
 	| {t: 'loadPlugin'; fn: string; join: boolean}	// [loadplugin fn=….css]。cssの読み込み。join=true（既定）は読み終わるまで待つのでstep()は一旦返る
 	| {t: 'snapshot'; fn: string; aLayNm: string[] | null; page: T_PAGE; width: number; height: number; smoothing: boolean; b_color?: number}	// [snapshot]。画面を画像で保存（b_colorは0xAARRGGBB）。width/heightの0はステージ実寸、aLayNm=nullは全レイヤ。画像化は非同期なのでstep()は一旦返る
-	| {t: 'recordPlace'}	// [record_place]。今の状態をしおり1件ぶんに組み立てて覚えておく（保存はしない）
+	| {t: 'recordPlace'; part: T_MARK_PART}	// [record_place]。しおり1件ぶんに組み立てて覚えておく（保存はしない）。partは**タグの時点**のエンジン側の中身
 	| {t: 'save'; place: number; json: {[k: string]: string}}	// [save]。覚えてあるしおりをplaceへ保存。jsonは見出し（[save]の属性そのまま）
 	| {t: 'load'; place: number; fn: string; label: string; index?: number; doRec?: boolean}	// [load]。しおりから復元。スクリプトの読み直しが要るのでstep()は一旦返る。index指定時は保存時点の再開位置でなくfn（省略時は現在のスクリプト）のindex位置（トークン番号）へ直接ジャンプする（本家 ScriptIterator.ts:1454「ページ移動用」。labelは無視される）。doRec（既定true）はロードした状態を次の[record_place]代わりに持たせるかどうか
 	| {t: 'reloadScript'}	// [reload_script]。最後の[record_place]位置からスクリプトを読み直して再開
@@ -880,7 +883,7 @@ export class ScriptEngine {
 	}
 	// しおりのエンジン側の中身。ifスタックはコールスタックぶんを切り落とす
 	//	（本家 #aIfStk.slice(#aCallStk.length)。復元時はコールスタックが空になるため）
-	nowMarkPart(): {hSave: {[k: string]: T_VAL_D}; aIfStk: number[]; hTxt: {[nm: string]: string}; hTxtBk: {[nm: string]: string}} {
+	nowMarkPart(): T_MARK_PART {
 		// 履歴をsave:へ焼き付ける（本家 Log.ts:59 の`save:const.sn.sLog`）。
 		//	**本家は本文を1トークン追記するたびにこれを書き直す**が、この値を読むのは
 		//	しおりの保存と復元だけなので、ここ＝スナップショットを取る直前の1回で足りる。
@@ -2498,7 +2501,9 @@ export class ScriptEngine {
 
 		case 'record_place':	// セーブポイント指定（本家 ScriptIterator.ts:1516 #record_place()）
 			this.recordPlace();
-			aAct.push({t: 'recordPlace'});
+			// **エンジン側の中身はここで写す**（本家 #record_place() もその場で写す）。アクションを
+			//	反映する頃にはstep()が停止点まで進んでいて、後の本文や変数まで入り、[load]で二重になる
+			aAct.push({t: 'recordPlace', part: this.nowMarkPart()});
 			return 'skip';
 
 		case 'save': {	// しおりの保存（本家 ScriptIterator.ts:1552 #save()）

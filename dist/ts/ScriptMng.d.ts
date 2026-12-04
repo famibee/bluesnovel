@@ -35,6 +35,7 @@ export declare class ScriptMng {
     onTypingDone(): void;
     get isAutoPending(): boolean;
     cancelAuto(): void;
+    resolveRuleSrc(url: string): Promise<string>;
     readonly myTrace: T_TRACE;
 }
 export {};

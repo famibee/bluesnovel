@@ -61,6 +61,18 @@ export type T_MARK_STY = {
     width?: number;
     height?: number;
 };
+export type T_MARK_PART = {
+    hSave: {
+        [k: string]: T_VAL_D;
+    };
+    aIfStk: number[];
+    hTxt: {
+        [nm: string]: string;
+    };
+    hTxtBk: {
+        [nm: string]: string;
+    };
+};
 export type T_ENGINE_ACTION = {
     t: 'addLay';
     cls: string;
@@ -261,6 +273,7 @@ export type T_ENGINE_ACTION = {
     b_color?: number;
 } | {
     t: 'recordPlace';
+    part: T_MARK_PART;
 } | {
     t: 'save';
     place: number;
@@ -503,18 +516,7 @@ export declare class ScriptEngine {
         idx: number;
     };
     recordPlace(): void;
-    nowMarkPart(): {
-        hSave: {
-            [k: string]: T_VAL_D;
-        };
-        aIfStk: number[];
-        hTxt: {
-            [nm: string]: string;
-        };
-        hTxtBk: {
-            [nm: string]: string;
-        };
-    };
+    nowMarkPart(): T_MARK_PART;
     restoreMarkPart(o: {
         hSave: {
             [k: string]: T_VAL_D;

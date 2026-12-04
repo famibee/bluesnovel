@@ -31,9 +31,17 @@ it('recordPlace_writesResumePoint', ()=> {
 	// 再開位置（save:const.sn.scriptFn / scriptIdx）をsave:へ書く。しおりのhSaveに含まれる
 	const se = new ScriptEngine('t1', 'あ[record_place]い[s]');
 	const a = se.step();
-	expect(a.find(v=> v.t === 'recordPlace')).toEqual({t: 'recordPlace'});
+	expect(a.find(v=> v.t === 'recordPlace')).toMatchObject({t: 'recordPlace'});
 	expect(se.getVal('save:const.sn.scriptFn')).toBe('t1');
 	expect(typeof se.getVal('save:const.sn.scriptIdx')).toBe('number');
+});
+
+it('recordPlace_partはタグの時点の写し', ()=> {
+	// step()は停止点まで進むので、反映する側が後から写すと後の本文と変数まで入る
+	const a = acts('[add_lay layer=mes class=txt][current layer=mes][let name=game:n text=1]まえ[record_place]あと[let name=game:n text=2][s]');
+	const act = a.find(v=> v.t === 'recordPlace');
+	expect(act?.part.hTxt['mes']).toBe('まえ');
+	expect(act?.part.hSave['n']).toBe('1');
 });
 
 it('recordPlace_insideSubroutineRecordsCaller', ()=> {

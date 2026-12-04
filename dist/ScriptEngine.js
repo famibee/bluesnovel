@@ -2465,7 +2465,10 @@ var Ee = /* @__PURE__ */ e({ ScriptEngine: () => $ }), $ = class e {
 				return this.#B.length = 0, this.#B.push(-1), this.#P.setMp({}), "skip";
 			case "clearvar": return this.#P.clearGame(), "skip";
 			case "clearsysvar": return this.#P.clearSys(), this.clearKidoku(), "skip";
-			case "record_place": return this.recordPlace(), a.push({ t: "recordPlace" }), "skip";
+			case "record_place": return this.recordPlace(), a.push({
+				t: "recordPlace",
+				part: this.nowMarkPart()
+			}), "skip";
 			case "save": {
 				if (n.place === void 0) throw "[save] placeは必須です";
 				let t = e.#n("save", "place", n.place), r = {
