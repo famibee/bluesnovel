@@ -183,7 +183,11 @@ export default function Stage({
 			let cancelled = false;
 			if (holder && stageEl) {
 				import('../ts/TransGlsl').then(async ({runGlslTrans})=> {
-					const rule = ruleSrc ? await scrMng.resolveRuleSrc(ruleSrc) : '';
+					// ルール画像が取れない・復号できない時も、シェーダの演出はルール無しで続ける
+					const rule = ruleSrc ? await scrMng.resolveRuleSrc(ruleSrc).catch((e: unknown)=> {
+						scrMng.myTrace(`[trans glsl=] ルール画像が読めません ${String(e)}`, 'E');
+						return '';
+					}) : '';
 					if (cancelled) return;
 					const d = await runGlslTrans({stageEl, holder, glslSrc, time, backSrcs,
 						vague: vague ?? VAGUE_DEF, ...rule ? {ruleSrc: rule} : {}, t0,

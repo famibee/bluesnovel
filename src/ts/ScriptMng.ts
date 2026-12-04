@@ -767,16 +767,15 @@ export class ScriptMng {
 		this.#transTimer = this.#transRunning
 			? setTimeout(()=> this.#finishTrans(), time)
 			: undefined;
-		// time<=0はstore側のstartTrans()がその場でfinTrans()する（#finishTrans()を経由しない）ので、
-		//	エンジンの本文蓄積もここで揃える（ScriptEngine#transDone参照）
-		if (! this.#transRunning) this.#engine?.transDone(aLayNm);
 		// 演出中は裏ページも見えている＝両ページのプラグインレイヤーを可視扱いにする
 		//	（演出終了時に PlgLayMng.finishTrans() が新しい不可視 back を止め直す）。backpage-perf.md
-		else this.#plgLayMng.setPageState(this.$fncs.getForeIdx(), true);
+		if (this.#transRunning) this.#plgLayMng.setPageState(this.$fncs.getForeIdx(), true);
 	}
 	// 演出終了：表裏を交換し、[wt]で待っていたなら続きを回す。
 	//	演出が途中でも必ず終了状態へ送るので、中途半端な見た目のまま止まることはない
-	#finishTrans() {
+	//	byTag=trueは[trans]・[finish_trans]の反映から。エンジンの本文蓄積はstep()内で入れ替え済み
+	//	（ここで呼ぶと、同じstep()で始まった次の演出分まで入れ替えてしまう）
+	#finishTrans(byTag = false) {
 		clearTimeout(this.#transTimer);
 		this.#transTimer = undefined;
 		const wasRunning = this.#transRunning;
@@ -786,7 +785,7 @@ export class ScriptMng {
 		// 演出中だった分だけエンジンの本文蓄積も追随させる（動いている演出が無ければ何もしない。
 		//	store側のfinishTransが s.trans が無ければ何もしないのと同じ理屈）
 		if (wasRunning) {
-			this.#engine?.transDone(this.#transALayNm);
+			if (! byTag) this.#engine?.finishTransTxt();
 			this.#plgLayMng.finishTrans(this.#transALayNm, oldForeIdx, []);
 		}
 
@@ -1957,7 +1956,7 @@ export class ScriptMng {
 			break;
 		case 'finishTrans':
 			// [finish_trans]。動いている演出が無ければ何も起きない
-			this.#finishTrans();
+			this.#finishTrans(true);
 			break;
 		case 'trans': {
 			// 前の[trans]がまだ演出中なら、まず終わらせて表裏を確定させる（本家 ScriptIterator.ts:504
@@ -1966,7 +1965,7 @@ export class ScriptMng {
 			//	**本家はこの畳み込みを[quake]/[stop_quake]/[add_filter]でも行う**が、それは
 			//	[quake]が[trans]と同じトゥイーン枠を使い回す都合であって意図ではないので、
 			//	枠を分けたこちらでは[trans]自身と[finish_trans]だけに掛ける
-			this.#finishTrans();
+			this.#finishTrans(true);
 			const oldForeIdx = this.$fncs.getForeIdx();	// flip前に読む（PlgLayMng.finishTrans()の引数）
 			// time=0ならstartTrans()の中で即交換される（演出無し＝待つものも残らない）。
 			//	ルール画像のパス解決はここ（[lay fn=]等と同じ。見つからなければ知らせてクロスフェードへ落ちる）
@@ -2298,18 +2297,14 @@ export class ScriptMng {
 			this.sys.updateCheck(act.url);
 			break;
 		case 'clearPageLog':
-			// [page clear=true]：ページログの消去。以降の停止点から積み直しになる。
-			//	本家同様、読み戻り中の見た目（styPaging）も既定へ戻す
+			// [page clear=true]：ページログの消去。以降の停止点から積み直しになる
 			this.#pageLog.clear();
 			this.#pageStart = undefined;
-			this.#engine?.setPageLogKey('');	// [page place=N]の演じ直し先も消える
-			this.#engine?.setValNochk('save:const.sn.styPaging', INI_STYPAGE);
 			this.#applyPaging();
 			break;
 		case 'pageStyle':
 			// [page style=…]：読み戻り中の本文の見た目（本家 setAllStyle2TxtLay で全文字レイヤへ当てる分）。
-			//	**save:へ置く**ので、しおりの保存・復元にそのまま乗る（本家 Reading.ts:352 も同じ）
-			this.#engine?.setValNochk('save:const.sn.styPaging', act.style);
+			//	save:への書き込みはエンジンが済ませている（しおりの保存・復元にそのまま乗る）
 			this.#applyPaging();
 			break;
 		case 'pageKeys':

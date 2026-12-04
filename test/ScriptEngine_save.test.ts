@@ -17,6 +17,7 @@
 //	・エンジンが持つ分（save:変数・ifスタック・再開位置）の出し入れ
 //	・属性の解釈と、そのタグが停止点かどうか
 
+import {INI_STYPAGE} from '../src/ts/PageLog';
 import {ScriptEngine, type T_ENGINE_ACTION} from '../src/ts/ScriptEngine';
 
 import {expect, it} from 'bun:test';
@@ -293,4 +294,12 @@ it('builtin_lastPagePlainText_clearedByEr', ()=> {
 	const se = new ScriptEngine('t1', 'あいう[er]かきく[s]');
 	se.step();
 	expect(se.getVal('const.sn.last_page_plain_text')).toBe('かきく');
+});
+
+
+it('recordPlace_直前の[page style=]・[page clear=true]がpartに入る', ()=> {
+	const style = acts('[page style="color: red;"][record_place][s]').find(v=> v.t === 'recordPlace');
+	expect(style?.part.hSave['const.sn.styPaging']).toBe('color: red;');
+	const clear = acts('[page style="color: red;"][page clear=true][record_place][s]').find(v=> v.t === 'recordPlace');
+	expect(clear?.part.hSave['const.sn.styPaging']).toBe(INI_STYPAGE);
 });

@@ -11245,7 +11245,7 @@ function id({ arg: { heStage: e, sys: t, scrMng: n }, onClick: i, prev: l, next:
 		if (h.glslSrc) {
 			let { glslSrc: e, time: t, vague: r, ruleSrc: i, aLayNm: a } = h, o = performance.now(), s = w.current, c = oe.current, l = 1 - p, u = (a ? f[l].map((e) => a.includes(e.nm) ? e : f[p].find((t) => t.nm === e.nm) ?? e) : f[l]).filter(_).flatMap((e) => [e.src, ...e.aFace.map((e) => e.src)].filter((e) => e !== "")), d = null, m = !1;
 			return s && c && import("./TransGlsl.js").then(async ({ runGlslTrans: a }) => {
-				let l = i ? await n.resolveRuleSrc(i) : "";
+				let l = i ? await n.resolveRuleSrc(i).catch((e) => (n.myTrace(`[trans glsl=] ルール画像が読めません ${String(e)}`, "E"), "")) : "";
 				if (m) return;
 				let f = await a({
 					stageEl: c,

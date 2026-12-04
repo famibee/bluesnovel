@@ -321,3 +321,53 @@ it('transDone_nullで全レイヤ対象', ()=> {
 	const act = a.find(v=> v.t === 'chgStr' && v.nm === 'mes' && v.page === 'fore');
 	expect(act && act.t === 'chgStr' && splitCh(act.str)).toEqual([{c: 'う'}, {c: 'い'}]);
 });
+
+
+// ---- step()内で交換が済む場合。ScriptMngがアクションを反映するのはstep()の後なので、
+//	エンジンの蓄積はタグの時点で入れ替えておく
+
+const FB = `${LAYS}あ[ch page=back text=う][l]`;	// 表='あ'、裏='う'
+const plain = (str = '')=> splitCh(str).map(v=> v.c).join('');	// [ch]の装飾記法を除いた文字
+const lastFore = (a: T_ENGINE_ACTION[])=> {
+	const v = a.findLast(v=> v.t === 'chgStr' && v.nm === 'mes' && v.page === 'fore');
+	return plain(v?.t === 'chgStr' ? v.str : '');
+};
+const partFore = (a: T_ENGINE_ACTION[])=> plain(a.find(v=> v.t === 'recordPlace')?.part.hTxt['mes']);
+
+it('transDone_time=0の直後の本文は新しい表へ継ぎ足される', ()=> {
+	const se = new ScriptEngine('t1', `${FB}[trans time=0]い[s]`);
+	se.step();
+	expect(lastFore(se.step())).toBe('うい');
+	expect(plain(se.nowMarkPart().hTxt['mes'])).toBe('うい');
+});
+
+it('transDone_time=0直後の[record_place]は入れ替え後の本文を写す', ()=> {
+	const se = new ScriptEngine('t1', `${FB}[trans time=0][record_place][s]`);
+	se.step();
+	expect(partFore(se.step())).toBe('う');
+});
+
+it('transDone_[finish_trans]直後の[record_place]は入れ替え後の本文を写す', ()=> {
+	const se = new ScriptEngine('t1', `${FB}[trans time=500][l][finish_trans][record_place]い[s]`);
+	se.step();
+	se.step();
+	const a = se.step();
+	expect(partFore(a)).toBe('う');
+	expect(lastFore(a)).toBe('うい');
+});
+
+it('transDone_次の[trans]は前の演出分を畳む', ()=> {
+	const se = new ScriptEngine('t1', `${FB}[trans time=500][l][trans time=500][record_place][s]`);
+	se.step();
+	se.step();
+	expect(partFore(se.step())).toBe('う');
+});
+
+it('finishTransTxt_演出中の分だけを一度入れ替える', ()=> {
+	const se = new ScriptEngine('t1', `${FB}[trans time=500][l][s]`);
+	se.step();
+	se.step();
+	expect(plain(se.nowMarkPart().hTxt['mes'])).toBe('あ');
+	se.finishTransTxt();
+	expect(plain(se.nowMarkPart().hTxt['mes'])).toBe('う');
+});

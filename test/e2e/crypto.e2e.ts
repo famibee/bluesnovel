@@ -221,3 +221,10 @@ test('[trans glsl= rule=]にも復号したルール画像が渡る', async ({pa
 	expect(await traceText(page)).toBe('');
 });
 
+
+test('[trans glsl= rule=]のルール画像が取れなくても、ルール無しで演出する', async ({page})=> {
+	await page.route(/rule_lr/, r=> r.abort());
+	await page.keyboard.press('g');
+	await expect.poll(()=> traceText(page)).toContain('ルール画像が読めません');
+	await expect(page.locator('#skynovel canvas')).toHaveCount(1);
+});

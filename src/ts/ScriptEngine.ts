@@ -28,7 +28,7 @@ import {argBlendmode} from './Blendmode';
 import {plainTxt, A_R_ALIGN, type T_R_ALIGN} from './Txt';
 import {Log} from './Log';
 import {CH_DEF_NM, parseChStyle, type T_CH_STYLE} from './ChStyle';
-import {A_PAGE_TO, type T_PAGE_TO} from './PageLog';
+import {A_PAGE_TO, INI_STYPAGE, type T_PAGE_TO} from './PageLog';
 import type {T_BTN_STY} from '../components/TxtLayer';
 import {BTN_DEF_H, BTN_DEF_W} from '../components/Lay';
 import {hasLayCls} from '../sn/LayCls';
@@ -911,6 +911,7 @@ export class ScriptEngine {
 		this.#val.setNs('game', o.hSave);
 		this.#hTxt = {...o.hTxt};	// 古いしおり（hTxt導入前）は空＝次の本文から積み直しになる
 		this.#hTxtBk = {...o.hTxtBk};	// 更に古いしおり（hTxtBk導入前）も同様
+		this.#aTransPending = undefined;	// 復元前の[trans]は復元後の本文へ掛けない
 		// 既定文字レイヤも戻す（[current]はsave:へ書いてあるので、そこから引く）
 		this.#curTxtLayer = String(this.#val.get('save:const.sn.mesLayer') ?? this.#curTxtLayer);
 		// 履歴の復帰（本家 Log.ts:113 playback()）。保存時点の全ページを確定ページとして読み直し、
@@ -947,8 +948,18 @@ export class ScriptEngine {
 	//	新しい表の複製」にするが、値としては新しい裏＝古い裏のまま＝表だけ古い裏の値にすれば足りる。
 	//	これを呼ばずに[er]を挟まず[trans]すると、エンジンの蓄積（＝表専用だった名残）が
 	//	古い表のまま残り、次の本文が前の場面の文へ継ぎ足されてしまう（読み進めて実際に踏んだ不具合）。
-	//	タグ実行時ではなく演出完了時に呼ぶこと（ScriptMng#finishTrans()）。[trans]自体は
-	//	'skip'で読み進めが続くので、タグ実行時に写すと演出中に書いた本文が古い裏へ紛れ込む
+	//	呼ぶのは演出が完了する時点。[trans]自体は'skip'で読み進めが続くので、演出時間があるのに
+	//	タグ実行時に写すと、演出中に書いた本文が古い裏へ紛れ込む。
+	//	**step()の中で完了する場合（time=0・[finish_trans]・次の[trans]）はタグの時点で写す**。
+	//	ScriptMngがアクションを反映するのはstep()の後なので、そこで写すと、後続の本文が
+	//	古い表へ継ぎ足され、[record_place]も入れ替え前の本文を写してしまう
+	#aTransPending: string[] | null | undefined;	// 演出中の[trans]の対象（null=全レイヤ、undefined=演出なし）
+	finishTransTxt() {
+		const a = this.#aTransPending;
+		if (a === undefined) return;
+		this.#aTransPending = undefined;
+		this.transDone(a);
+	}
 	transDone(aLayNm: string[] | null) {
 		for (const nm of Object.keys(this.#hTxt)) {
 			if (aLayNm && ! aLayNm.includes(nm)) continue;
@@ -1630,7 +1641,11 @@ export class ScriptEngine {
 			//	そのまま受ける生WebGLパス（src/ts/TransGlsl.ts、lazy import）。ここでは中身を検証せず
 			//	ソース文字列のまま積む（&変数展開は共通の属性前処理#resolveTag()が済ませている）
 			// 既読スキップ中は演出せず即座に交換する（本家 #trans() の `time === 0 || isSkipping`）
-			aAct.push({t: 'trans', aLayNm, time: this.skipEnabled ? 0 : time,
+			this.finishTransTxt();	// 前の演出は[trans]が畳む
+			const msec = this.skipEnabled ? 0 : time;
+			if (msec > 0) this.#aTransPending = aLayNm;
+			else this.transDone(aLayNm);
+			aAct.push({t: 'trans', aLayNm, time: msec,
 				...args.rule !== undefined ? {rule: args.rule} : {},
 				...args.vague !== undefined
 					? {vague: ScriptEngine.#argNum('trans', 'vague', args.vague)} : {},
@@ -1653,6 +1668,7 @@ export class ScriptEngine {
 			// 本家のタグ本体は空（LayerMng.ts:102）で、実処理は「一部タグの直前に演出を畳む」
 			//	共通処理（ScriptIterator.ts:504 #setTag2FinishTrans）が受け持つ。
 			//	こちらはその共通処理をScriptMng側に持たせ、このタグはその引き金にした
+			this.finishTransTxt();
 			aAct.push({t: 'finishTrans'});
 			return 'skip';
 
@@ -2293,8 +2309,19 @@ export class ScriptEngine {
 			//	（本家も style/clear/to の判定より前に見る）
 			if (args.key !== undefined) aAct.push({t: 'pageKeys', aKey: args.key ? args.key.split(',') : []});
 			// style=・clear=は本家も「指定されていたらそれだけやって戻る」（to=とは同時に効かない）
-			if (args.style !== undefined) {aAct.push({t: 'pageStyle', style: args.style}); return 'skip'}
-			if (args.clear === 'true') {aAct.push({t: 'clearPageLog'}); return 'skip'}
+			//	save:への書き込みはここで行う（直後の[record_place]の写しに入るように）
+			if (args.style !== undefined) {
+				this.#val.setNochk('save:const.sn.styPaging', args.style);
+				aAct.push({t: 'pageStyle', style: args.style});
+				return 'skip';
+			}
+			if (args.clear === 'true') {
+				// 読み戻り中の見た目も既定へ戻す（本家同様）。[page place=N]の演じ直し先も消える
+				this.#val.setNochk('save:const.sn.styPaging', INI_STYPAGE);
+				this.setPageLogKey('');
+				aAct.push({t: 'clearPageLog'});
+				return 'skip';
+			}
 
 			// place=N（分家独自）：バックログ（本文履歴）の N 番目の行が指す場面へ跳ぶ。
 			//	N は const.sn.log.json の並び（テンプレ frames/_log.htm の行番号）。演じ直す
