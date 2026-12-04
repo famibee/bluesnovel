@@ -4485,7 +4485,14 @@ var Oc = class _ {
 		requestAnimationFrame(a);
 	}
 	#Pe(e) {
-		e.pause(), e.currentTime = e.duration;
+		if (e.pause(), Number.isFinite(e.duration)) {
+			e.currentTime = e.duration;
+			return;
+		}
+		let { src: t } = e;
+		e.addEventListener("loadedmetadata", () => {
+			e.src === t && Number.isFinite(e.duration) && (e.currentTime = e.duration);
+		}, { once: !0 });
 	}
 	#Fe = !1;
 	#Ie = 0;

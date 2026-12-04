@@ -14,9 +14,28 @@
 
 import {expect, test} from '@playwright/test';
 import type {Page} from '@playwright/test';
-import {gotoSn, mesStr, pressKey, pressKeyToWaitMark, waitIdle} from './snPage';
+import {gotoSn, mesStr, pressKey, pressKeyToWaitMark, traceText, waitIdle} from './snPage';
 
 test.beforeEach(async ({page})=> {await gotoSn(page, 'movie')});
+
+// [wv fn=movie2]の待ちに入ってから、打ち切りのキーを押す。
+//	[wv]は<video>がDOMに現れてから待ちに入るので、**再生が始まるのを見てから**でないとキーが失われる。
+//	再生を極端に遅くして自然終了が起きないようにする＝続きが流れれば打ち切れたと分かる
+//	（時間を測ると高負荷で落ちる）
+async function skipWv(page: Page) {
+	await pressKey(page, 'Space');	// [lay fn=movie2][wv fn=movie2]
+	await page.waitForFunction(()=> {
+		const v = document.querySelector<HTMLVideoElement>('#skynovel [data-page="fore"] [data-lay="base"] video[src*="movie2"]');
+		if (! v || v.paused || v.ended) return false;
+		v.playbackRate = 0.0625;	// 2秒の動画が32秒に伸びる
+		return true;
+	});
+	await page.evaluate(()=> new Promise<void>(re=> requestAnimationFrame(()=> requestAnimationFrame(()=> re()))));
+	expect(await mesStr(page)).toBe('');	// まだ待っている
+	await page.keyboard.press('Space');
+	await expect.poll(()=> mesStr(page), {timeout: 10_000}).toBe('うちきり');
+	await waitIdle(page);
+}
 
 test('[lay fn=movie]は<img>でなく<video>を描画する', async ({page})=> {
 	const video = page.locator('#skynovel [data-page="fore"] [data-lay="base"] video');
@@ -25,26 +44,43 @@ test('[lay fn=movie]は<img>でなく<video>を描画する', async ({page})=> {
 });
 
 test('[wv]は動画の自然終了（ended）まで進行を止める', async ({page})=> {
-	// ページを開いた直後はまだ[wv]で待っている（動画は2秒、クリック無しで自然終了を待つ）
-	expect(await mesStr(page)).toBe('');
+	// 見るのは順序＝動画のendedより後に続きの本文が出ること。「開いた直後は本文が空」を
+	//	見る形だと、高負荷では確かめる前に2秒の動画が終わるので、ページ内で順に記録して開き直す
+	await page.addInitScript(()=> {
+		const log: string[] = (globalThis as any).__ev = [];
+		document.addEventListener('ended', ()=> {log.push('ended')}, true);
+		new MutationObserver(()=> {
+			if (! log.includes('text') && document.querySelector('#skynovel [data-page="fore"] [data-lay-txt="mes"]')?.textContent?.includes('ど')) log.push('text');
+		}).observe(document, {subtree: true, childList: true, characterData: true});
+	});
+	await gotoSn(page, 'movie');
 
-	await expect.poll(async ()=> mesStr(page), {timeout: 6_000}).toBe('どうがしゅうりょう');
+	await expect.poll(async ()=> mesStr(page), {timeout: 10_000}).toBe('どうがしゅうりょう');
+	await expect.poll(()=> page.evaluate(()=> (globalThis as any).__ev.slice(0, 2))).toEqual(['ended', 'text']);
 });
 
 test('[wv]待機中のクリックで打ち切れる', async ({page})=> {
 	await expect.poll(async ()=> mesStr(page), {timeout: 6_000}).toBe('どうがしゅうりょう');
 	await waitIdle(page);
 
-	// 1回目のSpaceで[lay fn=movie2][wv fn=movie2]まで進み、待ちに入る
-	await pressKey(page, 'Space');
-	expect(await mesStr(page)).toBe('');
+	// [wv]待機中のクリックは、自然終了を待たず打ち切れる（canskip既定=true。[ws]/[wf]の既定falseとは逆）
+	await skipWv(page);
+});
 
-	// 2回目のSpaceが「[wv]待機中のクリック」として扱われ、自然終了（2秒）を待たず
-	//	打ち切れることを見る（canskip既定=true。[ws]/[wf]の既定falseとは逆）
-	const t0 = Date.now();
-	await pressKey(page, 'Space');
-	expect(await mesStr(page)).toBe('うちきり');
-	expect(Date.now() - t0).toBeLessThan(1_500);	// 自然終了（2秒）より十分速い
+test('動画の読み込み前（長さが不明）に打ち切っても、1回のキーで先へ進む', async ({page})=> {
+	let release = ()=> {};
+	const gate = new Promise<void>(re=> {release = re});
+	await page.route(/movie2\.mp4/, async r=> {await gate; await r.continue()});
+	await expect.poll(()=> mesStr(page), {timeout: 10_000}).toBe('どうがしゅうりょう');
+	await waitIdle(page);
+
+	await pressKey(page, 'Space');	// [lay fn=movie2][wv fn=movie2]。movie2は応答を止めてある
+	await expect(page.locator('#skynovel [data-page="fore"] video[src*="movie2"]')).toHaveCount(1);
+	await page.evaluate(()=> new Promise<void>(re=> requestAnimationFrame(()=> requestAnimationFrame(()=> re()))));
+	await page.keyboard.press('Space');
+	await expect.poll(()=> mesStr(page), {timeout: 5_000}).toBe('うちきり');
+	expect(await traceText(page)).toBe('');
+	release();
 });
 
 // backpage-perf.md「不可視 back ページで <video> がデコードを続ける」対応。
@@ -56,9 +92,7 @@ const vidTime = (page: Page, pg: 'fore' | 'back')=> page
 test('[trans]後の不可視 back ページで <video> が pause され、戻すと再開する', async ({page})=> {
 	await expect.poll(async ()=> mesStr(page), {timeout: 6_000}).toBe('どうがしゅうりょう');
 	await waitIdle(page);
-	await pressKey(page, 'Space');				// [lay fn=movie2][wv fn=movie2] → 待ちに入る
-	await pressKey(page, 'Space');				// [wv]打ち切り → 「うちきり」
-	expect(await mesStr(page)).toBe('うちきり');
+	await skipWv(page);							// [wv]打ち切り → 「うちきり」
 	await pressKeyToWaitMark(page, 'Space');		// [lay fn=movie]×2 → 「さいせいちゅう」
 	expect(await mesStr(page)).toBe('さいせいちゅう');
 
@@ -82,6 +116,5 @@ test('[trans]後の不可視 back ページで <video> が pause され、戻す
 	const f1 = await vidTime(page, 'fore');
 	expect(f1.paused).toBe(false);
 	expect(f1.t).toBeGreaterThanOrEqual(b1.t);	// 止まった位置以上（巻き戻っていない）
-	await page.waitForTimeout(250);
-	expect((await vidTime(page, 'fore')).t).toBeGreaterThan(f1.t);	// 進んでいる
+	await expect.poll(async ()=> (await vidTime(page, 'fore')).t).toBeGreaterThan(f1.t);	// 進んでいる
 });

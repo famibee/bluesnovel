@@ -1344,7 +1344,14 @@ export class ScriptMng {
 	// 本家 SpritesMng.stopVideo()相当。#hFn2hveからの先削除によるリークは移植しない（todo.md参照）
 	#stopVideo(ve: HTMLVideoElement) {
 		ve.pause();
-		ve.currentTime = ve.duration;
+		if (Number.isFinite(ve.duration)) {ve.currentTime = ve.duration; return}
+
+		// 読み込み前は長さが不明（NaN）で、代入すると例外になる＝呼び出し元が先へ進めなくなる。
+		//	分かってから末尾へ送る（その間に別の動画へ差し替わっていたら何もしない）
+		const {src} = ve;
+		ve.addEventListener('loadedmetadata', ()=> {
+			if (ve.src === src && Number.isFinite(ve.duration)) ve.currentTime = ve.duration;
+		}, {once: true});
 	}
 
 	// 停止点（[l][p][s]）かスクリプト終端まで進める。
