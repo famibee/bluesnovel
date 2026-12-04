@@ -10,7 +10,7 @@ import {useStore} from '../store/store';
 import {CH_DEF_NM, CH_IN_DEF, CH_OUT_DEF, chStyleAnim, chStyleAnimOut} from '../ts/ChStyle';
 import {Kinsoku, type T_KIN_CH} from '../ts/Hyphenation';
 import {type T_CH, type T_LNK, type T_R_ALIGN} from '../ts/Txt';
-import {aniSpriteClass, loadSheet, type T_SHEET} from '../ts/Sprite';
+import {aniSpriteClass, loadSheet, withPicUrl, type T_SHEET} from '../ts/Sprite';
 import {hintMng} from '../ts/Hint';
 import {CmnLib} from '../sn/CmnLib';
 import {focusMng} from '../ts/FocusMng';
@@ -1143,9 +1143,11 @@ function elGraph(box: HTMLElement, src: string, o: Pick<T_CH, 'gw' | 'gh' | 'gx'
 	}
 
 	if (! src.endsWith('.json')) {
-		box.style.backgroundImage = `url(${JSON.stringify(src)})`;
 		box.style.backgroundRepeat = 'no-repeat';
 		box.style.backgroundSize = 'contain';
+		// **復号はここで**：ストアのch.srcは元のパスのまま持つ（Blob URLを持たせると
+		//	セーブデータに残り、次の起動で死んだURLになる）
+		withPicUrl(src, url=> {box.style.backgroundImage = `url(${JSON.stringify(url)})`});
 		return;
 	}
 

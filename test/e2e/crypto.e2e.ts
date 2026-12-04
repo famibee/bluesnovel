@@ -8,13 +8,13 @@
 // 暗号化アセット（sys.arg.crypto）のリソース検査。
 //	シナリオと資材は test/e2e/app/mkPrjCrypto.ts が生成する（鍵はE2E専用の使い捨て。
 //	test/e2e/app/snsys_pre.ts が最小の複号プラグインとして最終形を持つ）。
-//	画像・アニメpngシート・音声・[add_frame]（HTML本体＋フレーム内画像）・[trans rule=]の経路を、
+//	画像・アニメpngシート・音声・[add_frame]（HTML本体＋フレーム内画像）・[trans rule=]・[graph]の経路を、
 //	1本のシナリオで通しで見る。動画は対象外（todo.md「暗号化mp4はffmpeg依存が重い」）。
 //	改竄検査（path.jsonの`:id`ハッシュ照合）はConfigBase.ts側のロジックを
 //	test/ConfigBase_crypto.test.tsで別途検証済み
 
 import {expect, test} from '@playwright/test';
-import {gainNodeCount, gotoSn, mesStr, pressKey, traceText, waitWaitMark} from './snPage';
+import {gainNodeCount, gotoSn, mesStr, pressKey, pressKeyToWaitMark, traceText, waitWaitMark} from './snPage';
 
 test.beforeEach(async ({page})=> {await gotoSn(page, 'crypto')});
 
@@ -97,11 +97,69 @@ test('暗号化HTMLフレームと、フレーム内の暗号化画像が復号�
 	expect(await traceText(page)).toBe('');
 });
 
+test('暗号化インライン画像([graph])が静止画・アニメpngシートとも復号される', async ({page})=> {
+	for (let i = 0; i < 4; ++i) await pressKey(page, 'Space');
+	await page.keyboard.press('Space');
+	await seeText(page, 'ふれーむ。');
+	await waitWaitMark(page);
+	await pressKeyToWaitMark(page, 'Space');
+
+	// 本文内で背景画像を持つ要素のURL。2つとも復号したBlob URLで、画像として読める
+	const readBg = ()=> page.$$eval('#skynovel [data-page="fore"] [data-lay-txt="mes"] *', async aEl=> {
+		const aUrl = aEl.map(el=> /^url\("(.+)"\)$/.exec(getComputedStyle(el).backgroundImage)?.[1] ?? '')
+			.filter(u=> u !== '');
+		return Promise.all(aUrl.map(async u=> {
+			const img = new Image;
+			img.src = u;
+			const ok = await img.decode().then(()=> true, ()=> false);
+			return `${u.split(':')[0]!}:${String(ok)}`;
+		}));
+	});
+	await expect.poll(readBg, {timeout: 10_000}).toEqual(['blob:true', 'blob:true']);
+	expect(await traceText(page)).toBe('');
+});
+
+test('暗号化画像ボタンは、別セッションで[load]しても復号されて表示される', async ({page})=> {
+	// ボタンの絵（pic=の背景と、b_pic=の::before）のURL
+	const btnUrls = ()=> page.$$eval('#skynovel [data-page="fore"] *', aEl=> aEl.flatMap(el=>
+		[getComputedStyle(el), getComputedStyle(el, '::before')]
+		.map(st=> /^url\("(blob:.+)"\)$/.exec(st.backgroundImage)?.[1] ?? '')
+		.filter(u=> u !== '')));
+	// そのURLが今も生きているか。**img.decode()では見ない**：無効になったBlob URLでも
+	//	メモリキャッシュの絵で成功してしまう
+	const alive = (aUrl: string[])=> page.evaluate(aUrl=> Promise.all(
+		aUrl.map(u=> fetch(u).then(r=> r.ok, ()=> false))), aUrl);
+	const readAlive = async ()=> alive(await btnUrls());
+	const OK = [true, true, true, true];	// 画像レイヤのシート、文字レイヤのb_pic、ボタンのpic=とb_pic=
+
+	for (let i = 0; i < 4; ++i) await pressKey(page, 'Space');
+	await page.keyboard.press('Space');
+	await seeText(page, 'ふれーむ。');
+	await waitWaitMark(page);
+	await pressKeyToWaitMark(page, 'Space');	// [graph]のページ
+	await pressKeyToWaitMark(page, 'Space');	// ボタンのページ
+	await expect.poll(readAlive, {timeout: 10_000}).toEqual(OK);
+	const aOld = await btnUrls();
+	await pressKeyToWaitMark(page, 'Space');	// [save]
+	// 書き込みは最短500ms間隔にまとめられる（SaveMng.flush()）ので、書けるまで待つ
+	await expect.poll(()=> page.evaluate(()=> Object.entries(localStorage)
+		.some(([k, v])=> k.includes('bluesnovel_e2e_crypto') && String(v).includes('bpic'))), {timeout: 10_000}).toBe(true);
+
+	// 開き直す＝前のセッションのBlob URLは無効になる
+	await gotoSn(page, 'crypto');
+	await page.keyboard.press('l');
+	await seeText(page, 'ぼたん。');
+	await expect.poll(readAlive, {timeout: 10_000}).toEqual(OK);
+	expect((await btnUrls()).filter(u=> aOld.includes(u))).toEqual([]);	// 作り直されている
+	expect(await traceText(page)).toBe('');
+});
+
 test('暗号化ルール画像が復号されて[trans rule=…]のマスクになる', async ({page})=> {
 	for (let i = 0; i < 4; ++i) await pressKey(page, 'Space');
 	await page.keyboard.press('Space');
 	await seeText(page, 'ふれーむ。');
 	await waitWaitMark(page);
+	for (let i = 0; i < 3; ++i) await pressKeyToWaitMark(page, 'Space');	// [graph]・ボタン・保存
 	await page.keyboard.press('Space');
 
 	await expect(page.locator('#sn_rule_msk image')).toHaveAttribute('href', /^blob:/);

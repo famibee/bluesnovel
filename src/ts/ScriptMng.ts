@@ -1593,7 +1593,7 @@ export class ScriptMng {
 	//	論理名（fn/tex/b_pic）はJSONスナップショットに残ったまま（[dump_lay]・デバッグ用に消さない
 	//	約束のfn/src。Fx.ts T_FX.tex/texSrcも同じ流儀）なので、そこから#searchPic()＋#decryptPic()を
 	//	やり直してsrc/texSrcだけを差し替える（fn/tex自体・その他のfx params等はいじらない）。
-	//	対象はgrpレイヤの基本画像・face・aFxのtex、文字レイヤのb_pic。プラグインレイヤー
+	//	対象はgrpレイヤの基本画像・face・aFxのtex、文字レイヤのb_picとボタンのpic/b_pic。プラグインレイヤー
 	//	（isGrpLay/isTxtLayどちらも false）はstoreに中身を持たないのでここでは触らない。
 	//	各エントリの解決は互いに独立なので、レイヤ・ページをまたいで1本のPromise.allにまとめて並行化する
 	//	（層/ページごとにawaitで直列にすると、画像枚数ぶんのfetch+復号待ちが積み上がってしまう）
@@ -1621,6 +1621,19 @@ export class ScriptMng {
 					const bPic = e.b_pic;
 					if (bPic) aJob.push(this.#decryptPic(this.#searchPic('lay', bPic)).then(src=>
 						this.$fncs.chgBPic({nm: e.nm, page, fn: bPic, src})));
+					// [button pic=/b_pic=]：sty.pic/b_picが論理名、sty.src/b_srcが解決済みURL
+					for (const {nm, sty} of e.aBtn) {
+						const {pic, b_pic} = sty ?? {};
+						if (! pic && ! b_pic) continue;
+						aJob.push((async ()=> {
+							const [src, b_src] = await Promise.all([
+								pic ? this.#decryptPic(this.#searchPic('button pic', pic)) : undefined,
+								b_pic ? this.#decryptPic(this.#searchPic('button b_pic', b_pic)) : undefined,
+							]);
+							this.$fncs.chgBtnPic({layerNm: e.nm, page, nm,
+								...(src !== undefined ? {src} : {}), ...(b_src !== undefined ? {b_src} : {})});
+						})());
+					}
 				}
 			}
 		}

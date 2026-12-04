@@ -74,6 +74,7 @@ const SN = `; 暗号化アセット（sys.arg.crypto）のリソース検査用�
 [add_lay layer=bg class=grp]
 [add_lay layer=mes class=txt]
 [current layer=mes]
+[event global=true key=l label=*load]
 はじめ。[p]
 
 ; 暗号化画像 → ts/Crypto.ts の decryptPicUrl が fetch→decAB→Blob URL 化する
@@ -100,10 +101,28 @@ const SN = `; 暗号化アセット（sys.arg.crypto）のリソース検査用�
 [add_frame id=frm src=frm]
 ふれーむ。[p]
 
+; 暗号化インライン画像 → TxtLayerのelGraphが複号する（静止画と、アニメpngシートの2経路）
+[er]
+ぐらふ[graph pic=pic][graph pic=clock]。[p]
+
+; 暗号化画像ボタン（pic=/b_pic=）。[l]で復号を待ってから保存する。
+;	別セッションの[load]（lキー）でも出ること＝#refreshCryptoAssets()がURLを作り直す
+[er]
+[button layer=mes page=fore nm=b1 pic=pic label=*load]
+[button layer=mes page=fore nm=b2 text=ぼたん b_pic=bpic left=200 label=*load]
+ぼたん。[l]
+; [save]の後ろに本文は置かない（ロード後はここから流れ直すので、本文を比べやすくする）
+[record_place]
+[save place=1]
+[l]
+
 ; 暗号化ルール画像 → Stageがマスクへ渡す前にScriptMng#resolveRuleSrcが複号する
 [er]
 [trans time=9000000 rule=rule_lr]
 [s]
+
+*load
+[load place=1]
 `;
 // フレーム内の画像差し替え規約はprj_frame/yesno.htmlと同じ（sn_repRes(setImg)を受け取り、
 //	各<img data-src>へ適用する）。frame_pic はpath.jsonに載る拡張子なしの論理名

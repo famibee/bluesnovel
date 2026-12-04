@@ -3,7 +3,7 @@ import { a as l, t as u } from "./CmnLib.js";
 import { PROTOCOL_USERDATA as d } from "./Config.js";
 import { n as f } from "./ConfigBase.js";
 import { t as p } from "./fxRegistry.js";
-import { o as m, r as h } from "./Sprite.js";
+import { r as m, s as h } from "./Sprite.js";
 import { t as g } from "./FocusMng.js";
 import { n as _ } from "./LayCls.js";
 import { a as v, i as y, n as b, r as x, t as S } from "./Snapshot.js";
@@ -184,7 +184,7 @@ var ne = class e {
 		if (/^(?:[a-z][a-z\d+\-.]*:|\/)/i.test(t)) return t;
 		try {
 			let e = this.searchPath(t, f.SP_GSM);
-			return await m(e, this.crypto, this.fetch, this.decAB);
+			return await h(e, this.crypto, this.fetch, this.decAB);
 		} catch {
 			return e + t.replace(/^\.\//, "");
 		}
@@ -3990,7 +3990,7 @@ var Mc = class _ {
 			let { fore: e, back: t } = this.$fncs.getPages(), n = (e) => {
 				if (!e) return;
 				let t = e.left ?? 0, n = e.top ?? 0, r = w(e) ? (() => {
-					let t = h(e.src);
+					let t = m(e.src);
 					return {
 						w: t?.w ?? 0,
 						h: t?.h ?? 0
@@ -4815,6 +4815,19 @@ var Mc = class _ {
 				fn: t,
 				src: n
 			})));
+			for (let { nm: t, sty: r } of e.aBtn) {
+				let { pic: a, b_pic: o } = r ?? {};
+				(a || o) && n.push((async () => {
+					let [n, r] = await Promise.all([a ? this.#et(this.#Qe("button pic", a)) : void 0, o ? this.#et(this.#Qe("button b_pic", o)) : void 0]);
+					this.$fncs.chgBtnPic({
+						layerNm: e.nm,
+						page: i,
+						nm: t,
+						...n === void 0 ? {} : { src: n },
+						...r === void 0 ? {} : { b_src: r }
+					});
+				})());
+			}
 		}
 		await Promise.all(n);
 	}
@@ -4886,7 +4899,7 @@ var Mc = class _ {
 		}
 	}
 	#et(e) {
-		return m(e, this.sys.crypto, this.sys.fetch, (e) => this.sys.decAB(e));
+		return h(e, this.sys.crypto, this.sys.fetch, (e) => this.sys.decAB(e));
 	}
 	#tt = /* @__PURE__ */ new Map();
 	resolveRuleSrc(e) {
