@@ -13,7 +13,7 @@
 //	改竄検査（path.jsonの`:id`ハッシュ照合）はConfigBase.ts側のロジックを
 //	test/ConfigBase_crypto.test.tsで別途検証済み
 
-import {expect, test} from '@playwright/test';
+import {expect, test, type Page} from '@playwright/test';
 import {gainNodeCount, gotoSn, mesStr, pressKey, pressKeyToWaitMark, traceText, waitWaitMark} from './snPage';
 
 test.beforeEach(async ({page})=> {await gotoSn(page, 'crypto')});
@@ -119,39 +119,56 @@ test('暗号化インライン画像([graph])が静止画・アニメpngシー�
 	expect(await traceText(page)).toBe('');
 });
 
-test('暗号化画像ボタンは、別セッションで[load]しても復号されて表示される', async ({page})=> {
-	// ボタンの絵（pic=の背景と、b_pic=の::before）のURL
-	const btnUrls = ()=> page.$$eval('#skynovel [data-page="fore"] *', aEl=> aEl.flatMap(el=>
-		[getComputedStyle(el), getComputedStyle(el, '::before')]
-		.map(st=> /^url\("(blob:.+)"\)$/.exec(st.backgroundImage)?.[1] ?? '')
-		.filter(u=> u !== '')));
-	// そのURLが今も生きているか。**img.decode()では見ない**：無効になったBlob URLでも
-	//	メモリキャッシュの絵で成功してしまう
-	const alive = (aUrl: string[])=> page.evaluate(aUrl=> Promise.all(
-		aUrl.map(u=> fetch(u).then(r=> r.ok, ()=> false))), aUrl);
-	const readAlive = async ()=> alive(await btnUrls());
-	const OK = [true, true, true, true];	// 画像レイヤのシート、文字レイヤのb_pic、ボタンのpic=とb_pic=
+// ボタンの絵（pic=の背景と、b_pic=の::before）のURL
+const btnUrls = (page: Page)=> page.$$eval('#skynovel [data-page="fore"] *', aEl=> aEl.flatMap(el=>
+	[getComputedStyle(el), getComputedStyle(el, '::before')]
+	.map(st=> /^url\("(blob:.+)"\)$/.exec(st.backgroundImage)?.[1] ?? '')
+	.filter(u=> u !== '')));
+// そのURLが今も生きているか。**img.decode()では見ない**：無効になったBlob URLでも
+//	メモリキャッシュの絵で成功してしまう
+const alive = (page: Page, aUrl: string[])=> page.evaluate(aUrl=> Promise.all(
+	aUrl.map(u=> fetch(u).then(r=> r.ok, ()=> false))), aUrl);
+const readAlive = async (page: Page)=> alive(page, await btnUrls(page));
+const OK = [true, true, true, true];	// 画像レイヤのシート、文字レイヤのb_pic、ボタンのpic=とb_pic=
 
+// ボタンのページを[save place=1]して、書けるまで待つ。返すのは保存時点の絵のURL
+async function saveBtnPage(page: Page) {
 	for (let i = 0; i < 4; ++i) await pressKey(page, 'Space');
 	await page.keyboard.press('Space');
 	await seeText(page, 'ふれーむ。');
 	await waitWaitMark(page);
 	await pressKeyToWaitMark(page, 'Space');	// [graph]のページ
 	await pressKeyToWaitMark(page, 'Space');	// ボタンのページ
-	await expect.poll(readAlive, {timeout: 10_000}).toEqual(OK);
-	const aOld = await btnUrls();
+	await expect.poll(()=> readAlive(page), {timeout: 10_000}).toEqual(OK);
+	const aOld = await btnUrls(page);
 	await pressKeyToWaitMark(page, 'Space');	// [save]
 	// 書き込みは最短500ms間隔にまとめられる（SaveMng.flush()）ので、書けるまで待つ
 	await expect.poll(()=> page.evaluate(()=> Object.entries(localStorage)
 		.some(([k, v])=> k.includes('bluesnovel_e2e_crypto') && String(v).includes('bpic'))), {timeout: 10_000}).toBe(true);
+	return aOld;
+}
+
+test('暗号化画像ボタンは、別セッションで[load]しても復号されて表示される', async ({page})=> {
+	const aOld = await saveBtnPage(page);
 
 	// 開き直す＝前のセッションのBlob URLは無効になる
 	await gotoSn(page, 'crypto');
 	await page.keyboard.press('l');
 	await seeText(page, 'ぼたん。');
-	await expect.poll(readAlive, {timeout: 10_000}).toEqual(OK);
-	expect((await btnUrls()).filter(u=> aOld.includes(u))).toEqual([]);	// 作り直されている
+	await expect.poll(()=> readAlive(page), {timeout: 10_000}).toEqual(OK);
+	expect((await btnUrls(page)).filter(u=> aOld.includes(u))).toEqual([]);	// 作り直されている
 	expect(await traceText(page)).toBe('');
+});
+
+test('[load]で画像1枚の復号に失敗しても、他は表示して先へ進む', async ({page})=> {
+	await saveBtnPage(page);
+	await gotoSn(page, 'crypto');
+	await page.route(/prj_crypto\/bpic\.png/, r=> r.abort());	// 文字レイヤとボタンのb_pic
+	await page.keyboard.press('l');
+	await seeText(page, 'ぼたん。');
+	await waitWaitMark(page);	// ロードは中断せず、[l]まで流れる
+	await expect.poll(async ()=> (await readAlive(page)).filter(Boolean).length, {timeout: 10_000}).toBe(2);	// シートとpic=
+	expect(await traceText(page)).toContain('bpic');
 });
 
 test('暗号化ルール画像が復号されて[trans rule=…]のマスクになる', async ({page})=> {
@@ -165,5 +182,20 @@ test('暗号化ルール画像が復号されて[trans rule=…]のマスクに�
 	await expect(page.locator('#sn_rule_msk image')).toHaveAttribute('href', /^blob:/);
 	// マスクはルール画像のloadで掛かる＝復号した中身が画像として読めている
 	await expect(page.locator('#skynovel [data-page="fore"]')).toHaveAttribute('style', /sn_rule_msk/);
+	expect(await traceText(page)).toBe('');
+});
+
+test('[record_place]が復号を待たずに写した画像も、[reload_script]で表示される', async ({page})=> {
+	const src = ()=> page.evaluate(()=> document.querySelector('#skynovel [data-page="fore"] [data-lay="bg"] img')?.getAttribute('src') ?? '');
+	await page.keyboard.press('r');
+	await seeText(page, 'りろーど。');
+	await waitWaitMark(page);
+	await expect.poll(src).toMatch(/^blob:/);
+
+	await pressKey(page, 'Space');	// [s]（待ちマーカーが消える）
+	await expect.poll(()=> page.evaluate(()=> (globalThis as any).__sn.store.getState().wait)).toBeNull();
+	await page.keyboard.press('t');
+	await waitWaitMark(page);	// 読み直して[l]まで流れ直した
+	await expect.poll(src).toMatch(/^blob:/);
 	expect(await traceText(page)).toBe('');
 });

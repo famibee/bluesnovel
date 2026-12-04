@@ -1531,12 +1531,11 @@ export class ScriptMng {
 			engine.restoreMarkPart(mark);
 			this.#restoreLoopSnd(engine);		// BGM等の復元（本家 SoundMng.playLoopFromSaveObj()）
 			this.$fncs.replace(mark.sPages);	// 表裏ページを丸ごと戻す
-			// crypto:true構成の[load]（永続化されたしおり＝別セッションのものかもしれない）だけ、
-			//	画像・テクスチャのsrc/texを再解決し直す。Blob URL（URL.createObjectURL）はドキュメント
-			//	寿命限りなので、replace()直後のsrc/texは前セッションの死んだBlob URLのことがある
-			//	（#refreshCryptoAssets参照）。[reload_script]の#markは今のセッションで作ったばかりの
-			//	スナップショットなのでBlob URLはまだ生きている＝対象外（呼んでも無駄なfetchが増えるだけ）
-			if (act.t === 'load' && this.sys.crypto) await this.#refreshCryptoAssets();
+			// crypto:true構成は画像・テクスチャのsrcを論理名から作り直す（#refreshCryptoAssets参照）。
+			//	・[load]：しおりのBlob URLは前セッションのもので、死んでいることがある
+			//	・[reload_script]：URLは生きていても、復号を待たずに[record_place]したしおりは
+			//	  srcが空のまま
+			if (this.sys.crypto) await this.#refreshCryptoAssets();
 			this.#plgLayMng.setPageState(this.$fncs.getForeIdx(), false);	// 復元後の foreIdx を先に伝える
 			this.#plgLayMng.playback(mark.hPlgLay, []);
 			this.#pageLog.clear();				// 読み戻し履歴は繋がらないので捨てる
@@ -1588,7 +1587,7 @@ export class ScriptMng {
 		this.#goSafe();
 	}
 
-	// crypto:true構成の[load]専用（#procLoad参照）：Blob URL（URL.createObjectURL）はドキュメント
+	// crypto:true構成の[load]／[reload_script]用（#procLoad参照）：Blob URL（URL.createObjectURL）はドキュメント
 	//	寿命限りなので、replace()直後のsrc/texSrcは前セッションの死んだBlob URLのことがある。
 	//	論理名（fn/tex/b_pic）はJSONスナップショットに残ったまま（[dump_lay]・デバッグ用に消さない
 	//	約束のfn/src。Fx.ts T_FX.tex/texSrcも同じ流儀）なので、そこから#searchPic()＋#decryptPic()を
@@ -1600,10 +1599,15 @@ export class ScriptMng {
 	async #refreshCryptoAssets() {
 		const {fore, back} = this.$fncs.getPages();
 		const aJob: Promise<void>[] = [];
+		// 1枚の失敗で[load]全体を止めない（その絵だけ出ない。#searchPic()の'E'と同じ扱い）
+		const addJob = (nm: string, p: Promise<unknown>)=> {aJob.push(p.then(
+			()=> {},
+			(err: unknown)=> {this.myTrace(`[load] 画像を復号できません fn:${nm} ${String(err)}`, 'E')},
+		))};
 		for (const [aLay, page] of [[fore, 'fore'], [back, 'back']] as const) {
 			for (const e of aLay) {
 				if (isGrpLay(e)) {
-					if (e.fn) aJob.push((async ()=> {
+					if (e.fn) addJob(e.fn, (async ()=> {
 						const [src, aFace] = await Promise.all([
 							this.#decryptPic(this.#searchPic('lay', e.fn)),
 							Promise.all(e.aFace.map(async f=> ({...f, src: await this.#decryptPic(this.#searchPic('add_face', f.fn))}))),
@@ -1613,19 +1617,19 @@ export class ScriptMng {
 					for (const fx of e.aFx ?? []) {
 						const tex = fx.tex;
 						if (! tex) continue;
-						aJob.push(this.#resolveFxTex(tex).then(texSrc=>
+						addJob(tex, this.#resolveFxTex(tex).then(texSrc=>
 							this.$fncs.chgFx({aLayNm: [e.nm], page, mode: 'add', fx: {...fx, texSrc}})));
 					}
 				}
 				else if (isTxtLay(e)) {
 					const bPic = e.b_pic;
-					if (bPic) aJob.push(this.#decryptPic(this.#searchPic('lay', bPic)).then(src=>
+					if (bPic) addJob(bPic, this.#decryptPic(this.#searchPic('lay', bPic)).then(src=>
 						this.$fncs.chgBPic({nm: e.nm, page, fn: bPic, src})));
 					// [button pic=/b_pic=]：sty.pic/b_picが論理名、sty.src/b_srcが解決済みURL
 					for (const {nm, sty} of e.aBtn) {
 						const {pic, b_pic} = sty ?? {};
 						if (! pic && ! b_pic) continue;
-						aJob.push((async ()=> {
+						addJob([pic, b_pic].filter(Boolean).join(','), (async ()=> {
 							const [src, b_src] = await Promise.all([
 								pic ? this.#decryptPic(this.#searchPic('button pic', pic)) : undefined,
 								b_pic ? this.#decryptPic(this.#searchPic('button b_pic', b_pic)) : undefined,

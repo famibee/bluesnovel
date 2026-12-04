@@ -4635,7 +4635,7 @@ var Oc = class _ {
 			try {
 				let n = e.t === "reloadScript" ? this.#y : this.#m.getMark(e.place);
 				if (!n) throw e.t === "reloadScript" ? "[record_place]がまだ実行されていません" : `place=${String(e.place)} は存在しません`;
-				if (t.restoreMarkPart(n), this.#we(t), this.$fncs.replace(n.sPages), e.t === "load" && this.sys.crypto && await this.#He(), this.#E.setPageState(this.$fncs.getForeIdx(), !1), this.#E.playback(n.hPlgLay, []), this.#c.clear(), this.#l = void 0, this.#P = !1, e.t === "load" && e.doRec !== !1 && (this.#y = { ...n }), e.t === "load" && e.index !== void 0) {
+				if (t.restoreMarkPart(n), this.#we(t), this.$fncs.replace(n.sPages), this.sys.crypto && await this.#He(), this.#E.setPageState(this.$fncs.getForeIdx(), !1), this.#E.playback(n.hPlgLay, []), this.#c.clear(), this.#l = void 0, this.#P = !1, e.t === "load" && e.doRec !== !1 && (this.#y = { ...n }), e.t === "load" && e.index !== void 0) {
 					let n = await this.#b(e.fn || t.fn);
 					t.switchScript(n, "", e.index), this.#F = !1, this.#N();
 					return;
@@ -4657,9 +4657,13 @@ var Oc = class _ {
 		}
 	}
 	async #He() {
-		let { fore: e, back: t } = this.$fncs.getPages(), n = [];
-		for (let [r, i] of [[e, "fore"], [t, "back"]]) for (let e of r) if (T(e)) {
-			e.fn && n.push((async () => {
+		let { fore: e, back: t } = this.$fncs.getPages(), n = [], r = (e, t) => {
+			n.push(t.then(() => {}, (t) => {
+				this.myTrace(`[load] 画像を復号できません fn:${e} ${String(t)}`, "E");
+			}));
+		};
+		for (let [n, i] of [[e, "fore"], [t, "back"]]) for (let e of n) if (T(e)) {
+			e.fn && r(e.fn, (async () => {
 				let [t, n] = await Promise.all([this.#et(this.#Qe("lay", e.fn)), Promise.all(e.aFace.map(async (e) => ({
 					...e,
 					src: await this.#et(this.#Qe("add_face", e.fn))
@@ -4675,8 +4679,8 @@ var Oc = class _ {
 				});
 			})());
 			for (let t of e.aFx ?? []) {
-				let r = t.tex;
-				r && n.push(this.#ot(r).then((n) => this.$fncs.chgFx({
+				let n = t.tex;
+				n && r(n, this.#ot(n).then((n) => this.$fncs.chgFx({
 					aLayNm: [e.nm],
 					page: i,
 					mode: "add",
@@ -4688,15 +4692,15 @@ var Oc = class _ {
 			}
 		} else if (w(e)) {
 			let t = e.b_pic;
-			t && n.push(this.#et(this.#Qe("lay", t)).then((n) => this.$fncs.chgBPic({
+			t && r(t, this.#et(this.#Qe("lay", t)).then((n) => this.$fncs.chgBPic({
 				nm: e.nm,
 				page: i,
 				fn: t,
 				src: n
 			})));
-			for (let { nm: t, sty: r } of e.aBtn) {
-				let { pic: a, b_pic: o } = r ?? {};
-				(a || o) && n.push((async () => {
+			for (let { nm: t, sty: n } of e.aBtn) {
+				let { pic: a, b_pic: o } = n ?? {};
+				(a || o) && r([a, o].filter(Boolean).join(","), (async () => {
 					let [n, r] = await Promise.all([a ? this.#et(this.#Qe("button pic", a)) : void 0, o ? this.#et(this.#Qe("button b_pic", o)) : void 0]);
 					this.$fncs.chgBtnPic({
 						layerNm: e.nm,

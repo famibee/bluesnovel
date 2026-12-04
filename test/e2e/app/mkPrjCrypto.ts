@@ -75,6 +75,8 @@ const SN = `; 暗号化アセット（sys.arg.crypto）のリソース検査用�
 [add_lay layer=mes class=txt]
 [current layer=mes]
 [event global=true key=l label=*load]
+[event global=true key=r label=*rl]
+[event global=true key=t label=*rlrun]
 はじめ。[p]
 
 ; 暗号化画像 → ts/Crypto.ts の decryptPicUrl が fetch→decAB→Blob URL 化する
@@ -123,6 +125,18 @@ const SN = `; 暗号化アセット（sys.arg.crypto）のリソース検査用�
 
 *load
 [load place=1]
+
+; [reload_script]：[lay fn=]の復号を待たずに[record_place]する（しおりのsrcは空）。
+;	rキーでここへ、tキーで読み直し
+*rl
+[er]
+[lay layer=bg page=fore fn=pic]
+[record_place]
+りろーど。[l]
+[s]
+
+*rlrun
+[reload_script]
 `;
 // フレーム内の画像差し替え規約はprj_frame/yesno.htmlと同じ（sn_repRes(setImg)を受け取り、
 //	各<img data-src>へ適用する）。frame_pic はpath.jsonに載る拡張子なしの論理名
