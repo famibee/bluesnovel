@@ -2669,7 +2669,11 @@ export class ScriptMng {
 		}
 
 		const mes = `{${lvl}} `+ txt;
-		this.#spnDbg.innerHTML += `<span style='${sty}'>${mes}</span><br/>`;
+		// 文言はHTMLとして解釈させない（シナリオの文字列や、読み込んだプレイデータの値が混じる）
+		const sp = document.createElement('span');
+		sp.style.cssText = sty;
+		sp.textContent = mes;
+		this.#spnDbg.append(sp, document.createElement('br'));
 		this.#spnDbg.hidden = false;
 
 		switch (lvl) {
