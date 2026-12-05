@@ -129,3 +129,16 @@ SysWeb (web.ts) ─▶ SysBase.loaded ─▶ ScriptMng.load(fn)
   - サンプルは [SKYNovel_gallery](https://github.com/famibee/SKYNovel_gallery)（機能別）と `../tmp_esm_uc/doc/prj/`
   （フルゲーム、本家形式）。詳細は [ARCHITECTURE.md#参考資料](.claude/docs/ARCHITECTURE.md#参考資料)。
 - **`test/uc_goal.test.ts`** がプロジェクトの到達目標（フルサンプルを `main.sn`→`title.sn` の `[s]`までエンジンだけで走らせる）。兄弟チェックアウトが無ければ skip。タグを足したら走らせること。
+
+## mac↔Windows の2環境（Syncthing）
+
+開発機の mac と Windows 実機で、別々の Claude セッションが使う。作業ツリーは
+Syncthing で同期し、`.git` は各側で別に持つ。**共通の決まりと手順はグローバルの
+CLAUDE.md と skill（`win-ping`・`win-task-dispatch` など）。** 既定ブランチは `main`。
+
+## 公開しない情報
+
+このリポジトリは Public。非公開の指示・機器固有の情報は、git 管理外の
+`src/docs/CLAUDE.private.md`（下で読み込む）、経緯の記録は `src/docs/TODO.private.md`。
+
+@src/docs/CLAUDE.private.md

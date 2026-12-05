@@ -22,3 +22,10 @@ blob-report/
 
 # 縦書きグリフ描画不具合の調査用フィクスチャ（tmp_blues実フォントをローカルにのみ配置。46MBあるため非コミット）
 /test/e2e/app/prj_vertglyph/script/ipamjm.ttf
+
+# 非公開の記録と指示
+/src/docs/CLAUDE.private.md
+/src/docs/TODO.private.md
+
+# Syncthing の目印フォルダ
+/.stfolder/
