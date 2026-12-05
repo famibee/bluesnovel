@@ -64,3 +64,14 @@ it('clearsysvar_firesSysTriggers', ()=> {
 	se.step();
 	expect(a).toEqual([0.2, 'V9:0.3', 1, 'BGM:1', 'SE:1', 'SYS:1', 'V9:1']);
 });
+
+it('autowc_restoreFromSave', ()=> {
+	const src = '[autowc enabled=true text="、。" time="100,200"]\n[s]';
+	const se = new ScriptEngine('t1', src);
+	se.step();
+	const mark = se.nowMarkPart();
+
+	const se2 = new ScriptEngine('t1', src);
+	se2.restoreMarkPart(mark);
+	expect(se2.nowAutowc()).toEqual({enabled: true, h: {'、': 100, '。': 200}});
+});

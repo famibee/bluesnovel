@@ -542,6 +542,16 @@ export class ScriptEngine {
 		return Number.isFinite(n) && n >= 0 ?n :10;
 	}
 
+	// [autowc]の表を save: から組み直す。表はUI側が持つので、しおりの復元後に掛け直す
+	//	（本家 ScriptIterator.ts:1440）
+	nowAutowc(): {enabled: boolean; h: {[ch: string]: number}} {
+		const aCh = Array.from(String(this.#val.get('save:const.sn.autowc.text') ?? ''));
+		const aTm = String(this.#val.get('save:const.sn.autowc.time') ?? '').split(',');
+		const h: {[ch: string]: number} = {};
+		aCh.forEach((c, i)=> {h[c] = uint(aTm[i] ?? 0)});
+		return {enabled: this.#val.get('save:const.sn.autowc.enabled') === true, h};
+	}
+
 	// 定義済みの文字出現・消去演出名（本家 TxtStage.ts:600/640 の #hChInStyle/#hChOutStyle）。
 	//	**同じ名前の二度定義は本家がthrowする**ので、その検査のために名前だけ覚えておく。
 	//	定義の中身を持つのはストア（描くのはReact側なので）。`default`は組み込み済み

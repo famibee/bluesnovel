@@ -405,6 +405,7 @@ export class ScriptMng {
 				: ent.mark.sPages;
 			if (this.#destroyed) return;	// 復号を待つ間に畳まれた
 			engine.restoreMarkPart(ent.mark);
+			this.$fncs.setAutowc(engine.nowAutowc());
 			engine.clearOnResume = ent.clearOnResume;
 			this.#replacePages(sPages);
 			this.#plgLayMng.setPageState(this.$fncs.getForeIdx(), false);	// 演じ直し後の foreIdx を先に伝える
@@ -1697,6 +1698,7 @@ export class ScriptMng {
 			const sPages = this.sys.crypto ? await this.#resolveSPages(mark.sPages, 'load') : mark.sPages;
 			if (this.#destroyed) return;	// 復号を待つ間に畳まれた
 			engine.restoreMarkPart(mark);
+			this.$fncs.setAutowc(engine.nowAutowc());
 			this.#restoreLoopSnd(engine);		// BGM等の復元（本家 SoundMng.playLoopFromSaveObj()）
 			this.#replacePages(sPages);			// 表裏ページを丸ごと戻す
 			this.#plgLayMng.setPageState(this.$fncs.getForeIdx(), false);	// 復元後の foreIdx を先に伝える
