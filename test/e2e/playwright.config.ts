@@ -29,6 +29,9 @@ export default defineConfig({
 	// test-results/ が出来てルートが散らかる
 	outputDir	: fileURLToPath(new URL('./test-results/', import.meta.url)),
 
+	// Windows は vite dev サーバーの初回の読込に約2分かかり、最初のテストが時間切れになる
+	...process.platform === 'win32' ? {timeout: 180_000} : {},
+
 	fullyParallel	: true,
 	forbidOnly		: Boolean(process.env.CI),
 	retries			: process.env.CI ? 2 : 0,
