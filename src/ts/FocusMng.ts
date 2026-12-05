@@ -124,11 +124,28 @@ export class FocusMng {
 		const inp = el as HTMLInputElement;
 		switch (inp.type ?? '') {
 		case 'checkbox':
-			return ()=> {inp.checked = ! inp.checked};
+			// checked を直に書き換えると input が出ず、シナリオに値が伝わらないので click() する
+			return ()=> {inp.click()};
+		case 'button':
+		case 'submit':
+		case 'reset':
+		case 'image':
+			if (el.localName === 'input') return FocusMng.#clickByPad(el);	// <button>は下で
+			break;
+		case 'select-one':
+			return e=> {
+				if (! e.isTrusted) FocusMng.#selectNext(el as HTMLSelectElement, e.key);	// ゲームパッドのみ
+			};
 		case '':
 			// 子にinput[type]を複数持つ要素はラジオ群として扱う
 			if (el.querySelectorAll('input[type]').length > 0) {
-				return e=> FocusMng.#radioNext(el, e.key);
+				return e=> {
+					// 実キーを扱うのは、群の入れ物自身と、ラジオボタン上の Enter だけ。ラジオボタン上の
+					//	上下キーはブラウザが移動と通知をし、他の部品上のキーはその部品のもの
+					const t = e.target as HTMLInputElement;
+					if (e.isTrusted && t !== el && ! (t.type === 'radio' && e.key === 'Enter')) return;
+					FocusMng.#radioNext(el, t, e.key);
+				};
 			}
 			break;
 		case 'range':
@@ -146,12 +163,7 @@ export class FocusMng {
 				inp.setSelectionRange(cur, cur);
 			};
 		}
-		if (el.localName === 'button' || el.localName === 'a') {
-			return e=> {
-				if (e.isTrusted || e.key !== 'Enter') return;	// ゲームパッド（合成イベント）のみ処理。実キーボードはブラウザ既定で自動click
-				el.dispatchEvent(new MouseEvent('click', {bubbles: true}));
-			};
-		}
+		if (el.localName === 'button' || el.localName === 'a') return FocusMng.#clickByPad(el);
 		// **フレーム（iframe）内の任意タグ**（`[event key='dom=…']`/`[set_focus add='dom=…']`で
 		//	束ねた、作者のHTML任せの要素。上のswitchで拾えなかった時点でinput/textarea等ではない
 		//	ので「クリックで何か起きる」前提の要素とみなせる）もEnter→click変換の対象にする。
@@ -169,6 +181,29 @@ export class FocusMng {
 		}
 		return undefined;
 	}
+	// 実キーの Enter でブラウザが押してくれる部品は、ゲームパッド（合成イベント）の時だけ click する（二度押し防止）
+	static #clickByPad(el: HTMLElement) {
+		return (e: KeyboardEvent)=> {
+			if (e.isTrusted || e.key !== 'Enter') return;
+			el.dispatchEvent(new MouseEvent('click', {bubbles: true}));
+		};
+	}
+	// 隣の選べる項目へ移る（端では止まる）。ブラウザの操作と同じく input と change を知らせる
+	static #selectNext(sel: HTMLSelectElement, key: string) {
+		if (key !== 'ArrowUp' && key !== 'ArrowDown') return;
+
+		const step = key === 'ArrowUp' ? -1 : 1;
+		const from = sel.selectedIndex < 0 && step < 0 ? sel.options.length : sel.selectedIndex;
+		for (let i = from + step; i >= 0 && i < sel.options.length; i += step) {
+			const o = sel.options[i]!;
+			if (o.matches(':disabled') || o.hidden) continue;
+
+			sel.selectedIndex = i;
+			sel.dispatchEvent(new Event('input', {bubbles: true}));
+			sel.dispatchEvent(new Event('change', {bubbles: true}));
+			break;
+		}
+	}
 	static #addKey(el: HTMLElement, fnc: (e: KeyboardEvent)=> void) {
 		const onKey = (e: KeyboardEvent)=> {
 			if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown' && e.key !== 'Enter') return;
@@ -182,13 +217,21 @@ export class FocusMng {
 		return ()=> {el.removeEventListener('keydown', onKey)};
 	}
 	// ラジオ群の選択を前後に回す（本家 FocusMng.ts:117-126 の #radio_next）
-	static #radioNext(el: HTMLElement, key: string) {
-		const op = el.querySelectorAll('input[type]');
+	static #radioNext(el: HTMLElement, t: HTMLInputElement, key: string) {
+		// 同じ入れ物のボタンやチェックボックスは click() すると実行・反転してしまうので、ラジオボタンに限る
+		const aRd = [...el.querySelectorAll<HTMLInputElement>('input[type=radio]')];
+		// 群が複数あるときは、操作されたラジオボタンの群。入れ物自身なら選択中（なければ先頭）の群
+		const ref = aRd.includes(t) ? t : aRd.find(o=> o.checked) ?? aRd[0];
+		const op = aRd.filter(o=> o.name === ref?.name && o.form === ref.form);
+		const cur = op.find(o=> o.checked);
 		const len = op.length;
-		for (let i = 0; i < len; ++i) {
-			if (! (op[i] as HTMLInputElement).checked) continue;
+		const step = key === 'ArrowUp' ? -1 : 1;
+		const i = cur ? op.indexOf(cur) : step > 0 ? -1 : len;	// 未選択なら向きに応じて端から
+		for (let n = 1; n <= (cur ? len - 1 : len); ++n) {	// 選べない項目は飛ばす
+			const o = op[((i + step * n) % len + len) % len]!;
+			if (o.matches(':disabled')) continue;
 
-			(op[(i + len + (key === 'ArrowUp' ? -1 : 1)) % len] as HTMLInputElement).checked = true;
+			o.click();	// checked を直に書き換えると通知が出ない
 			break;
 		}
 	}

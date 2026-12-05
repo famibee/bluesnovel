@@ -32,6 +32,11 @@ const DEAD_ZONE = 0.3;
 //	境界付近の揺れが同じキーの再送に繋がらないようにする
 const EXIT_ZONE = 0.2;
 
+// 標準配列（Gamepad.mapping が 'standard'）の十字キーは軸ではなくボタンで届く
+export const STD_DPAD_KEY: {readonly [i: number]: string} = {
+	12: 'ArrowUp', 13: 'ArrowDown', 14: 'ArrowLeft', 15: 'ArrowRight',
+};
+
 export function axisToKey(x: number, y: number, zone = DEAD_ZONE): string {
 	const qx = Math.abs(x) < zone ? 0 : Math.sign(x);
 	const qy = Math.abs(y) < zone ? 0 : Math.sign(y);
@@ -66,6 +71,7 @@ export class GamepadMng {
 		this.#raf = -1;
 		this.#hAxisKey.clear();
 		this.#hBtn.clear();
+		this.#hDownEl.clear();
 	}
 
 	readonly #loop = ()=> {
@@ -79,10 +85,24 @@ export class GamepadMng {
 		}
 	};
 
-	// フォーカス中の要素（無ければグローバル）へ合成KeyboardEventを送る（本家 EventMng.ts:297-299,312-313）
-	#dispatchKey(key: string) {
+	// keydown の宛先。keyup で getFocus() を呼び直すと、押している間にフォーカスが移った先へ届くので覚える
+	readonly #hDownEl = new Map<string, HTMLElement | null>();
+
+	// フォーカス中の要素（無ければ document.body。documentのリスナにも届く）へ合成KeyboardEventを送る
+	//	（本家 EventMng.ts:297-299,312-313）
+	#keydown(id: string, key: string) {
 		const el = focusMng.getFocus();
-		(el ?? globalThis).dispatchEvent(new KeyboardEvent('keydown', keyEventInit(key)));
+		this.#hDownEl.set(id, el);
+		this.#dispatchKey(el, 'keydown', key);
+	}
+	// 離した時も通知する。無いと押下状態（const.sn.key.*）が残る
+	#keyup(id: string, key: string) {
+		this.#dispatchKey(this.#hDownEl.get(id) ?? null, 'keyup', key);
+		this.#hDownEl.delete(id);
+	}
+	// 外された要素からは親へ伝わらないので body へ
+	#dispatchKey(el: HTMLElement | null, type: 'keydown' | 'keyup', key: string) {
+		(el?.isConnected ? el : document.body).dispatchEvent(new KeyboardEvent(type, keyEventInit(key)));
 	}
 
 	#pollAxis(gp: Gamepad) {
@@ -92,29 +112,34 @@ export class GamepadMng {
 		const key = axisToKey(gp.axes[0] ?? 0, gp.axes[1] ?? 0, prev ? EXIT_ZONE : DEAD_ZONE);
 		if (key === prev) return;
 		this.#hAxisKey.set(gp.index, key);
+		const id = `${String(gp.index)}:axis`;
+		if (prev) this.#keyup(id, prev);
 		if (! key) return;
 
 		this.#scrMng.cancelAuto();	// ユーザーアクションなので自動進行を止める（本家 cancelAutoSkip）
-		this.#dispatchKey(key);
+		this.#keydown(id, key);
 	}
 
+	// 十字キー以外は、偶数ボタン→Enter（OK）、奇数ボタン→rightclick（Cancel。本家 EventMng.ts:306-316は
+	//	奇数ボタンをmiddleclickにするが、テンプレのメニュー・確認ダイアログの「閉じる」は
+	//	いずれも[event key=rightclick]で予約されており、middleclickはどこからも予約されて
+	//	いない。マウス右クリックのできない環境（十字+ABの最小I/Fでのプレイ等）でも
+	//	キャンセル操作が効くよう、bluesnovelでは意図的にrightclickへ変更する）
 	#pollButtons(gp: Gamepad) {
 		const prev = this.#hBtn.get(gp.index) ?? [];
 		const cur = gp.buttons.map(b=> b.pressed);
 		this.#hBtn.set(gp.index, cur);
 
 		for (let i = 0; i < cur.length; ++i) {
-			if (cur[i] && ! prev[i]) this.#onButtonDown(i);
+			if (cur[i] === (prev[i] ?? false)) continue;
+
+			const id = `${String(gp.index)}:${String(i)}`;
+			const arrow = gp.mapping === 'standard' ? STD_DPAD_KEY[i] : undefined;
+			const key = arrow ?? (i % 2 === 0 ? 'Enter' : '');
+			if (! cur[i]) {if (key) this.#keyup(id, key); continue}
+
+			this.#scrMng.cancelAuto();
+			if (key) this.#keydown(id, key); else this.#scrMng.fireEvent('rightclick');
 		}
-	}
-	// 偶数ボタン→Enter（OK）、奇数ボタン→rightclick（Cancel。本家 EventMng.ts:306-316は
-	//	奇数ボタンをmiddleclickにするが、テンプレのメニュー・確認ダイアログの「閉じる」は
-	//	いずれも[event key=rightclick]で予約されており、middleclickはどこからも予約されて
-	//	いない。マウス右クリックのできない環境（十字+ABの最小I/Fでのプレイ等）でも
-	//	キャンセル操作が効くよう、bluesnovelでは意図的にrightclickへ変更する）
-	#onButtonDown(i: number) {
-		this.#scrMng.cancelAuto();
-		if (i % 2 === 0) this.#dispatchKey('Enter');
-		else this.#scrMng.fireEvent('rightclick');
 	}
 }
