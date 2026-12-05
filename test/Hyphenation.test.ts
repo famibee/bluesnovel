@@ -535,3 +535,8 @@ it('ぶら下げと分割禁止の重複2', ()=> {	// 禁則の競合（ぶら�
 	expect(()=> chkKinsoku(DEF_KINSOKU.eol, DEF_KINSOKU.dns, '─'))
 	.toThrow('禁則の競合があります。文字 ─ がぶら下げ と 分割禁止 の両方に含まれます');
 });
+
+it('kinsoku_regexpSpecialChars', ()=> {
+	// 禁則文字の ] や - や ^ も、ただの一文字として扱う
+	expect(()=> new Kinsoku({sol: ']-^\\', eol: 'a-z', dns: '^]', bura: ']'})).not.toThrow();
+});

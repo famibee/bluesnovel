@@ -45,7 +45,8 @@ export type T_KIN_CH = {ch: string; rt?: true; afterBr?: true};
 const reCache = new Map<string, RegExp>();
 function regOf(chars: string): RegExp {
 	let re = reCache.get(chars);
-	if (! re) {re = new RegExp(`[${chars}]`); reCache.set(chars, re)}
+	// 文字の並びを「そのどれか一文字」の正規表現に。] や - も文字として扱う
+	if (! re) {re = new RegExp(`[${chars.replaceAll(/[\\\]^-]/g, '\\$&')}]`); reCache.set(chars, re)}
 	return re;
 }
 
