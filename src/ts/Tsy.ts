@@ -64,7 +64,11 @@ export function cnvTweenArg(tag: string, args: {[k: string]: string}, aPrp: read
 		if (s1) {
 			const v1 = parseFloat(s1);
 			if (! Number.isFinite(v1)) throw `[${tag}] ${prp}の値が不正です：${arg}`;
-			v += Math.round(Math.random() * (v1 - v + 1));
+			const min = Math.min(v, v1), max = Math.max(v, v1);	// 逆順の指定もある
+			// 整数どうしの範囲は両端を含む整数、小数点のある範囲と不透明度・拡大率は連続値
+			v = vx.includes('.') || /^(alpha|scale_[xy])$/.test(prp)
+				? min + Math.random() * (max - min)
+				: min + Math.floor(Math.random() * (max - min + 1));
 		}
 		hTo[prp] = {v, rel};
 	};
