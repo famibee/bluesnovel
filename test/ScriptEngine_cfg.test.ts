@@ -75,3 +75,11 @@ it('autowc_restoreFromSave', ()=> {
 	se2.restoreMarkPart(mark);
 	expect(se2.nowAutowc()).toEqual({enabled: true, h: {'、': 100, '。': 200}});
 });
+
+it('xchgbuf_swapsPlayingFlag', ()=> {
+	const se = new ScriptEngine('t1', '[xchgbuf buf=A buf2=B][s]');
+	se.setValNochk('tmp:const.sn.sound.A.playing', true);
+	se.step();
+	expect(se.getVal('tmp:const.sn.sound.A.playing')).toBe(false);
+	expect(se.getVal('tmp:const.sn.sound.B.playing')).toBe(true);
+});

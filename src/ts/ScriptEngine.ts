@@ -505,6 +505,7 @@ export class ScriptEngine {
 	//	音量そのものの書き戻しはDOMを触るのでScriptMng側が行い、こちらは次のBGM開始時の
 	//	計算に使う乗数だけを1へ戻す）
 	resetVolMulTalking() {this.#volMulTalking = 1}
+	get isDuckingBgm() {return this.#volMulTalking !== 1}
 
 	// 変数ストア・式評価器（本家 Variable.ts/PropParser.ts の簡略版。VarStore.ts/ExprEval.ts参照）
 	readonly #val = new VarStore;
@@ -2901,6 +2902,12 @@ export class ScriptEngine {
 				this.#val.setNochk(`save:${vn}${k}`, v2);
 				this.#val.setNochk(`save:${vn2}${k}`, v);
 			}
+
+			// 再生中フラグも音に付いていく（終了時には入れ替え後のバッファ名で倒すため）
+			const pl = this.#val.get(`tmp:${vn}playing`, false);
+			const pl2 = this.#val.get(`tmp:${vn2}playing`, false);
+			this.#val.setNochk(`tmp:${vn}playing`, pl2);
+			this.#val.setNochk(`tmp:${vn2}playing`, pl);
 
 			// ループ帳簿（save:const.sn.loopPlaying）も両方向に入れ替える。本家 SndBuf.ts:64 の
 			//	修正コメント（片方だけがループ中の時しか更新しておらず、両方ループ中だとhLPが

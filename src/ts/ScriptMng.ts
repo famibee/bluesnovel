@@ -1308,7 +1308,7 @@ export class ScriptMng {
 	//	計算にも使うのでエンジン側の内部値も1へ戻す（resetVolMulTalking()）
 	#restoreBgmDuck() {
 		const engine = this.#engine;
-		if (! engine) return;
+		if (! engine?.isDuckingBgm) return;	// 絞っていなければ触らない（フェード中の音量を上書きしない）
 
 		engine.resetVolMulTalking();
 		const vn = 'const.sn.sound.BGM.';
