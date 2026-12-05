@@ -21,6 +21,7 @@ import {PROTOCOL_USERDATA} from '../sn/Config';
 import {CmnLib} from '../sn/CmnLib';
 import {decryptPicUrl} from './Crypto';
 import {focusMng} from './FocusMng';
+import {keyName} from './keyName';
 
 // [add_frame]/[frame]で指定できる見た目。**書かれた属性だけ**を持つ
 export type T_FRM_STY = {
@@ -41,6 +42,58 @@ export type T_FRM_ORDER = {mode: 'float' | 'index' | 'dive'; index?: number};
 export type T_FRM_VALS = {[name: string]: string | number | boolean};
 
 
+// [add_frame]の html 内の src／href を、html のあるフォルダ dir（末尾 /）からのパスにする。
+//	srcdoc は親の文書を基準にするため必要。絶対指定（スキーム付き・先頭 / ・#）はそのまま
+export function path4Frm(v: string, dir: string): string {
+	if (/^([a-z][\w+.-]*:|[/#])/i.test(v)) return v;
+
+	let d = dir;
+	let p = v.replace(/^\.\//, '');	// 「./」は無視
+	while (p.startsWith('../') && d && ! /(^|\/)\.\.?\/$/.test(d)) {
+		d = d.replace(/[^/]*\/$/, '');
+		p = p.slice(3);
+	}
+	return d + p;
+}
+
+// ----- フレーム内の入力欄と部品。操作はブラウザに任せ、読み進みにしない -----
+//	フレーム内の要素は realm が違い instanceof が効かないので、プロパティで見る
+const REG_NOT_TEXT_TYPE = /^(button|checkbox|color|file|image|radio|range|reset|submit)$/;
+const REG_ARROW = /^Arrow(Up|Down|Left|Right)$/;
+// 部品ごとの使うキー
+const hCtlKey: {[type: string]: (key: string)=> boolean} = {
+	checkbox	: k=> k === ' ',
+	radio		: k=> k === ' ' || REG_ARROW.test(k),
+	range		: k=> REG_ARROW.test(k) || /^(Home|End|Page(Up|Down))$/.test(k),
+	color		: k=> k === ' ' || k === 'Enter',	// ピッカーを開く
+	file		: k=> k === ' ' || k === 'Enter',
+};
+type T_FIELD = Partial<HTMLInputElement> | null;
+// ホイールや右クリックをブラウザに任せる欄（文字入力欄と select。readonly も含む）か
+function isEntryField(t: EventTarget | null): boolean {
+	const el = t as T_FIELD;
+	if (! el) return false;
+	if (el.isContentEditable || el.tagName === 'TEXTAREA' || el.closest?.('select')) return true;
+	return el.tagName === 'INPUT' && ! REG_NOT_TEXT_TYPE.test(el.type ?? '');
+}
+// そのキー操作をブラウザに任せるか。'always'＝文字を打てる欄、'unlessRsv'＝部品や select が使うキー
+//	（シナリオがそのキーを予約していれば譲る。左右キーでのフォーカス移動など）
+export function nativeKeyOf(t: EventTarget | null, key: string): 'always' | 'unlessRsv' | undefined {
+	if (key === 'Escape') return undefined;	// 入力に使わないので、欄を閉じる操作などのため通す
+
+	const el = t as T_FIELD;
+	if (el?.closest?.('select')) return 'unlessRsv';
+	if (isEntryField(t)) return el!.readOnly ? undefined : 'always';	// readonly は打てないので読み進みに使う
+	return el?.tagName === 'INPUT' && hCtlKey[el.type ?? '']?.(key) ? 'unlessRsv' : undefined;
+}
+
+// フレーム内の操作をシナリオ側へ伝える口
+export type T_FRM_HOOK = {
+	isRsvKey(key: string): boolean;	// そのキーがシナリオに予約されているか
+	onNative(): void;				// 入力欄や部品を操作した（自動読みを止める）
+};
+
+
 export class FrameMng {
 	constructor(
 		private readonly searchPath: T_SEARCHPATH,
@@ -54,6 +107,7 @@ export class FrameMng {
 		private readonly crypto: boolean,
 		// `userdata:/…`（[snapshot]のサムネイル等）の中身。セーブ層（SaveMng.getFile）から引く
 		private readonly getUserData: (path: string)=> string | undefined,
+		private readonly hook: T_FRM_HOOK = {isRsvKey: ()=> false, onNative: ()=> { /* empty */ }},
 	) { /* empty */ }
 
 	// フレームを載せる箱。Stage.tsxがステージ（拡縮される内側の箱）の中に置いてくれる。
@@ -127,37 +181,10 @@ export class FrameMng {
 			f.srcdoc = html;
 		});
 
-		// 本家 sn_repRes フック：フレーム内の画像ロード関数を差し替える（関数名は本家仕様で変更不可）。
-		//	フレームの既定は `data-src` をそのまま `src` へ入れるが、srcdocでは相対srcが親ドキュメントの
-		//	URL基準になり見つからない（アルバムのサムネイル `_album_miken.jpg` が404）。ここで
-		//	**フレームHTMLのディレクトリを前置**して解決する（静的src/hrefと同じ流儀）。グリッド構築より前
-		//	（[let_frame init]の前）に差し替わるので、構築時の setImg 呼び出しから効く。
-		//	絶対URL・data:・ルート絶対はそのまま通す
 		const dir = FrameMng.#dirOf(url);
-		(f.contentWindow as unknown as {sn_repRes?: (fnc: (i: HTMLImageElement)=> void)=> void})
-			.sn_repRes?.((i: HTMLImageElement)=> {void this.#srcOf(dir, i.dataset.src ?? '').then(src=> {i.src = src})});
-
-		// フレーム内にフォーカスがある間、キー入力は**親のdocumentまで飛んでこない**。
-		//	そのままだと[set_focus to=next]で一度フレームへ入ったら最後、矢印キーが効かなくなる。
-		//	本家も同じ事情で各フレームのbodyへイベントを張っている（EventMng.resvFlameEvent()）。
-		//	こちらは同じ内容のイベントを親のdocumentへ投げ直して、Main.tsxの1本の経路へ合流させる
-		//	keyupも要る：keydownだけ中継すると、Main.tsxが立てた押下状態（const.sn.key.*）が戻らない
-		for (const type of ['keydown', 'keyup'] as const) f.contentDocument?.addEventListener(type, e=> {
-			document.dispatchEvent(new KeyboardEvent(type, {
-				key: e.key, code: e.code, bubbles: true,
-				altKey: e.altKey, ctrlKey: e.ctrlKey, metaKey: e.metaKey, shiftKey: e.shiftKey,
-			}));
-		});
-		// 右クリックも同じ事情で投げ直す（本家も resvFlameEvent() でフレームbodyへ張る）。
-		//	テンプレの枠（アルバム・設定・履歴）は[event key=rightclick]で自分を閉じるので、
-		//	これが無いと枠の上で右クリックしても閉じられない
-		f.contentDocument?.addEventListener('contextmenu', e=> {
-			e.preventDefault();
-			document.dispatchEvent(new MouseEvent('contextmenu', {
-				bubbles: true,
-				altKey: e.altKey, ctrlKey: e.ctrlKey, metaKey: e.metaKey, shiftKey: e.shiftKey,
-			}));
-		});
+		this.#hookDoc(id, f, dir);
+		// フレーム内でページ遷移すると文書ごと入れ替わるので、張り直す
+		f.onload = ()=> this.#hookDoc(id, f, dir);
 
 		// 本家と同じ組み込み変数一式。以降[frame]で変えたぶんもここへ書き戻す
 		const vn = `const.sn.frm.${id}`;
@@ -173,6 +200,84 @@ export class FrameMng {
 			[`${vn}.rotate`]: sty.rotate ?? 0,
 			[`${vn}.visible`]: sty.visible ?? true,
 		};
+	}
+
+	// 読み込んだ文書へ、画像の差し替えとイベントの中継を張る
+	readonly #hooked = new WeakSet<Document>();	// 同じ文書へ二重に張らない（onloadが二度来ることがある）
+	#hookDoc(id: string, f: HTMLIFrameElement, dir: string) {
+		const doc = f.contentDocument;
+		if (! doc?.body || this.#hooked.has(doc)) return;	// 別オリジンへ遷移した文書は触れない
+		this.#hooked.add(doc);
+		// 遷移先の部品にも[frame disabled=true]を効かせる
+		if (this.#hDisabled[id]) FrameMng.#setDisabled(doc, true);
+
+		// 本家 sn_repRes フック：フレーム内の画像ロード関数を差し替える（関数名は本家仕様で変更不可）。
+		//	フレームの既定は `data-src` をそのまま `src` へ入れるが、srcdocでは相対srcが親ドキュメントの
+		//	URL基準になり見つからない（アルバムのサムネイル `_album_miken.jpg` が404）。ここで
+		//	**フレームHTMLのディレクトリを前置**して解決する（静的src/hrefと同じ流儀）。グリッド構築より前
+		//	（[let_frame init]の前）に差し替わるので、構築時の setImg 呼び出しから効く。
+		//	絶対URL・data:・ルート絶対はそのまま通す
+		(f.contentWindow as unknown as {sn_repRes?: (fnc: (i: HTMLImageElement)=> void)=> void})
+			.sn_repRes?.((i: HTMLImageElement)=> {void this.#srcOf(dir, i.dataset.src ?? '').then(src=> {i.src = src})});
+
+		// フレーム内にフォーカスがある間、キー入力は**親のdocumentまで飛んでこない**。
+		//	そのままだと[set_focus to=next]で一度フレームへ入ったら最後、矢印キーが効かなくなる。
+		//	本家も同じ事情で各フレームのbodyへイベントを張っている（EventMng.resvFlameEvent()）。
+		//	こちらは同じ内容のイベントを親のdocumentへ投げ直して、Main.tsxの1本の経路へ合流させる
+		//	keyupも要る：keydownだけ中継すると、Main.tsxが立てた押下状態（const.sn.key.*）が戻らない
+		for (const type of ['keydown', 'keyup'] as const) doc.addEventListener(type, e=> {
+			// 入力欄や部品を操作中のキーは中継しない（打った文字で読み進んでしまう）。
+			//	ゲームパッドの合成イベントはブラウザが処理しないので通す（でないと欄から抜けられない）
+			const nat = type === 'keydown' && e.isTrusted ? nativeKeyOf(e.target, e.key) : undefined;
+			if (nat) {
+				if (nat === 'always' || ! this.hook.isRsvKey(keyName(e))) {
+					this.hook.onNative();
+					return;
+				}
+				e.preventDefault();	// シナリオが使うので、部品は動かさない
+			}
+			document.dispatchEvent(new KeyboardEvent(type, {
+				key: e.key, code: e.code, bubbles: true,
+				altKey: e.altKey, ctrlKey: e.ctrlKey, metaKey: e.metaKey, shiftKey: e.shiftKey,
+			}));
+		});
+		// 右クリックも同じ事情で投げ直す（本家も resvFlameEvent() でフレームbodyへ張る）。
+		//	テンプレの枠（アルバム・設定・履歴）は[event key=rightclick]で自分を閉じるので、
+		//	これが無いと枠の上で右クリックしても閉じられない
+		doc.addEventListener('contextmenu', e=> {
+			const t = e.target as Element | null;
+			if (isEntryField(t) || isEntryField((t?.closest?.('label') as HTMLLabelElement | null)?.control ?? null)) {
+				this.hook.onNative();
+				return;	// コピーや貼り付けのメニューを出す
+			}
+			e.preventDefault();
+			document.dispatchEvent(new MouseEvent('contextmenu', {
+				bubbles: true,
+				altKey: e.altKey, ctrlKey: e.ctrlKey, metaKey: e.metaKey, shiftKey: e.shiftKey,
+			}));
+		});
+
+		// 行き先の無いフォームは、入力欄の Enter による暗黙の送信などでフレームが再読み込みされ、
+		//	入力内容や状態が失われるので止める。行き先を書いたフォームは意図した遷移なので通し、
+		//	<form method="dialog"> はページ遷移しないので通す
+		doc.addEventListener('submit', e=> {
+			const frm = e.target as HTMLFormElement;
+			const {submitter} = e as SubmitEvent;
+			// ボタン側の指定が勝つ。frm.method は name="method" の部品があるとその要素になるので属性を読む
+			const method = submitter?.getAttribute('formmethod') || (frm.getAttribute('method') ?? '');
+			if (method.toLowerCase() === 'dialog' || frm.getAttribute('action')
+				|| submitter?.getAttribute('formaction')) return;
+
+			e.preventDefault();
+		});
+	}
+
+	static #setDisabled(doc: Document, d: boolean) {
+		// button要素も対象（[frame disabled=true]でフォーカスの輪から外すため。FocusMng.#canFocus()
+		//	参照。inputだけだと[button]相当のUI（右クリックメニュー等）が無効化されずフォーカスに残る）
+		for (const e of doc.body.querySelectorAll('input, select, button, textarea')) {
+			(e as HTMLInputElement).disabled = d;
+		}
 	}
 
 	// フレームに設定（本家 FrameMng.ts:307 #frame()）。書かれた属性だけを変える
@@ -193,12 +298,8 @@ export class FrameMng {
 		}
 		if (disabled !== undefined) {
 			this.#hDisabled[id] = disabled;
-			const b = f.contentDocument?.body;
-			// button要素も対象（[frame disabled=true]でフォーカスの輪から外すため。FocusMng.#canFocus()
-			//	参照。inputだけだと[button]相当のUI（右クリックメニュー等）が無効化されずフォーカスに残る）
-			if (b) for (const e of b.querySelectorAll('input, select, button')) {
-				(e as HTMLInputElement | HTMLSelectElement | HTMLButtonElement).disabled = disabled;
-			}
+			const doc = f.contentDocument;
+			if (doc?.body) FrameMng.#setDisabled(doc, disabled);	// 別オリジンへ遷移した文書は触れない
 		}
 
 		const vn = `const.sn.frm.${id}`;
@@ -353,10 +454,8 @@ export class FrameMng {
 	static readonly #REG_URL = /\s(?:src|href)=(["'])(\S+?)\1/g;
 	static #resolveUrls(html: string, url: string): string {
 		const dir = FrameMng.#dirOf(url);
-		return html.replaceAll(FrameMng.#REG_URL, (m, br: string, v: string)=> v.startsWith('../')
-			? dir + m.slice(3)
-			: m.replace('./', '').replace(br, br + dir)
-		);
+		return html.replaceAll(FrameMng.#REG_URL, (m, br: string, v: string)=>
+			m.replace(br + v + br, ()=> br + path4Frm(v, dir) + br));
 	}
 
 }

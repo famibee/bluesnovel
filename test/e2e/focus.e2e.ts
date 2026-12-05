@@ -174,6 +174,15 @@ const dispatchKey = (page: Page, key: string)=> page.evaluate(key=> {
 	const target = a instanceof HTMLIFrameElement ? a.contentDocument?.activeElement : a;
 	target?.dispatchEvent(new KeyboardEvent('keydown', {key, bubbles: true}));
 }, key);
+// ArrowRightをn回。**文字入力欄の中の実キーは中継されない**（カーソル移動になる）ので、
+//	text1から先へはゲームパッド相当の合成キーで抜ける
+const focusNext = async (page: Page, n: number)=> {
+	for (let i = 0; i < n; ++i) {
+		if (await focused(page) === 'frm:text1') await dispatchKey(page, 'ArrowRight');
+		else await page.keyboard.press('ArrowRight');
+		await page.waitForTimeout(50);
+	}
+};
 const frameInputValue = (page: Page, id: string)=> page.evaluate(id=> {
 	const f = document.querySelector('iframe') as HTMLIFrameElement | null;
 	return (f?.contentDocument?.getElementById(id) as HTMLInputElement | null)?.value ?? '';
@@ -220,11 +229,18 @@ test('ゲームパッド由来のtext操作でカーソルが動く', async ({pa
 	await expect.poll(selStart, {timeout: 5_000}).toBe(2);
 	await dispatchKey(page, 'ArrowDown');
 	await expect.poll(selStart, {timeout: 5_000}).toBe(3);
+
+	// 打ったキーは入力欄のもの。読み進みもフォーカス移動もしない
+	await page.keyboard.press('Space');
+	await page.keyboard.press('ArrowRight');
+	await page.waitForTimeout(300);
+	expect(await focused(page)).toBe('frm:text1');
+	expect(await mesStr(page)).toBe('ふぉーかすぱっど');
 });
 
 test('ゲームパッド由来のEnterでラジオ・チェックボックスが動く', async ({page})=> {
 	await toPadScene(page);
-	for (let i = 0; i < 7; ++i) await page.keyboard.press('ArrowRight');
+	await focusNext(page, 7);
 	await expect.poll(async ()=> focused(page), {timeout: 5_000}).toBe('frm:radio_grp');
 
 	const radioChecked = (id: string)=> page.evaluate(id=> {
@@ -249,7 +265,7 @@ test('ゲームパッド由来のEnterでラジオ・チェックボックスが
 test('フレーム内div（button/aでない要素）もEnterでクリック相当が起きる', async ({page})=> {
 	await toPadScene(page);
 	// 登録順：#ok, #close, ボタン1, ボタン2, range1, text1, radio_grp, chk1, thumb1
-	for (let i = 0; i < 9; ++i) await page.keyboard.press('ArrowRight');
+	await focusNext(page, 9);
 	await expect.poll(async ()=> focused(page), {timeout: 5_000}).toBe('frm:thumb1');
 
 	const thumbText = ()=> page.evaluate(()=> {

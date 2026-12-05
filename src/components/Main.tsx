@@ -10,6 +10,7 @@ import type {ScriptMng} from '../ts/ScriptMng';
 import type {T_HTag} from '../sn/Grammar';
 
 import {GamepadMng} from '../ts/GamepadMng';
+import {keyName} from '../ts/keyName';
 
 import {useStore} from '../store/store';
 import {lazy, Suspense, useEffect, useRef} from 'react';
@@ -179,18 +180,6 @@ export function Main({arg, inited}: {arg: T_ARG, inited: ()=> void}) {
 		<Stage arg={arg} next={next} prev={prev} onClick={onClick} />
 	</Suspense>;
 };
-
-// 押されたキーの名前（本家 SysBase.modKey() ＋ e.key.toLowerCase()）。
-//	修飾キーは alt+ ctrl+ meta+ shift+ の順に前置する（本家と同じ並び順でないと引けない）。
-//	本家サンプルの main.sn が [event key=alt+enter] や [event key=Meta+0] を使う。
-//	修飾キー自身を押しただけの時に「alt+alt」等にならないよう、e.keyと同じものは前置しない
-function keyName(e: KeyboardEvent): string {
-	return	(e.altKey	&& e.key !== 'Alt'		? 'alt+'	: '')
-		+	(e.ctrlKey	&& e.key !== 'Control'	? 'ctrl+'	: '')
-		+	(e.metaKey	&& e.key !== 'Meta'		? 'meta+'	: '')
-		+	(e.shiftKey	&& e.key !== 'Shift'	? 'shift+'	: '')
-		+	e.key.toLowerCase();
-}
 
 // マウスイベントの修飾キー前置（本家 EventMng.ts:355 #modKey4MouseEvent）。
 //	keyName()と違い「修飾キー自身か」の判定が要らない（押されたのはマウスなので）。

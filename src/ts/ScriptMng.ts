@@ -77,7 +77,10 @@ export class ScriptMng {
 		this.#saveMng = new SaveMng(sys, '');	// sys（parameter property）を参照するのでフィールド初期化子には書けない
 		this.#frmMng = new FrameMng((fn, ext)=> sys.cfg.searchPath(fn, ext), (u, init)=> sys.fetch(u, init),
 			(ext, tx)=> sys.dec(ext, tx), ab=> sys.decAB(ab), sys.crypto,
-			path=> this.#saveMng.getFile(path));
+			path=> this.#saveMng.getFile(path), {
+				isRsvKey	: key=> this.#engine?.getEvent(key) !== undefined,
+				onNative	: ()=> this.cancelAuto(),
+			});
 		this.#spnDbg = document.createElement('span');
 		this.#spnDbg.hidden = true;
 		this.#spnDbg.textContent = '';
@@ -113,6 +116,7 @@ export class ScriptMng {
 		this.#curWait = undefined;	// 未解決の待ちトークンを次プロジェクトへ持ち越さない
 		this.#spnDbg.remove();
 		this.#plgLayMng.destroy();	// プロジェクト切替で古いWebGLコンテキスト等を持ち越さない
+		focusMng.clear();	// フレーム内の要素（[event key='dom=…']等）が輪に残らないように
 	}
 
 	// Main.tsx からの初期化
