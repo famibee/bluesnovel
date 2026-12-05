@@ -103,6 +103,7 @@
 [button page=fore nm=btn_hover text=ホバー enterse=se entersebuf=btnhover label=*btnend]
 [button page=fore nm=btn_leave text=はなれる leavese=se leavesebuf=btnleave label=*btnend]
 [button page=fore nm=btn_off text=むこう enabled=false clickse=se enterse=se clicksebuf=btnoff entersebuf=btnoff label=*btnend]
+[event key=f label=*fadeswap]
 ぼたんてすと[l]
 [s]
 
@@ -111,3 +112,11 @@
 
 *btnend
 おわり[s]
+
+; フェードアウト中に同じバッファで別の音を鳴らしたら、古いフェードは新しい音に触れない
+*fadeswap
+[playbgm fn=bgm]
+[fadeoutbgm time=300]
+[playbgm fn=se]
+[wait time=600 canskip=false]
+かけなおし[if exp=tmp:const.sn.sound.BGM.playing]再生中[else]停止[endif][s]

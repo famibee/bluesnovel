@@ -1292,18 +1292,22 @@ export class ScriptMng {
 		// falseは自然終了/明示停止のonStopで倒すが、trueはここでしか書ける場所が無い
 		//	（[bgm]マクロ等が「同じ曲が再生中なら鳴らし直さない」判定に使うsub.sn参照）。
 		//	欠けていたため、フレーム画面から戻るたびBGMが頭出しされ直す不具合になっていた
-		this.#engine?.setValNochk(`tmp:const.sn.sound.${act.buf}.playing`, true);
-
+		//	**play()を呼んだ後で書く**：同じバッファの前の音は play() の中で止まり、falseへ倒すため
 		// onStopには**終了時点のバッファ名**が渡される（[xchgbuf]で入れ替わっていることがあるため、
 		//	呼び出し時のact.bufをそのまま使わない。SndMng.play()参照）
-		await this.#sndMng.play(act.buf, src, act, nowBuf=> {
+		if (act.buf === 'VOICE') this.#isStartingVoice = true;
+		const p = this.#sndMng.play(act.buf, src, act, nowBuf=> {
 			this.#engine?.setValNochk(`tmp:const.sn.sound.${nowBuf}.playing`, false);
 			// VOICE停止時にBGM音量を素の実効音量へ戻す（本家 SndBuf.ts:505-512 StStopのコンストラクタ。
 			//	自然終了・[stopse]・[stop_allse]のどれでもSndBuf.stop()経由でここへ来るので、
 			//	発生源ごとに個別対応する必要が無い）
-			if (nowBuf === 'VOICE') this.#restoreBgmDuck();
+			if (nowBuf === 'VOICE' && ! this.#isStartingVoice) this.#restoreBgmDuck();
 		});
+		this.#isStartingVoice = false;	// 鳴らし直しで前のVOICEが止まった分は、BGMを絞ったままにする
+		this.#engine?.setValNochk(`tmp:const.sn.sound.${act.buf}.playing`, true);
+		await p;
 	}
+	#isStartingVoice = false;
 	// VOICE停止時のBGM音量復元（本家 SndBuf.ts:505-512）。vol_mul_talkingは次のBGM開始時の
 	//	計算にも使うのでエンジン側の内部値も1へ戻す（resetVolMulTalking()）
 	#restoreBgmDuck() {
@@ -1387,12 +1391,14 @@ export class ScriptMng {
 
 		// 終了状態の確定：時間切れでも[wf]/[wb]中のクリックでも必ずここを通すので、
 		//	中途半端な音量のまま止まることはない（#runTsy()のend()と同じ考え方）
+		//	フェード中に同じバッファで別の音を鳴らし直したら、新しい音には触れない
+		const gn = this.#sndMng.gainNode(act.buf);
 		const end = ()=> {
+			if (this.#sndMng.gainNode(act.buf) !== gn) return;
 			this.#sndMng.setVol(act.buf, act.volume);
 			if (act.stop) this.#sndMng.stop(act.buf);
 		};
 
-		const gn = this.#sndMng.gainNode(act.buf);
 		if (! gn || act.msec <= 0 && act.delay <= 0) {end(); this.#onSndFadeEnd(act.buf); return}
 
 		const onComplete = ()=> {end(); this.#onSndFadeEnd(act.buf)};

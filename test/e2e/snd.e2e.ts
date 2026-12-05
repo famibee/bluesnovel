@@ -246,6 +246,12 @@ async function toButtonScene(page: import('@playwright/test').Page) {
 
 const btnmesLoc = (page: import('@playwright/test').Page)=> page.locator('[data-lay="btnmes"]');
 
+test('フェードアウト中に同じバッファで鳴らし直した音は、古いフェードの終了で止まらない', async ({page})=> {
+	await toButtonScene(page);
+	await page.keyboard.press('f');
+	await expect.poll(async ()=> mesStr(page, 'btnmes'), {timeout: 5_000}).toContain('かけなおし再生中');
+});
+
 test('[button clickse=]は実際にクリック時効果音を鳴らす', async ({page})=> {
 	await toButtonScene(page);
 
