@@ -26,7 +26,7 @@ import {INI_STYPAGE, PageLog, type T_PAGE_PLACE, type T_PAGE_TO} from './PageLog
 import {plainOf, setEscape, splitCh} from './Txt';
 import {addFontFaces} from './Font';
 import {DEF_BTN_FONT, type T_CHGLAY, type T_LAY_STY_ARG} from '../store/store';
-import {isGrpLay, isTxtLay} from '../components/Lay';
+import {isGrpLay, isTxtLay, type T_LAY} from '../components/Lay';
 import {SndMng} from './SndMng';
 import {MAX_END_MS} from './SndBuf';
 import {decryptPicUrl} from './Crypto';
@@ -97,8 +97,9 @@ export class ScriptMng {
 	//	紛れ込む（#finishTrans等は$fncs＝旧Main.tsxのstoreセッターを直接叩くため、
 	//	unmount後に発火するとリセット直後のストアを壊しうる）
 	destroy() {
-		this.#destroyed = true;	// resumePlg()用。プラグイン（Live2D等）の非同期ロードはここでは止められないため、
-			// 破棄後に届いたresumeコールバックはフラグで無視する（下記resumePlg()参照）
+		this.#destroyed = true;	// 破棄後に届く非同期の続き（プラグインのresumePlg()、[load]の復号待ち等）は
+			// ここでは止められないので、受ける側がフラグを見て打ち切る
+		++this.#pageGen;	// 復号待ちの画像も書き込ませない
 		this.cancelAuto();
 		clearTimeout(this.#transTimer);
 		clearTimeout(this.#quakeTimer);
@@ -327,11 +328,14 @@ export class ScriptMng {
 			this.#pageReplaying = true;	// 演じ直しの間は（最新ページに戻り着く移動でも）瞬時表示にする
 			this.#applyPaging();
 
+			// 同じセッションの写しなのでBlob URLは生きている。復号前に写した空のsrcだけ解決する
+			const sPages = this.sys.crypto
+				? await this.#resolveSPages(ent.mark.sPages, 'page', true)
+				: ent.mark.sPages;
+			if (this.#destroyed) return;	// 復号を待つ間に畳まれた
 			engine.restoreMarkPart(ent.mark);
 			engine.clearOnResume = ent.clearOnResume;
-			this.#stopTsyByLayer(null, 'both');	// 演じ直しでレイヤ配列ごと差し替わる＝[clear_lay]同様に走行中[tsy]を畳む
-			this.#dropFxTimers(()=> true);	// [add_fx time>0] の [wait_fx] タイマーも全部落とす（aFxはreplace()で差し替わる）
-			this.$fncs.replace(ent.mark.sPages);
+			this.#replacePages(sPages);
 			this.#plgLayMng.setPageState(this.$fncs.getForeIdx(), false);	// 演じ直し後の foreIdx を先に伝える
 			this.#plgLayMng.playback(ent.mark.hPlgLay, []);
 			this.#stopped = false;
@@ -1360,7 +1364,7 @@ export class ScriptMng {
 	#cntResv	= 0;
 	async #runStep() {
 		const engine = this.#engine;
-		if (! engine) return;
+		if (! engine || this.#destroyed) return;
 		// スクリプトのロード待ち中に来た進行要求。多重に走らせるわけにはいかないが、
 		//	捨てるとクリックが無かったことになるので、回数を数えておいて後で消化する
 		//	（ロードを挟まない場合はクリック1回＝1停止点ぶん進むので、それに合わせる）
@@ -1534,14 +1538,16 @@ export class ScriptMng {
 				? '[record_place]がまだ実行されていません'
 				: `place=${String(act.place)} は存在しません`;
 
-			engine.restoreMarkPart(mark);
-			this.#restoreLoopSnd(engine);		// BGM等の復元（本家 SoundMng.playLoopFromSaveObj()）
-			this.$fncs.replace(mark.sPages);	// 表裏ページを丸ごと戻す
-			// crypto:true構成は画像・テクスチャのsrcを論理名から作り直す（#refreshCryptoAssets参照）。
+			// crypto:true構成は画像・テクスチャのsrcを論理名から解決し直す（#resolveSPages参照）。
 			//	・[load]：しおりのBlob URLは前セッションのもので、死んでいることがある
 			//	・[reload_script]：URLは生きていても、復号を待たずに[record_place]したしおりは
 			//	  srcが空のまま
-			if (this.sys.crypto) await this.#refreshCryptoAssets();
+			//	**差し替える前に済ませる**：無効なURLや空の画面を一瞬も出さない
+			const sPages = this.sys.crypto ? await this.#resolveSPages(mark.sPages, 'load') : mark.sPages;
+			if (this.#destroyed) return;	// 復号を待つ間に畳まれた
+			engine.restoreMarkPart(mark);
+			this.#restoreLoopSnd(engine);		// BGM等の復元（本家 SoundMng.playLoopFromSaveObj()）
+			this.#replacePages(sPages);			// 表裏ページを丸ごと戻す
 			this.#plgLayMng.setPageState(this.$fncs.getForeIdx(), false);	// 復元後の foreIdx を先に伝える
 			this.#plgLayMng.playback(mark.hPlgLay, []);
 			this.#pageLog.clear();				// 読み戻し履歴は繋がらないので捨てる
@@ -1551,7 +1557,7 @@ export class ScriptMng {
 			// do_rec（既定true）：ロードした状態を次の[record_place]代わりの#markとして持たせる。
 			//	[record_place]を挟まず[save]しても、ロード直後の状態が保存されるように
 			//	（本家 ScriptIterator.ts:1434）。[reload_script]は対象外（本家もdo_rec=falseで呼ぶ）
-			if (act.t === 'load' && act.doRec !== false) this.#mark = {...mark};
+			if (act.t === 'load' && act.doRec !== false) this.#mark = {...mark, sPages};
 
 			// index指定時：保存時点の再開位置ではなく、fn（省略時は現在のスクリプト）のindex位置
 			//	（トークン番号）へ直接ジャンプする（本家 ScriptIterator.ts:1454「ページ移動用」）。
@@ -1593,61 +1599,62 @@ export class ScriptMng {
 		this.#goSafe();
 	}
 
-	// crypto:true構成の[load]／[reload_script]用（#procLoad参照）：Blob URL（URL.createObjectURL）はドキュメント
-	//	寿命限りなので、replace()直後のsrc/texSrcは前セッションの死んだBlob URLのことがある。
+	// crypto:true構成の[load]／[reload_script]／[page]用：Blob URL（URL.createObjectURL）はドキュメント
+	//	寿命限りなので、しおりのsrc/texSrcは前セッションの死んだBlob URLのことがある。
 	//	論理名（fn/tex/b_pic）はJSONスナップショットに残ったまま（[dump_lay]・デバッグ用に消さない
 	//	約束のfn/src。Fx.ts T_FX.tex/texSrcも同じ流儀）なので、そこから#searchPic()＋#decryptPic()を
-	//	やり直してsrc/texSrcだけを差し替える（fn/tex自体・その他のfx params等はいじらない）。
+	//	やり直してsrc/texSrcだけを書き換えたsPagesを返す（fn/tex自体・その他のfx params等はいじらない）。
 	//	対象はgrpレイヤの基本画像・face・aFxのtex、文字レイヤのb_picとボタンのpic/b_pic。プラグインレイヤー
 	//	（isGrpLay/isTxtLayどちらも false）はstoreに中身を持たないのでここでは触らない。
 	//	各エントリの解決は互いに独立なので、レイヤ・ページをまたいで1本のPromise.allにまとめて並行化する
-	//	（層/ページごとにawaitで直列にすると、画像枚数ぶんのfetch+復号待ちが積み上がってしまう）
-	async #refreshCryptoAssets() {
-		const {fore, back} = this.$fncs.getPages();
+	//	（層/ページごとにawaitで直列にすると、画像枚数ぶんのfetch+復号待ちが積み上がってしまう）。
+	//	onlyEmpty=trueは、解決済みURLが空の物だけを解決する（[page]の演じ直し）。
+	//	復号の失敗は#decryptOr()が知らせて空にする＝1枚の失敗で全体は止めず、他の絵は出す
+	async #resolveSPages(sPages: string, tag: string, onlyEmpty = false): Promise<string> {
+		const o = JSON.parse(sPages) as {aPage: [T_LAY[], T_LAY[]]};
 		const aJob: Promise<void>[] = [];
-		// 1枚の失敗で[load]全体を止めない（その絵だけ出ない。#searchPic()の'E'と同じ扱い）
-		const addJob = (nm: string, p: Promise<unknown>)=> {aJob.push(p.then(
-			()=> {},
-			(err: unknown)=> {this.myTrace(`[load] 画像を復号できません fn:${nm} ${String(err)}`, 'E')},
-		))};
-		for (const [aLay, page] of [[fore, 'fore'], [back, 'back']] as const) {
-			for (const e of aLay) {
-				if (isGrpLay(e)) {
-					if (e.fn) addJob(e.fn, (async ()=> {
-						const [src, aFace] = await Promise.all([
-							this.#decryptPic(this.#searchPic('lay', e.fn)),
-							Promise.all(e.aFace.map(async f=> ({...f, src: await this.#decryptPic(this.#searchPic('add_face', f.fn))}))),
-						]);
-						this.$fncs.chgPic({nm: e.nm, page, fn: e.fn, src, isSheet: e.isSheet, isMovie: e.isMovie, aFace});
-					})());
-					for (const fx of e.aFx ?? []) {
-						const tex = fx.tex;
-						if (! tex) continue;
-						addJob(tex, this.#resolveFxTex(tex).then(texSrc=>
-							this.$fncs.chgFx({aLayNm: [e.nm], page, mode: 'add', fx: {...fx, texSrc}})));
-					}
-				}
-				else if (isTxtLay(e)) {
-					const bPic = e.b_pic;
-					if (bPic) addJob(bPic, this.#decryptPic(this.#searchPic('lay', bPic)).then(src=>
-						this.$fncs.chgBPic({nm: e.nm, page, fn: bPic, src})));
-					// [button pic=/b_pic=]：sty.pic/b_picが論理名、sty.src/b_srcが解決済みURL
-					for (const {nm, sty} of e.aBtn) {
-						const {pic, b_pic} = sty ?? {};
-						if (! pic && ! b_pic) continue;
-						addJob([pic, b_pic].filter(Boolean).join(','), (async ()=> {
-							const [src, b_src] = await Promise.all([
-								pic ? this.#decryptPic(this.#searchPic('button pic', pic)) : undefined,
-								b_pic ? this.#decryptPic(this.#searchPic('button b_pic', b_pic)) : undefined,
-							]);
-							this.$fncs.chgBtnPic({layerNm: e.nm, page, nm,
-								...(src !== undefined ? {src} : {}), ...(b_src !== undefined ? {b_src} : {})});
-						})());
-					}
+		const job = (searchTag: string, fn: string, set: (src: string)=> void)=> aJob.push(
+			this.#decryptOr(tag, fn, this.#decryptPic(this.#searchPic(searchTag, fn))).then(set));
+		for (const e of o.aPage.flat()) {
+			if (isGrpLay(e)) {
+				if (e.fn && ! (onlyEmpty && e.src)) job('lay', e.fn, v=> e.src = v);
+				for (const f of e.aFace) if (! (onlyEmpty && f.src)) job('add_face', f.fn, v=> f.src = v);
+				for (const fx of e.aFx ?? []) if (fx.tex && ! (onlyEmpty && fx.texSrc)) job('add_fx', fx.tex, v=> fx.texSrc = v);
+			}
+			else if (isTxtLay(e)) {
+				if (e.b_pic && ! (onlyEmpty && e.b_src)) job('lay', e.b_pic, v=> e.b_src = v);
+				// [button pic=/b_pic=]：sty.pic/b_picが論理名、sty.src/b_srcが解決済みURL
+				for (const {sty} of e.aBtn) {
+					if (sty?.pic && ! (onlyEmpty && sty.src)) job('button pic', sty.pic, v=> sty.src = v);
+					if (sty?.b_pic && ! (onlyEmpty && sty.b_src)) job('button b_pic', sty.b_pic, v=> sty.b_src = v);
 				}
 			}
 		}
-		await Promise.all(aJob);
+		// 画面は解決し終えるまで切り替わらないので、取得が返らない時は黙って止まって見える
+		const tm = setTimeout(()=> {
+			if (! this.#destroyed) this.myTrace(`[${tag}] 画像の取得に時間がかかっています`, 'W');
+		}, 10_000);
+		try {await Promise.all(aJob)}
+		finally {clearTimeout(tm)}
+		return JSON.stringify(o);
+	}
+
+	// 表裏ページの差し替え（[load]・[reload_script]・[page]）。差し替え前の画面に属するものは畳む：
+	//	・画像の復号：終わっても書き込ませない（復元した絵を古い要求が上書きしてしまう）
+	//	・[trans]・[quake]：残ったタイマーが、復元した表裏を入れ替えてしまう（store側はreplace()が消す）
+	//	・[tsy]：[clear_lay]同様。[add_fx time>0]の[wait_fx]タイマーも（aFxは差し替わる）
+	#pageGen = 0;
+	#replacePages(sPages: string) {
+		++this.#pageGen;
+		clearTimeout(this.#transTimer);
+		this.#transTimer = undefined;
+		this.#transRunning = false;
+		clearTimeout(this.#quakeTimer);
+		this.#quakeTimer = undefined;
+		this.#quakeRunning = false;
+		this.#stopTsyByLayer(null, 'both');
+		this.#dropFxTimers(()=> true);
+		this.$fncs.replace(sPages);
 	}
 
 	// [loadplugin join=true]／[snapshot]：DOM絡みの非同期処理を終えてから続きを回す。
@@ -1743,9 +1750,6 @@ export class ScriptMng {
 			? this.sys.cfg.searchPath(fn, SEARCH_PATH_ARG_EXT.SP_GSM)
 			: '';
 	}
-	// crypto:true構成での#srcBreak()の復号結果（種類ごとに1回だけfetch→復号すれば足りる。
-	// 停止点は高頻度なのでキャッシュ必須）。#decryptPic自身はキャッシュしない
-	readonly #hBreakDecrypted = new Map<'l' | 'p', Promise<string>>();
 	// crypto時、復号完了が別の停止点に追い越されていないかの見張り（#picReqSeqと同じ役目。
 	// setWait(null)でもクリアする）
 	#waitBreakNm: string | undefined;
@@ -1782,26 +1786,34 @@ export class ScriptMng {
 		}
 	}
 
-	// crypto:true時のみ呼ぶ（呼び出し元のchgPicケースが既に分岐済み）。
-	//	fetchしたバイナリをsys.decAB()へ通し、Blob URLへ差し替える
+	// fetchしたバイナリをsys.decAB()へ通し、Blob URLへ差し替える（crypto:false構成は素通し）。
+	//	**URLごとに覚える**：Blob URLはrevokeしないので、同じ絵を復号するたびに作ると
+	//	（[load]の繰り返し・場面転換のルール画像・停止点ごとの待ちマーク）溜まる一方になる。
+	//	復号中の分も共有する＝先読みは呼んでおくだけでよい
+	readonly #hDecrypted = new Map<string, Promise<string>>();
 	#decryptPic(url: string): Promise<string> {
-		return decryptPicUrl(url, this.sys.crypto, this.sys.fetch, (ab: ArrayBuffer)=> this.sys.decAB(ab));
-	}
-	// [trans rule=]のルール画像URLを、描画に使えるURLへ（crypto:false構成はそのまま）。
-	//	**storeのtrans.ruleSrcは差し替えない**：差し替えるとStage側の演出が最初からやり直しになる。
-	//	使う側（Stage）がここで解決する。同じルール画像は場面転換で繰り返し使うので、
-	//	Blob URL（revokeしない）を作り続けないようキャッシュする
-	readonly #ruleCache = new Map<string, Promise<string>>();
-	resolveRuleSrc(url: string): Promise<string> {
-		let p = this.#ruleCache.get(url);
+		// そのまま使えるURLは覚えない（[snapshot]のdata URLは長く、撮るたびに別物になる）
+		if (url.startsWith('data:') || url.startsWith('blob:')) return Promise.resolve(url);
+
+		let p = this.#hDecrypted.get(url);
 		if (! p) {
-			p = this.#picPreloadCache.get(url) ?? this.#decryptPic(url);	// 先読み分があれば使う
-			this.#picPreloadCache.delete(url);
-			this.#ruleCache.set(url, p);
-			p.catch(()=> this.#ruleCache.delete(url));	// 失敗は覚えない（次の[trans]で取り直す）
+			p = decryptPicUrl(url, this.sys.crypto, this.sys.fetch, (ab: ArrayBuffer)=> this.sys.decAB(ab));
+			this.#hDecrypted.set(url, p);
+			p.catch(()=> this.#hDecrypted.delete(url));	// 失敗は覚えない（次に使う時に取り直す）
 		}
 		return p;
 	}
+	// 復号の失敗は知らせて空にする（その絵だけ出ない。#searchPic()の'E'と同じ扱い）
+	#decryptOr(tag: string, fn: string, p: Promise<string>): Promise<string> {
+		return p.catch((e: unknown)=> {
+			this.myTrace(`[${tag}] 画像を復号できません fn:${fn} ${String(e)}`, 'E');
+			return '';
+		});
+	}
+	// [trans rule=]のルール画像URLを、描画に使えるURLへ（crypto:false構成はそのまま）。
+	//	**storeのtrans.ruleSrcは差し替えない**：差し替えるとStage側の演出が最初からやり直しになる。
+	//	使う側（Stage）がここで解決する
+	resolveRuleSrc(url: string): Promise<string> {return this.#decryptPic(url)}
 	// chgPicの非同期解決が追い越されたとき、古い方でstoreを上書きしないための世代カウンタ
 	//	（key: `${nm}:${page}`）
 	readonly #picReqSeq = new Map<string, number>();
@@ -1809,9 +1821,6 @@ export class ScriptMng {
 	//	同一レイヤへ[lay fn=]と[lay b_pic=]が連続で来た時に互いを誤って「追い越された」と
 	//	判定しかねないので別マップにする
 	readonly #bPicReqSeq = new Map<string, number>();
-	// [add_fx tex=]（crypto:true時の復号待ち）が追い越されたとき、古い方でstoreを
-	//	上書きしないための世代カウンタ（#picReqSeqと同じ流儀。key: `${aLayNm}:${page}:${name}`）
-	readonly #fxReqSeq = new Map<string, number>();
 	// chgPic/chgBPic/chgFxはpage（'fore'|'back'という論理名）をstore側のpickPage()がその場のforeIdxで
 	//	都度解決する。crypto:true構成の復号待ち（Promise.then）の間に[trans]が挟まりforeIdxが反転すると、
 	//	開始時点で意図した物理面と逆へ書き込んでしまう（例：裏面へ仕込んだはずの画像が、反転後は新しい表面
@@ -1822,20 +1831,12 @@ export class ScriptMng {
 		const wantIdx = this.#pageIdx(page);
 		return ()=> wantIdx === this.$fncs.getForeIdx() ? 'fore' : 'back';
 	}
-	// tex=→実URL解決（#searchPic）＋#decryptPic()での復号を1本化。呼び出し元（case 'addFx'の
-	//	crypto分岐と#refreshCryptoAssets()）はどちらもcrypto:true確定後にしか呼ばないので、
-	//	ここでは常に復号する（#decryptPic自身もcrypto:false時は素通しなので二重の分岐は不要）
-	#resolveFxTex(tex: string): Promise<string> {
-		return this.#decryptPic(this.#searchPic('add_fx', tex));
-	}
-
 	// 画像の先読み（本家SpritesMngのロード済みキャッシュ相当。todo.md参照）。crypto:true構成は
 	//	fetch→復号→Blob URL化に時間がかかり、[lay fn=]を跨いで一瞬空白が出ていた
 	//	（chgPicケースの#decryptPic呼び出し箇所のコメント参照）。次の停止点までに出てきそうな
 	//	画像を停止直後（＝ユーザーがクリックする前）に先に温めておくことで、実際にchgPicが
 	//	来たときには既に解決済み（or 解決中）のPromiseを使い回せるようにする。
 	//	non-crypto構成はブラウザの標準HTTPキャッシュに任せる（new Imageで先にリクエストするだけ）
-	readonly #picPreloadCache = new Map<string, Promise<string>>();
 	#preloadUpcomingPics() {
 		const engine = this.#engine;
 		if (! engine) return;
@@ -1846,7 +1847,7 @@ export class ScriptMng {
 			catch {continue}	// 先読みでは黙って諦める（実際に使われる時にあらためてエラーを出す）
 
 			if (! this.sys.crypto) {new Image().src = url; continue}
-			if (! this.#picPreloadCache.has(url)) this.#picPreloadCache.set(url, this.#decryptPic(url));
+			this.#decryptPic(url).catch(()=> {});	// 失敗は使う時にあらためて知らせる
 		}
 	}
 
@@ -1906,14 +1907,11 @@ export class ScriptMng {
 			this.$fncs.chgPic({nm: act.nm, page: act.page, fn: act.fn, src: '', isSheet, isMovie,
 				...(aFace && {aFace: aFace.map(f=> ({...f, src: ''}))})});
 			const resolvePage = this.#fixPage(act.page);
-			const takePreloaded = (u: string)=> {
-				const p = this.#picPreloadCache.get(u);
-				if (p) this.#picPreloadCache.delete(u);	// 使い終わったら捨てる（無制限に溜めない）
-				return p ?? this.#decryptPic(u);
-			};
-			void Promise.all([takePreloaded(src), ...(aFace?.map(f=> takePreloaded(f.src)) ?? [])])
-			.then(([dSrc, ...aFaceSrc])=> {
-				if (this.#picReqSeq.get(key) !== seq) return;	// 追い越された
+			const dec = (fn: string, u: string)=> this.#decryptOr('lay', fn, this.#decryptPic(u));
+			const gen = this.#pageGen;
+			void Promise.all([dec(act.fn, src), ...(aFace?.map(f=> dec(f.fn, f.src)) ?? [])])
+			.then(([dSrc = '', ...aFaceSrc])=> {
+				if (gen !== this.#pageGen || this.#picReqSeq.get(key) !== seq) return;	// 追い越された
 				this.$fncs.chgPic({nm: act.nm, page: resolvePage(), fn: act.fn, src: dSrc, isSheet, isMovie,
 					...(aFace && {aFace: aFace.map((f, i)=> ({...f, src: aFaceSrc[i] ?? ''}))})});
 			});
@@ -1938,15 +1936,16 @@ export class ScriptMng {
 			}
 
 			// crypto時：chgPicケースと同じく、まず空で確定させてから#decryptPic()で差し替える
-			//	（#refreshCryptoAssets()は復号済みで確定させるが、ライブ経路は#decryptPic()を
+			//	（#resolveSPages()は復号済みで確定させるが、ライブ経路は#decryptPic()を
 			//	通していなかった＝非対称だった不具合。世代カウンタで追い越しに備えるのもchgPicと同じ）
 			const key = `${act.nm}:${act.page}`;
 			const seq = (this.#bPicReqSeq.get(key) ?? 0) + 1;
 			this.#bPicReqSeq.set(key, seq);
 			this.$fncs.chgBPic({nm: act.nm, page: act.page, fn: act.fn, src: ''});
 			const resolveBPage = this.#fixPage(act.page);
-			void this.#decryptPic(src).then(dSrc=> {
-				if (this.#bPicReqSeq.get(key) !== seq) return;	// 追い越された
+			const gen = this.#pageGen;
+			void this.#decryptOr('lay b_pic', act.fn, this.#decryptPic(src)).then(dSrc=> {
+				if (gen !== this.#pageGen || this.#bPicReqSeq.get(key) !== seq) return;	// 追い越された
 				this.$fncs.chgBPic({nm: act.nm, page: resolveBPage(), fn: act.fn, src: dSrc});
 			});
 			break;
@@ -2017,10 +2016,12 @@ export class ScriptMng {
 
 			if (needDecrypt) {
 				const resolvePage = this.#fixPage(act.page);
+				const gen = this.#pageGen;
 				void Promise.all([
-					picPath !== undefined ? this.#decryptPic(picPath) : Promise.resolve(undefined),
-					bPicPath !== undefined ? this.#decryptPic(bPicPath) : Promise.resolve(undefined),
+					picPath !== undefined ? this.#decryptOr('button pic', act.sty?.pic ?? '', this.#decryptPic(picPath)) : undefined,
+					bPicPath !== undefined ? this.#decryptOr('button b_pic', act.sty?.b_pic ?? '', this.#decryptPic(bPicPath)) : undefined,
 				]).then(([src, b_src])=> {
+					if (gen !== this.#pageGen) return;	// ページが差し替わった
 					this.$fncs.chgBtnPic({layerNm: act.layerNm, page: resolvePage(), nm: resolvedNm,
 						...(src !== undefined ? {src} : {}), ...(b_src !== undefined ? {b_src} : {})});
 				});
@@ -2064,33 +2065,27 @@ export class ScriptMng {
 			break;
 		case 'addFx': {
 			// tex=（uniform sampler2D uTex2）はbldFx()時点では生の論理名（tex）だけを持つ。
-			//	fn=と同じpath.json解決＋crypto:true構成なら#decryptPic()での復号をここで済ませ、
+			//	fn=と同じpath.json解決＋crypto:true構成なら#decryptPic()での復号をここで行い、
 			//	texはそのまま・texSrcへ解決済みURLを足してstoreへ積む（aLay.fn/srcと同じ
 			//	「論理名と解決済みURLを分けて持つ」流儀。Fx.ts T_FX.tex/texSrcのコメント参照）。
-			//	#resolveFxTexはcrypto:false構成でも安全（#decryptPic自身が素通しする）だが、常に
-			//	Promise（.then()）を挟む＝addFxTimerより先にchgFxが必ず1テイック遅れる。とはいえ
-			//	[add_fx]自体がFxRunnerの画像ロード待ちで非同期に開始する仕組みなので、同期分岐を
-			//	もう1本持つほどの価値は無いと判断し、crypto有無を問わずこの1本にまとめた
 			if (act.fx.tex === undefined) {
 				this.$fncs.chgFx({aLayNm: act.aLayNm, page: act.page, mode: 'add', fx: act.fx});
 				this.#addFxTimer(act);	// time>0 のone-shotは[wait_fx]用にタイマーを張る
 				break;
 			}
-			// 復号はfetchを挟むため同期では返せない＝texSrc解決を待ってから1回だけchgFxする
-			//	（chgPicのように「空でまず確定→差し替え」の2段にしないのは、addFxには「空の状態」に
-			//	相当する意味が無い＝待っている間は単に直前のfx構成のままでよいため）。
-			//	連続して同じ枠（layer集合+page+name）へ[add_fx tex=]が来た場合、後発を追い越して
-			//	古い方がstoreを上書きしないよう#picReqSeqと同じ流儀で世代カウンタを使う
-			const key = `${act.aLayNm?.join(',') ?? ''}:${act.page}:${act.fx.name}`;
-			const seq = (this.#fxReqSeq.get(key) ?? 0) + 1;
-			this.#fxReqSeq.set(key, seq);
-			// 'both'は表裏両方へ書くため[trans]のforeIdx反転による影響を受けない（#fixPage対象外）
-			const resolveFxPage: ()=> T_PAGE_BOTH = act.page === 'both' ?(()=> 'both') :this.#fixPage(act.page);
-			void this.#resolveFxTex(act.fx.tex).then(texSrc=> {
-				if (this.#fxReqSeq.get(key) !== seq) return;	// 追い越された
-				this.$fncs.chgFx({aLayNm: act.aLayNm, page: resolveFxPage(), mode: 'add', fx: {...act.fx, texSrc}});
-			}).catch((e: unknown)=> this.myTrace(`[add_fx] tex= の解決に失敗しました fn:${act.fx.tex} ${String(e)}`, 'E'));
+			const url = this.#searchPic('add_fx', act.fx.tex);
+			if (! this.sys.crypto) {
+				this.$fncs.chgFx({aLayNm: act.aLayNm, page: act.page, mode: 'add', fx: {...act.fx, texSrc: url}});
+				this.#addFxTimer(act);
+				break;
+			}
+			// crypto時：記述子は先に積む（直後の[record_place]の写しに入り、[clear_fx]も効く）。
+			//	texSrcは復号でき次第、そのtexを待っている記述子へ埋める（届くまでFxRunnerは透明で描く）。
+			//	texが同じならURLも同じなので、追い越しや[trans]・ページの差し替えを気にしなくてよい
+			this.$fncs.chgFx({aLayNm: act.aLayNm, page: act.page, mode: 'add', fx: act.fx});
 			this.#addFxTimer(act);
+			const {tex} = act.fx;
+			void this.#decryptOr('add_fx', tex, this.#decryptPic(url)).then(texSrc=> this.$fncs.fillFxTex(tex, texSrc));
 			break;
 		}
 		case 'clearFx':
@@ -2364,16 +2359,10 @@ export class ScriptMng {
 					// crypto:true構成は生の暗号化バイナリではブラウザが画像をデコードできない
 					//	（sn_kowloon実機で発覚：クリック待ちマークが出ないまま。2026-09-16）。
 					//	[lay fn=]と同じくまず空で確定させ、Blob URL化でき次第差し替える。
-					//	種類（l/p）ごとに1回復号すれば足りるのでキャッシュする（停止点は高頻度）
 					this.$fncs.setWait({nm: act.nm, kind, ...act.mark,
 						...(act.noMark ? {noMark: true} : {})});
 					this.#waitBreakNm = act.nm;
-					let p = this.#hBreakDecrypted.get(kind);
-					if (! p) {
-						p = this.#decryptPic(path);
-						this.#hBreakDecrypted.set(kind, p);
-					}
-					void p.then(src=> {
+					void this.#decryptOr(kind, path, this.#decryptPic(path)).then(src=> {
 						if (this.#waitBreakNm !== act.nm) return;	// 追い越された
 						this.$fncs.setWait({nm: act.nm, kind, src, ...act.mark,
 							...(act.noMark ? {noMark: true} : {})});

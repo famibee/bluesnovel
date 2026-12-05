@@ -661,3 +661,34 @@ it('chgStr_hardで clrGen が進む（同内容の再表示でも再アニメで
 	S().clearLay({aLayNm: ['mes'], page: 'fore'});	// [clear_lay]も +1
 	expect(g0()).toBe(3);
 });
+
+
+it('getPagesJson_[trans]の演出中は演出が終わった状態を写し、storeは動かさない', ()=> {
+	S().chgPic({nm: 'a', page: 'back', fn: 'うら', src: '', isSheet: false, isMovie: false});
+	S().startTrans({aLayNm: null, time: 1000});
+	const o = JSON.parse(S().getPagesJson());
+	expect(o.foreIdx).toBe(1);
+	expect(o.aPage[1][0].fn).toBe('うら');
+	expect(S().foreIdx).toBe(0);
+	expect(S().trans).not.toBeNull();
+});
+
+it('replace_差し替え前の[trans]・[quake]は持ち込まない', ()=> {
+	const json = S().getPagesJson();
+	S().startTrans({aLayNm: null, time: 1000});
+	S().startQuake({hmax: 1, vmax: 1});
+	S().replace(json);
+	expect(S().trans).toBeNull();
+	expect(S().quake).toBeNull();
+});
+
+it('fillFxTex_同じtexを待っている記述子だけにURLを埋める', ()=> {
+	S().chgFx({aLayNm: ['a'], page: 'both', mode: 'add', fx: bldFx({fx: 'wave', tex: 't1', name: 'x'})});
+	S().chgFx({aLayNm: ['b'], page: 'fore', mode: 'add', fx: bldFx({fx: 'wave', tex: 't2', name: 'y'})});
+	S().fillFxTex('t1', 'blob:1');
+	const src = (page: number, i: number)=> {
+		const e = S().aPage[page]![i]!;
+		return isGrpLay(e) ? e.aFx?.[0]?.texSrc : undefined;
+	};
+	expect([src(0, 0), src(1, 0), src(0, 1)]).toEqual(['blob:1', 'blob:1', undefined]);
+});

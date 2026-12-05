@@ -182,20 +182,21 @@ function setup(gl: WebGLRenderingContext, cvs: HTMLCanvasElement, aFx: T_FX[], i
 	const deleteTex2 = (p: T_PASS)=> {if (p.tex2) {gl.deleteTexture(p.tex2.tx); p.tex2 = null}};
 
 	// tex=（uniform sampler2D uTex2）の実テクスチャを p.tex2 として**パスごとに**持つ（url→texture
-	//	キャッシュを全パス共有にしないのは、crypto:true 構成の tex= は #searchPic()/#decryptPic() の
-	//	たびに新しい Blob URL を返す＝[load] を繰り返すたびキャッシュキーが増え続けて溜まるため。
+	//	キャッシュを全パス共有にしないのは、url ごとに溜め続けると解放の時機が無くなるため。
 	//	パス所有にすれば url が変わった瞬間に前のテクスチャを即 delete でき、1 パスにつき最大 1 枚で済む）。
 	//	ロード完了までは 1×1 透明のプレースホルダを返す＝mkPass/update を同期のまま保てる
 	//	（画像ロードで setup() をブロックしない。初回フレームはただの透明＝画面が崩れて見えない）
 	const ensureTex2 = (p: T_PASS): WebGLTexture | null => {
-		const url = p.fx.texSrc;
-		if (! url) {deleteTex2(p); return null}
+		// tex=があるのにURLがまだ無い（crypto:true構成の復号待ち・解決失敗）間も透明を割り当てる。
+		//	割り当てないとuTex2は既定のユニット0＝基本の絵を読んでしまう
+		if (! p.fx.tex && ! p.fx.texSrc) {deleteTex2(p); return null}
+		const url = p.fx.texSrc ?? '';
 		if (p.tex2?.url === url) return p.tex2.tx;
 
 		deleteTex2(p);	// url が変わった＝前のテクスチャはもう要らない
 		const tx = mkTex(gl, null, 1, 1);
 		p.tex2 = {url, tx};
-		loadImg(url).then(im=> {
+		if (url) loadImg(url).then(im=> {
 			if (! live || p.tex2?.tx !== tx) return;	// dispose()済み、または既に別urlへ差し替え済み
 			uploadFlipped(gl, tx, im);
 		}).catch(e=> console.error(`[add_fx] tex= の読み込みに失敗: ${String(e)}`));

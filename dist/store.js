@@ -221,7 +221,11 @@ var N = S()((e, t) => ({
 		h: {}
 	},
 	setAutowc: (t) => e(() => ({ autowc: t })),
-	replace: (t) => e(() => JSON.parse(t)),
+	replace: (t) => e(() => ({
+		...JSON.parse(t),
+		trans: null,
+		quake: null
+	})),
 	addLayer: (t) => e((e) => {
 		if (e.aPage[0].some((e) => e.nm === t.nm)) throw `レイヤ名 ${t.nm} は既に使用されています（既存の${e.aPage[0].find((e) => e.nm === t.nm).cls}レイヤと重複）`;
 		return { aPage: [[...e.aPage[0], structuredClone(t)], [...e.aPage[1], structuredClone(t)]] };
@@ -292,10 +296,13 @@ var N = S()((e, t) => ({
 		};
 	},
 	getPagesJson: () => {
-		let { aPage: e, foreIdx: n } = t();
+		let e = t(), { aPage: n, foreIdx: r } = e.trans ? {
+			...e,
+			...A(e, e.trans.aLayNm)
+		} : e;
 		return JSON.stringify({
-			aPage: e,
-			foreIdx: n
+			aPage: n,
+			foreIdx: r
 		});
 	},
 	enableEvent: ({ nm: t, enabled: n }) => e((e) => O(e, "both", (e) => {
@@ -422,6 +429,16 @@ var N = S()((e, t) => ({
 			l >= 0 ? t[l] = n : t.push(n), e.aFx = t;
 		};
 		return O(e, n, (e) => k(e, t, l));
+	}),
+	fillFxTex: (t, n) => e((e) => {
+		let r = (e) => e.tex === t && !e.texSrc;
+		return { aPage: e.aPage.map((e) => e.map((e) => a(e) && e.aFx?.some(r) ? {
+			...e,
+			aFx: e.aFx.map((e) => r(e) ? {
+				...e,
+				texSrc: n
+			} : e)
+		} : e)) };
 	}),
 	chgStr: ({ nm: t, page: n, str: r, aCh: i, hard: a }) => e((e) => O(e, n, (e) => {
 		let n = M(e, t, "txt");

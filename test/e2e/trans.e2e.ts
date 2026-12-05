@@ -14,7 +14,7 @@
 //	test/ScriptEngine_trans.test.ts が持っているので、ここでは重ねて確かめない
 
 import {expect, test, type Page} from '@playwright/test';
-import {SEL_FORE, gotoSn, mesStr, pageStyle, pressKeyToWaitMark, snap, traceText, txtBoxStyle, waitIdle, waitTransCleared, waitTransDone, waitTransRunning} from './snPage';
+import {SEL_FORE, gotoSn, mesStr, pageStyle, pressKeyToWaitMark, snap, traceText, txtBoxStyle, waitIdle, waitTransCleared, waitTransDone, waitTransRunning, waitWaitMark} from './snPage';
 import {ruleMaskFunc} from '../../src/ts/Trans';
 
 test.beforeEach(async ({page})=> {await gotoSn(page, 'trans')});
@@ -346,4 +346,33 @@ test('境界はvague幅でぼける（中間色が出る）', async ({page})=> {
 	expect(c![0]).toBeGreaterThan(80);	// 赤成分が半分ほど残る
 	expect(c![0]).toBeLessThan(180);
 	expect(c![2]).toBeGreaterThan(80);	// 青も混ざる
+});
+
+const sceneState = (page: Page)=> page.evaluate(()=> {
+	const s = (globalThis as any).__sn.store.getState();
+	const e = s.aPage[s.foreIdx].find((v: any)=> v.nm === 'mes');
+	return {foreIdx: s.foreIdx as number, trans: !! s.trans, quake: !! s.quake,
+		b_alpha: e.b_alpha as number, alpha: (e.sty?.alpha ?? 1) as number};
+});
+
+test('演出中の[reload_script]は、走っていた[trans]・[tsy]・[quake]を持ち込まない', async ({page})=> {
+	await page.keyboard.press('a');
+	await expect.poll(()=> mesStr(page)).toBe('もと');
+	await waitWaitMark(page);
+	const org = await sceneState(page);
+	await pressKeyToWaitMark(page, 'Space');	// 演出を始めて[l]
+	await page.keyboard.press('Space');			// [reload_script]
+	await expect.poll(async ()=> (await sceneState(page)).trans).toBe(false);
+	await waitWaitMark(page);
+	await page.waitForTimeout(1500);	// 元の演出時間が過ぎても何も起きないことの確認
+	expect(await sceneState(page)).toEqual(org);
+});
+
+test('演出中の[record_place]は、[reload_script]で演出後の場面になる', async ({page})=> {
+	await page.keyboard.press('b');
+	await waitWaitMark(page);
+	await page.keyboard.press('Space');			// [reload_script]
+	await expect.poll(()=> mesStr(page)).toBe('うら');
+	await waitWaitMark(page);
+	expect(await sceneState(page)).toMatchObject({trans: false, b_alpha: 0.2});
 });

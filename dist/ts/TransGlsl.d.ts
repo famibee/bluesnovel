@@ -5,6 +5,7 @@ export type T_GLSL_TRANS = {
     time: number;
     vague: number;
     ruleSrc?: string;
+    onWarn: (mes: string) => void;
     t0: number;
     backSrcs: string[];
 };

@@ -280,6 +280,7 @@ export type T_ENGINE_ACTION = {
     json: {
         [k: string]: string;
     };
+    part: T_MARK_PART;
 } | {
     t: 'load';
     place: number;
@@ -536,6 +537,7 @@ export declare class ScriptEngine {
         [k: string]: T_VAL_D;
     }): void;
     setPageLogKey(key: string): void;
+    finishTransTxt(): void;
     transDone(aLayNm: string[] | null): void;
     get isKidoku(): boolean;
     getKidoku(): {

@@ -75,4 +75,5 @@ const sys = new SysWeb(hPlg, {cur: `/test/e2e/app/prj_${prj}/`, crypto: isCrypto
 //	scrMngはloaded()完了後にしか生えないので都度sys.scrMngを引き直す（キャッシュしない）
 (globalThis as any).__sn = {store: useStore, freezeRaf, gainNodeCount: ()=> gainNodeCount,
 	isAutoPending: ()=> sys.scrMng?.isAutoPending ?? false,
+	stop: ()=> sys.stop(),	// プロジェクトを畳む（切り替え相当）
 	dumpSet: ()=> dumpSet, dumpBreak: ()=> dumpBreak};

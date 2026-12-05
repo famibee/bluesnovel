@@ -895,13 +895,16 @@ export class ScriptEngine {
 		//	しおりの保存と復元だけなので、ここ＝スナップショットを取る直前の1回で足りる。
 		//	（本家がそうしているのは、あちらのLogがしおり処理から見えない場所に居るため）
 		this.#val.setNochk('save:const.sn.sLog', this.#log.json());
+		// [trans]の演出中は演出が終わった状態を写す（表裏ページ側は store の getPagesJson()）
+		const hTxt = {...this.#hTxt};
+		if (this.#aTransPending !== undefined) this.#copyBkTxt(hTxt, this.#aTransPending);
 		return {
 			hSave	: this.#val.cloneNs('game'),
 			aIfStk	: this.#aIfStk.slice(this.#aCallStk.length),
 			// **本文はエンジン側にも積んである**（chgStrはこの累積を丸ごと送る形なので）。
 			//	ストアのページを戻すだけではここが古いままで、復元後に1文字足しただけで
 			//	前の本文が丸ごと戻ってくる。読み戻り（PageLog）で露見した
-			hTxt	: {...this.#hTxt},
+			hTxt,
 			hTxtBk	: {...this.#hTxtBk},
 		};
 	}
@@ -960,10 +963,11 @@ export class ScriptEngine {
 		this.#aTransPending = undefined;
 		this.transDone(a);
 	}
-	transDone(aLayNm: string[] | null) {
-		for (const nm of Object.keys(this.#hTxt)) {
+	transDone(aLayNm: string[] | null) {this.#copyBkTxt(this.#hTxt, aLayNm)}
+	#copyBkTxt(hTxt: {[nm: string]: string}, aLayNm: string[] | null) {
+		for (const nm of Object.keys(hTxt)) {
 			if (aLayNm && ! aLayNm.includes(nm)) continue;
-			this.#hTxt[nm] = this.#hTxtBk[nm] ?? '';
+			hTxt[nm] = this.#hTxtBk[nm] ?? '';
 		}
 	}
 

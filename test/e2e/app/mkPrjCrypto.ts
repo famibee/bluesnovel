@@ -63,6 +63,7 @@ fs.writeFileSync(`${DIR}snd.wav`, await encAB(fs.readFileSync(`${SRC}prj_snd/se.
 fs.writeFileSync(`${DIR}frame_pic.png`, await encAB(fs.readFileSync(`${SRC}prj_pic/face_a.png`)));
 fs.writeFileSync(`${DIR}bpic.png`, await encAB(fs.readFileSync(`${SRC}prj_pic/wide.png`)));
 fs.writeFileSync(`${DIR}rule_lr.png`, await encAB(fs.readFileSync(`${SRC}prj_trans/rule_lr.png`)));
+fs.writeFileSync(`${DIR}slow.png`, await encAB(fs.readFileSync(`${SRC}prj_pic/face_a.png`)));
 
 // --- アニメpngシート定義（.jsonはテキスト暗号化。中のmeta.imageはclock.5x8.pngに向け直す）
 const animeJson = fs.readFileSync(`${SRC}prj_anime/anime.json`, 'utf-8').replace('anime.4x1.png', 'clock.5x8.png');
@@ -78,6 +79,12 @@ const SN = `; 暗号化アセット（sys.arg.crypto）のリソース検査用�
 [event global=true key=r label=*rl]
 [event global=true key=t label=*rlrun]
 [event global=true key=g label=*glsl]
+[event global=true key=j label=*late]
+[event global=true key=q label=*pg]
+[event global=true key=f label=*face]
+[event global=true key=u label=*rule2]
+[event global=true key=x label=*fxw]
+[event global=true key=z label=*tex2]
 はじめ。[p]
 
 ; 暗号化画像 → ts/Crypto.ts の decryptPicUrl が fetch→decAB→Blob URL 化する
@@ -90,7 +97,7 @@ const SN = `; 暗号化アセット（sys.arg.crypto）のリソース検査用�
 あにめ。[p]
 
 ; 暗号化文字レイヤ枠画像 → ScriptMng#applyAction chgBPicケースが#decryptPic()を通す
-;	（chgPicと同じ非同期分岐。#refreshCryptoAssets()と違いライブ経路は元々通していなかった）
+;	（chgPicと同じ非同期分岐。#resolveSPages()と違いライブ経路は元々通していなかった）
 [lay layer=mes b_pic=bpic]
 わくがぞう。[p]
 
@@ -109,7 +116,7 @@ const SN = `; 暗号化アセット（sys.arg.crypto）のリソース検査用�
 ぐらふ[graph pic=pic][graph pic=clock]。[p]
 
 ; 暗号化画像ボタン（pic=/b_pic=）。[l]で復号を待ってから保存する。
-;	別セッションの[load]（lキー）でも出ること＝#refreshCryptoAssets()がURLを作り直す
+;	別セッションの[load]（lキー）でも出ること＝#resolveSPages()がURLを解決し直す
 [er]
 [button layer=mes page=fore nm=b1 pic=pic label=*load]
 [button layer=mes page=fore nm=b2 text=ぼたん b_pic=bpic left=200 label=*load]
@@ -143,6 +150,56 @@ const SN = `; 暗号化アセット（sys.arg.crypto）のリソース検査用�
 *glsl
 [trans time=9000000 rule=rule_lr glsl="precision mediump float; uniform sampler2D rule; varying vec2 vTextureCoord; void main() {gl_FragColor = texture2D(rule, vTextureCoord);}"]
 [s]
+
+; slowは、テストが取得を止めておく画像。どの停止点の先読みにも掛からないよう、キーで来る場所に置く
+
+; jキー：復号待ちの[lay]を残したまま[reload_script]で戻る
+*late
+[er]
+[lay layer=bg page=fore fn=pic]
+まえ。[l]
+[record_place]
+ろく。[l]
+[lay layer=bg page=fore fn=slow]
+あと。[l]
+[reload_script]
+
+; qキー：復号が終わる前に改ページし、そのページを[page]で演じ直す
+*pg
+[er]
+[lay layer=bg page=fore fn=slow]
+いち。[p]に。[p]さん。[s]
+
+; fキー：差分絵の片方だけ取れない
+*face
+[er]
+[lay layer=bg page=fore fn=pic face=slow]
+ふぇいす。[s]
+
+; xキー：復号待ちの[add_fx tex=]を残して[record_place]する
+*fxw
+[er]
+[lay layer=bg page=fore fn=pic]
+[add_fx layer=bg fx=wave tex=slow]
+[record_place]
+えふぇくと。[l]
+[reload_script]
+
+; zキー：uTex2（tex=）だけを描くシェーダ。テクスチャが届くまでは透明
+*tex2
+[er]
+[lay layer=bg page=fore fn=pic]
+[def_fx name=tex2only glsl="uniform sampler2D uTex2; void main() {gl_FragColor = texture2D(uTex2, vTextureCoord);}"]
+[add_fx layer=bg fx=tex2only tex=slow]
+てくす。[s]
+
+; uキー：同じルール画像を2度使う
+*rule2
+[er]
+[trans time=100 rule=rule_lr][wt]
+いちど。[l]
+[trans time=100 rule=rule_lr][wt]
+にど。[s]
 `;
 // フレーム内の画像差し替え規約はprj_frame/yesno.htmlと同じ（sn_repRes(setImg)を受け取り、
 //	各<img data-src>へ適用する）。frame_pic はpath.jsonに載る拡張子なしの論理名
@@ -181,6 +238,7 @@ const PATH = {
 	frame_pic	: {':cnt': 1, png: 'frame_pic.png'},
 	bpic		: {':cnt': 1, png: 'bpic.png'},
 	rule_lr		: {':cnt': 1, png: 'rule_lr.png'},
+	slow		: {':cnt': 1, png: 'slow.png'},
 };
 fs.writeFileSync(`${DIR}prj.json`, await encTx(JSON.stringify(PRJ)));
 fs.writeFileSync(`${DIR}path.json`, await encTx(JSON.stringify(PATH)));

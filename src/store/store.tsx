@@ -50,6 +50,8 @@ type T_STATE = {
 	moveLay	: (arg: T_MOVELAY)=> void,
 	chgFilter: (arg: T_CHGFILTER)=> void,
 	chgFx	: (arg: T_CHGFX)=> void,
+	// [add_fx tex=]の復号が済んだ（crypto:true構成）。texを待っている記述子へURLを埋める
+	fillFxTex	: (tex: string, texSrc: string)=> void,
 	chgStr	: (arg: T_CHGSTR)=> void,
 	// 戻り値は確定したボタン名（[button nm=…]省略時はここで通し番号を振るため、
 	//	呼び出し側は実際に使われた名前を知りようが無い。crypto:true構成でpic/b_picの
@@ -331,7 +333,7 @@ export type T_CHGBTNPIC = {
 // [button]の既定フォント（本家 CmnInterface.ts:349 の sn.button.fontFamily と同じHiragino系スタック）
 export const DEF_BTN_FONT = `'Hiragino Sans', 'Hiragino Kaku Gothic ProN', '游ゴシック Medium', meiryo, sans-serif`;
 
-export type T_INIT_FNCS = Readonly<Pick<T_STATE, 'addLayer'|'chgPic'|'chgBAlpha'|'chgBPic'|'chgBackClear'|'setBackAlpha'|'setBtnFont'|'chgStr'|'chgLay'|'defChStyle'|'setChWait'|'setAutowc'|'getLaySty'|'getForeIdx'|'getPages'|'getPagesJson'|'replace'|'clearLay'|'clearTxtLay'|'moveLay'|'chgFilter'|'chgFx'|'enableEvent'|'addBtn'|'chgBtnPic'|'addTitle'|'toggleFullScr'|'setWait'|'requestSkip'|'setSkipping'|'startTrans'|'finishTrans'|'startQuake'|'finishQuake'|'setReadBack'|'setStyPaging'|'setNextChHint'>
+export type T_INIT_FNCS = Readonly<Pick<T_STATE, 'addLayer'|'chgPic'|'chgBAlpha'|'chgBPic'|'chgBackClear'|'setBackAlpha'|'setBtnFont'|'chgStr'|'chgLay'|'defChStyle'|'setChWait'|'setAutowc'|'getLaySty'|'getForeIdx'|'getPages'|'getPagesJson'|'replace'|'clearLay'|'clearTxtLay'|'moveLay'|'chgFilter'|'chgFx'|'fillFxTex'|'enableEvent'|'addBtn'|'chgBtnPic'|'addTitle'|'toggleFullScr'|'setWait'|'requestSkip'|'setSkipping'|'startTrans'|'finishTrans'|'startQuake'|'finishQuake'|'setReadBack'|'setStyPaging'|'setNextChHint'>
 	// 文字送り演出（Web Animations API）実行中かの最新値。オート読み・既読スキップの待ち時間カウント開始を
 	//	演出完了まで遅らせるため（ScriptMng#scheduleResume）。isTypingはstateの値そのものだと
 	//	attachTsx時点のスナップショットで固まってしまうので、関数越しに読む
@@ -440,7 +442,11 @@ export const useStore = create<T_STATE>()((set, get)=> ({	// わざとカーリ�
 	setChWait: (v: number)=> set(()=> ({chWait: v})),
 	autowc	: {enabled: false, h: {}},
 	setAutowc: (a: T_AUTOWC)=> set(()=> ({autowc: a})),
-	replace	: (arg: string)=> set(()=> JSON.parse(arg) as {aPage: [T_LAY[], T_LAY[]]; foreIdx: 0 | 1}),
+	// 差し替え前の画面で走っていた[trans]・[quake]は持ち込まない
+	replace	: (arg: string)=> set(()=> ({
+		...JSON.parse(arg) as {aPage: [T_LAY[], T_LAY[]]; foreIdx: 0 | 1},
+		trans: null, quake: null,
+	})),
 	addLayer: (arg: T_LAY)=> set(s=> {
 		// レイヤ名（nm）はcls（grp/txt）をまたいで全体で一意である前提
 		//	（chgPic/chgStrがcls不問でnmだけを検索キーにしているため）。
@@ -588,7 +594,10 @@ export const useStore = create<T_STATE>()((set, get)=> ({	// わざとカーリ�
 		return {fore: s.aPage[s.foreIdx], back: s.aPage[(1 - s.foreIdx) as 0 | 1]};
 	},
 	getPagesJson: ()=> {
-		const {aPage, foreIdx} = get();
+		// [trans]の演出中は**演出が終わった状態**を写す。復元すると[trans]の後ろから流れ直すので、
+		//	交換前を写すと新しい場面が表に出ないままになる（本文はScriptEngine#nowMarkPart()が同様）
+		const s = get();
+		const {aPage, foreIdx} = s.trans ? {...s, ...finTrans(s, s.trans.aLayNm)} : s;
 		return JSON.stringify({aPage, foreIdx});
 	},
 	// [enable_event]：表裏どちらのページにも同じ値を入れる。
@@ -750,6 +759,12 @@ export const useStore = create<T_STATE>()((set, get)=> ({	// わざとカーリ�
 			e.aFx = a;
 		};
 		return mutatePages(s, page, aLay=> eachTargetLay(aLay, aLayNm, chg1));
+	}),
+	fillFxTex: (tex: string, texSrc: string)=> set(s=> {
+		const wait = (f: T_FX)=> f.tex === tex && ! f.texSrc;
+		return {aPage: s.aPage.map(a=> a.map(e=> isGrpLay(e) && e.aFx?.some(wait)
+			? {...e, aFx: e.aFx.map(f=> wait(f) ? {...f, texSrc} : f)}
+			: e)) as [T_LAY[], T_LAY[]]};
 	}),
 	// [er]だけが'both'＝両面の文字を消す。片面だけだと[trans]で裏が表に出たときに
 	//	前の場面の文字が蘇ってしまう（本家 hTag.er「ページ両面の文字消去」）

@@ -44,7 +44,7 @@
 - フレーム内幅 960 vs 1024（不具合ではない） → [deferred-infra.md](deferred-infra.md)
 - 文字レイヤ枠画像（`[lay b_pic=…]`）のアニメpngシート再生（非サポート確定）
   → [ANIMATION_RESEARCH.md](ANIMATION_RESEARCH.md) §7「fx でないもの」
-- `ScriptMng.#refreshCryptoAssets()` の一般化 → [refactor-candidates.md](refactor-candidates.md) Altitude 節
+- `ScriptMng.#resolveSPages()` の一般化 → [refactor-candidates.md](refactor-candidates.md) Altitude 節
 - フィルタ `color_tone` の色味差（pixi の非線形補正を feColorMatrix で再現できない）
   → [filters.md](filters.md)
 - `[add_filter] blur` の `repeat_edge_pixels`（`[add_fx fx=blur]` とは別件） → [filters.md](filters.md)

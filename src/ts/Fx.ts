@@ -149,7 +149,7 @@ export type T_FX = {
 	//	（＋crypto:true なら #decryptPic()）で都度解決した URL（FxRunner はこちらだけを読む）。
 	//	tex を残しておくのは、crypto:true 構成の Blob URL が URL.createObjectURL() のドキュメント
 	//	寿命限り＝[load] 復元直後は前セッションの死んだ Blob URL のことがあるため、
-	//	ScriptMng.#refreshCryptoAssets() が tex から texSrc を再解決できるようにするため
+	//	ScriptMng.#resolveSPages() が tex から texSrc を再解決できるようにするため
 	//	（aLay.fn/src が [dump_lay]・デバッグ用に残るのと同じ理由に、もう一つ「再解決の種」
 	//	という役目が増えた形。ScriptMng.ts 参照）。
 	//	【アプリ間の可搬性】非 crypto 構成の #searchPic() が返す URL は sys.arg.cur（プロジェクトルート

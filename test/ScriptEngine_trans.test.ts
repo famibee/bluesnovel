@@ -363,11 +363,17 @@ it('transDone_次の[trans]は前の演出分を畳む', ()=> {
 	expect(partFore(se.step())).toBe('う');
 });
 
+it('nowMarkPart_演出中は演出が終わった状態の本文を写す', ()=> {
+	const se = new ScriptEngine('t1', `${FB}[trans time=500][record_place]い[l]`);
+	se.step();
+	expect(partFore(se.step())).toBe('う');
+});
+
 it('finishTransTxt_演出中の分だけを一度入れ替える', ()=> {
-	const se = new ScriptEngine('t1', `${FB}[trans time=500][l][s]`);
+	const se = new ScriptEngine('t1', `${FB}[trans time=500][l]い[s]`);
 	se.step();
 	se.step();
-	expect(plain(se.nowMarkPart().hTxt['mes'])).toBe('あ');
 	se.finishTransTxt();
-	expect(plain(se.nowMarkPart().hTxt['mes'])).toBe('う');
+	se.finishTransTxt();
+	expect(lastFore(se.step())).toBe('うい');
 });

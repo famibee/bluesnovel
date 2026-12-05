@@ -49,6 +49,9 @@
   `[finish_trans]`・次の `[trans]`）はエンジンがタグの時点で写す**。アクションの反映は `step()` の後
   なので、`ScriptMng` 側で写すと、後続の本文と `[record_place]` が入れ替え前の蓄積を使う。
   同じ理由で、しおりに乗る `save:` 変数（`[page style=]` の `styPaging` など）もエンジン側で書く。
+- **しおりに写すのは演出が終わった状態**（`getPagesJson()` と `nowMarkPart()`）。復元すると `[trans]`
+  の後ろから流れ直すので、交換前を写すと新しい場面が表に出ない。逆に復元する側（`#replacePages()`）は、
+  走っている `[trans]`・`[quake]`・`[tsy]`・画像の復号を畳んでから差し替える（残すと復元した画面を壊す）。
 
 ## `[tsy]` は `[trans]` と逆で、DOM でなく store を通す
 

@@ -13,6 +13,8 @@
 [add_lay layer=mes class=txt b_color=0x7FFFD4]
 [current layer=mes]
 [event global=true key=w label=*longwt]
+[event global=true key=a label=*tload]
+[event global=true key=b label=*trec]
 
 おもて[l]
 
@@ -96,3 +98,23 @@
 [er]
 うら[l]
 
+; 演出中の差し替え（aキー）：[trans]・[tsy]・[quake]が走ったまま[reload_script]で戻る
+*tload
+[er]
+[lay layer=mes page=fore b_alpha=1 b_color=0x7FFFD4]
+[lay layer=mes page=back b_alpha=0.2 b_color=0x7FFFD4]
+[record_place]
+もと[l]
+[quake time=60000 hmax=10]
+[tsy layer=mes alpha=0.1 time=1000]
+[trans time=1000][l]
+[reload_script]
+
+; 演出中の[record_place]（bキー）：写るのは演出が終わった状態
+*trec
+[er]
+[lay layer=mes page=fore b_alpha=1 b_color=0x7FFFD4]
+[lay layer=mes page=back b_alpha=0.2 b_color=0x7FFFD4]
+[ch layer=mes page=back text=うら]
+おもて[trans time=60000][record_place][l]
+[reload_script]

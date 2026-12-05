@@ -368,15 +368,15 @@ function f(d, f, p, m, h, g, _, v) {
 	}, x = (e) => {
 		e.tex2 &&= (d.deleteTexture(e.tex2.tx), null);
 	}, S = (e) => {
-		let t = e.fx.texSrc;
-		if (!t) return x(e), null;
+		if (!e.fx.tex && !e.fx.texSrc) return x(e), null;
+		let t = e.fx.texSrc ?? "";
 		if (e.tex2?.url === t) return e.tex2.tx;
 		x(e);
 		let n = u(d, null, 1, 1);
 		return e.tex2 = {
 			url: t,
 			tx: n
-		}, o(t).then((t) => {
+		}, t && o(t).then((t) => {
 			P && e.tex2?.tx === n && l(d, n, t);
 		}).catch((e) => console.error(`[add_fx] tex= の読み込みに失敗: ${String(e)}`)), n;
 	}, C = (e) => {
