@@ -288,7 +288,7 @@ it('サイトを開くか確認してCancelされたらnavigateToを呼ばない
 	expect(spyErr).toHaveBeenCalledWith('[update_check] TypeError: fetch failed');
 });
 
-it('ダウンロード先のファイルが見つからなければ黙って諦める（機種不一致時）', async ()=> {
+it('ダウンロードに失敗したら完了と表示しない（機種不一致時）', async ()=> {
 	const idx = JSON.stringify({
 		version	: '2.0.0',
 		name	: 'test',
@@ -300,9 +300,24 @@ it('ダウンロード先のファイルが見つからなければ黙って諦�
 		fetchText	: async _u=> ({ok: true, txt: idx}),
 		fetchAb		: async _u=> ({ok: false, ab: new ArrayBuffer(0)}),
 	});
-	await updateCheck('https://example.com/upd/', deps);
+	await expect(updateCheck('https://example.com/upd/', deps)).rejects.toContain('アプリファイルが見つかりません');
 
 	expect(deps.aWriteFile).toEqual([]);
-	// 更新確認→一覧確認→完了、の3回（例外にならず完了扱いまで進む）
-	expect(deps.aMbo.length).toBe(3);
+	// 更新確認→一覧確認の2回だけ
+	expect(deps.aMbo.length).toBe(2);
+});
+
+it('同OSの一覧確認でCancelされたら1つもダウンロードしない', async ()=> {
+	const idx = JSON.stringify({
+		version	: '2.0.0',
+		name	: 'test',
+		darwin_x64	: {path: 'app-2.0.0-x64.dmg', size: 1, sha512: 'a', cn: 'CN=a'},
+	});
+	const deps = mkDeps({
+		fetchText	: async _u=> ({ok: true, txt: idx}),
+		showMessageBox	: async o=> ({response: o.message.startsWith('CPU') ? 1 : 0}),
+	});
+	await updateCheck('https://example.com/upd/', deps);
+
+	expect(deps.aFetchAb).toEqual([]);
 });

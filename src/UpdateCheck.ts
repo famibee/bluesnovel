@@ -159,11 +159,10 @@ async function idxjsFound(txt: string, url: string, mbo: T_MessageBoxOptions, de
 
 	let d = '';
 	const regOldSameKey = new RegExp('^'+ deps.platform +'_');
-	const a: Promise<void>[] = Object.entries(oIdx).flatMap(([nm, v])=> {
+	const a = Object.entries(oIdx).flatMap(([nm, v])=> {
 		if (typeof v !== 'object' || ! regOldSameKey.test(nm)) return [];
-		const {path, cn} = v;
-		d += '\n- '+ path;
-		return [dlApp(url, nm +'-'+ cn, path, deps)];
+		d += '\n- '+ v.path;
+		return [{nm, ...v}];
 	});
 
 	mbo.message = `CPU = ${deps.arch}\nに対応するファイルが見つかりません。同じOSのファイルをすべてダウンロードしますか？`;
@@ -171,7 +170,10 @@ async function idxjsFound(txt: string, url: string, mbo: T_MessageBoxOptions, de
 	const {response} = await deps.showMessageBox(mbo);
 	if (response > 0) return;
 
-	await Promise.allSettled(a);
+	// ダウンロードは了解を得てから（本家 4c56634）
+	const aRes = await Promise.allSettled(a.map(({nm, cn, path})=> dlApp(url, nm +'-'+ cn, path, deps)));
+	const ng = aRes.find(r=> r.status === 'rejected');
+	if (ng) throw ng.reason;
 	await dlComp(mbo, deps);
 }
 
@@ -207,7 +209,7 @@ async function dlStart(netver: string, mbo: T_MessageBoxOptions, deps: T_UpdateC
 
 async function dlApp(url: string, urlApp: string, fn: string, deps: T_UpdateCheckDeps) {
 	const o = await deps.fetchAb(url + urlApp);
-	if (! o.ok) return;	// このOS向けのファイルが見つからないだけなので黙って諦める（本家と同じ）
+	if (! o.ok) throw `[update_check] アプリファイルが見つかりません url=${url + urlApp}`;	// 完了と表示しない
 
 	await deps.writeFile(deps.downloadsDir +'/'+ fn, new DataView(o.ab));
 }
