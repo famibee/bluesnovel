@@ -11,6 +11,7 @@
 //	（本家 SoundMng.ts:142 `Howler.unload()` はAudioContextをcloseして毎回作り直すため、
 //	iOS/Safariでは新しいctxが必ずsuspendedで始まり次のタップまで無音になるリスクがある。
 //	こちらはGainNode側で個々のバッファを畳むだけで済ませ、ctxそのものは使い回す）
+import {parseMp3Gapless, trimMp3Gapless} from '../sn/Mp3Gapless';
 import {SndBuf, type T_SND_OPT} from './SndBuf';
 
 // 拡張子ごとの再生可否判定に使うMIMEタイプ（本家 Howler.codecs() が内部で使う判定と同じ狙い。
@@ -80,7 +81,11 @@ export class SndMng {
 					return r.arrayBuffer();
 				})
 				.then(ab => this.decAB(ab))
-				.then(ab => ctx.decodeAudioData(ab));
+				.then(async ab => {
+					const g = parseMp3Gapless(ab);	// decodeAudioData()に渡すと ab は使えなくなる
+					const buf = await ctx.decodeAudioData(ab);
+					return g ? trimMp3Gapless(ctx, buf, g) : buf;	// WebKitはMP3の前後の無音を切り詰めない
+				});
 			p.catch(() => this.#hAB.delete(src));
 			this.#hAB.set(src, p);
 		}
