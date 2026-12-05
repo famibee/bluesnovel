@@ -319,7 +319,14 @@ export class VarStore {
 	clearGame() {this.#delNs('game.')}
 	// [clearsysvar]相当。消したあと初期値を入れ直す（本家 #clearsysvar() も
 	//	creSYS_DATA()で作り直すので、消去後も既定値は生きている）
-	clearSys() {this.#delNs('sys.'); this.#initSys()}
+	clearSys() {
+		const aVol = Object.keys(this.#h).filter(k=> /^sys\.const\.sn\.sound\.[^.]+\.volume$/.test(k));
+		this.#delNs('sys.');
+		this.#initSys();
+		// 入れ直しは代入トリガを通らないので呼ぶ（全体音量などが消去前のままになる）
+		for (const [k, fnc] of Object.entries(this.#hSetTrigger)) if (k.startsWith('sys.')) fnc(this.#h[k]);
+		for (const k of aVol) this.#fncTriggerSoundVol?.(k.split('.').at(-2)!, this.#h[k] ?? 1);
+	}
 	// 指定名前空間の変数を消す（cast=strの記録も一緒に消さないと、
 	//	同名で入れ直したときに自動キャストが効かないままになる）
 	#delNs(prefix: string) {

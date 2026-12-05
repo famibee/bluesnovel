@@ -53,3 +53,14 @@ it('debugLog_token_tag_putCh', ()=> {
 	expect(tag[0]).toStartWith('🌲 タグ解析 t1:');
 	expect(logOf({putCh: true})).toEqual(['🖊 文字表示 text:`あい` name:`mes`']);
 });
+
+it('clearsysvar_firesSysTriggers', ()=> {
+	// 入れ直しでも全体音量などの代入トリガが走る
+	const se = new ScriptEngine('t1', '&sys:sn.sound.global_volume = 0.2\n&sys:const.sn.sound.V9.volume = 0.3\n[l][clearsysvar][s]');
+	const a: unknown[] = [];
+	se.defSetTrigger('sys:sn.sound.global_volume', v=> a.push(v));
+	se.defSetTriggerSoundVol((buf, v)=> a.push(`${buf}:${String(v)}`));
+	se.step();
+	se.step();
+	expect(a).toEqual([0.2, 'V9:0.3', 1, 'BGM:1', 'SE:1', 'SYS:1', 'V9:1']);
+});
