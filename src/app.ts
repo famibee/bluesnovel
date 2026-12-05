@@ -27,6 +27,7 @@ import {updateCheck} from './UpdateCheck';
 
 import {IpcEmitter, IpcListener, waitElectronBridge} from './IpcRenderer';
 import type {readFile} from 'fs-extra';
+import {PROTOCOL_USERDATA} from './sn/Config';
 
 
 export class SysApp extends SysBase {
@@ -36,9 +37,33 @@ export class SysApp extends SysBase {
 	}
 
 	override readonly isApp = true;
+	override readonly isDebugger = false;	// 本家 SysApp.ts:119
 
 	readonly #em	= new IpcEmitter<T_IpcEvents>;
 	readonly #ipc	= new IpcListener<T_IpcRendererEvent>;
+
+	// userdata:/ の中身は本家アプリ版と同じく実ファイル（userData/storage/）。主処理側は appMain_cmn
+	override readonly userFiles = {
+		load	: async ()=> {
+			const h = await this.#em.invoke('userFiles_load');
+			return Object.fromEntries(Object.entries(h).map(([fn, v])=> [PROTOCOL_USERDATA + fn, v]));
+		},
+		put		: async (path: string, dataUrl: string)=> {
+			await this.#em.invoke('userFile_put', path.slice(PROTOCOL_USERDATA.length), dataUrl);
+		},
+		replace	: async (all: {[path: string]: string})=> {
+			await this.#em.invoke('userFiles_replace', Object.fromEntries(
+				Object.entries(all).map(([path, v])=> [path.slice(PROTOCOL_USERDATA.length), v])));
+		},
+		commit	: async ()=> {await this.#em.invoke('userFiles_commit')},
+		revert	: async ()=> {await this.#em.invoke('userFiles_revert')},
+		copy	: async (from: string, to: string)=> {
+			await this.#em.invoke('userFiles_copy', from.slice(PROTOCOL_USERDATA.length), to.slice(PROTOCOL_USERDATA.length));
+		},
+		remove	: async (dir: string)=> {
+			await this.#em.invoke('userFiles_remove', dir.slice(PROTOCOL_USERDATA.length));
+		},
+	};
 
 	#hInfo	: T_HINFO	= {getAppPath: '', isPackaged: false, downloads: '', userData: '', getVersion: '', homepage: '', env: {}, platform: '', arch: ''};
 
@@ -54,7 +79,14 @@ export class SysApp extends SysBase {
 		//	解決先（Config.searchPath）がこれで決まるため
 		const hInfo = this.#hInfo = await this.#em.invoke('getInfo');
 		this.$path_downloads	= hInfo.downloads.replaceAll('\\', '/') +'/';
-		this.$path_userdata		= hInfo.userData.replaceAll('\\', '/') +'/';
+		// デバッグ起動（拡張機能が環境変数を立てる。配布版では無効）。保存先は本家と同じく
+		//	プロジェクトの .vscode/ へ（本家 SysApp.ts:60-68,124-126）
+		CmnLib.isPackaged = hInfo.isPackaged;
+		CmnLib.isDbg = Boolean(hInfo.env.SKYNOVEL_DBG) && ! hInfo.isPackaged;
+		this.$path_userdata		= CmnLib.isDbg
+			// 本家テンプレのgetAppPathは`…/doc`。分家テンプレはプロジェクトフォルダそのもの
+			? hInfo.getAppPath.replaceAll('\\', '/').replace(/\/doc\/?$/, '') +'/.vscode/'
+			: hInfo.userData.replaceAll('\\', '/') +'/';
 
 		// 主処理側のconsole出力をこちらへ流す（本家 SysApp.ts:63）
 		this.#ipc.on('log', (_e, a)=> console.info('main: %o', a));
@@ -91,6 +123,7 @@ export class SysApp extends SysBase {
 	// ===== アプリ版だけが持つ振る舞い（SysBaseの既定＝no-opを上書き）=====
 
 	override readonly appendFile = (path: string, data: string)=> this.#em.invoke('appendFile', path, data);
+	override readonly outputFile = (path: string, data: string)=> this.#em.invoke('outputFile', path, data);
 
 	override close() {void this.#em.invoke('win_close')}
 
@@ -129,16 +162,28 @@ export class SysApp extends SysBase {
 		}).catch((e: unknown)=> console.error(`[update_check] ${String(e)}`));
 	}
 
-	// しおり・sys:の永続化先をelectron-store（userDataフォルダのJSON）へ。SysBaseの既定は
+	// しおり・sys:の永続化先をelectron-store（本家と同じ userData/storage/data.json。
+	//	暗号化構成は data_.json。本家 SysApp.ts:173-177。ただし暗号はelectron-storeの
+	//	encryptionKeyでなくenc()）へ。SysBaseの既定は
 	//	localStorageで、アプリを消すと消えてしまうため（todo.md）。sys/mark/kidoku/storageを
 	//	分けず**1つのJSONブロックとしてまるごと**保存する（appMain_cmn.tsの`flush`ハンドラが
 	//	store全体を置き換える作りに合わせた。ブラウザ版の4キー分割はSysWeb側の互換用途なので触らない）
-	override async storeLoad(ns: string): Promise<T_DATA4VARI_TRANSPORT | undefined> {
-		await this.#em.invoke('Store', {name: ns});
+	override async storeLoad(_ns: string): Promise<T_DATA4VARI_TRANSPORT | undefined> {
+		const bak = await this.#em.invoke('Store', {
+			cwd	: this.$path_userdata +'storage',
+			name: this.arg.crypto ?'data_' :'data',
+		});
+		if (bak) {
+			this.storeNotice = `保存データを読めないため ${bak} へ退避し、初期状態から始めます`;
+			console.error(this.storeNotice);
+		}
 		if (await this.#em.invoke('Store_isEmpty')) return undefined;
 
 		const d = await this.#em.invoke('Store_get');
 		return {sys: d.sys ?? {}, mark: d.mark ?? {}, kidoku: d.kidoku ?? {}, storage: d.storage ?? {}};
+	}
+	override async storeBackup(_ns: string): Promise<void> {
+		await this.#em.invoke('Store_backup');
 	}
 	override async storeFlush(_ns: string, data: T_DATA4VARI_TRANSPORT): Promise<void> {
 		await this.#em.invoke('flush', data);

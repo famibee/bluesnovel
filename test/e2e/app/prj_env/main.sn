@@ -1,0 +1,35 @@
+; E2E用シナリオ（env.e2e.ts が使用）
+[add_lay layer=base class=grp]
+[add_lay layer=mes class=txt]
+[current layer=mes]
+[event global=true key=sn:chgNavLang label=*lang]
+[event global=true key=sn:chgDarkMode label=*dark]
+[event global=true key=b label=*bm]
+[event global=true key=r label=*res]
+[event global=true key=e label=*erase]
+[event global=true key=l label=*honke]
+[event global=true key=w label=*wait]
+&save:env = const.sn.isDebugger + ',' + const.sn.isDbg + ',' + const.sn.isPackaged + ',' + sys:sn.tagCh.msecWait
+&save:env&[s]
+
+*lang
+[er]げんご[s]
+
+*dark
+[er]はいしょく[s]
+
+*res
+[er]&const.sn.screenResolutionY&[s]
+
+*bm
+[er][snapshot fn='userdata:/1/pic.jpg' width=40 height=30][record_place][save place=1][copybookmark from=1 to=2]
+[lay layer=base fn='userdata:/2/pic.jpg']ふくしゃ[s]
+
+*erase
+[er][erasebookmark place=2]しょうきょ[s]
+
+*honke
+[er][copybookmark from=1 to=3][load place=1]つづき[s]
+
+*wait
+[er][trans time=1500][wt][er]ぬけた[s]

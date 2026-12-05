@@ -18,8 +18,10 @@ async function o(e, t, n, a) {
 	if (!t || !e || e.startsWith("data:") || e.startsWith("blob:") || e.endsWith(".json")) return e;
 	let o = r[/\.([a-z0-9]+)$/i.exec(e)?.[1]?.toLowerCase() ?? ""];
 	if (!o) return e;
-	let s = await a(await (await n(e)).arrayBuffer()), c = new Blob([s], { type: o }), l = URL.createObjectURL(c);
-	return i.set(l, c), l;
+	let s = await n(e);
+	if (!s.ok) throw Error(`${String(s.status)} ${e} を取得できません`);
+	let c = await a(await s.arrayBuffer()), l = new Blob([c], { type: o }), u = URL.createObjectURL(l);
+	return i.set(u, l), u;
 }
 // src/ts/Sprite.ts
 var s = /* @__PURE__ */ e({
@@ -77,8 +79,8 @@ function v(e) {
 }
 var y = Object.create(null);
 function b(e, t) {
-	f ? (y[e] ??= o(e, f, l, d)).then(t, () => {
-		delete y[e];
+	f ? (y[e] ??= o(e, f, l, d)).then(t, (t) => {
+		delete y[e], console.error(`画像を読めません src:${e}`, t);
 	}) : t(e);
 }
 function x(e) {

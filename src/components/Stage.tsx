@@ -131,9 +131,22 @@ export default function Stage({
 		let cancelled = false;
 		scrMng.resolveRuleSrc(trans.ruleSrc)
 		.then(url=> {if (! cancelled) setRuleUrl({trans, url})})
-		.catch((e: unknown)=> scrMng.myTrace(`[trans rule=] ${String(e)}`, 'E'));
+		.catch((e: unknown)=> {
+			if (! cancelled) setRuleFail(trans);
+			scrMng.myTrace(`[trans rule=] ${String(e)}`, 'E');
+		});
 		return ()=> {cancelled = true};
 	}, [trans]);
+	// ルール画像が使えない[trans]は、既定のクロスフェードで切り替える
+	const [ruleFail, setRuleFail] = useState<T_TRANS>(null);
+	const transT0Ref = useRef(0);	// 今の[trans]の開始時刻
+	useEffect(()=> {
+		if (! trans || ruleFail !== trans) return;
+
+		const a = aPgRef[foreIdx]!.current?.animate([{opacity: 1}, {opacity: 0}], {duration: trans.time, easing: 'linear', fill: 'forwards'});
+		// 失敗が分かるまでの分は進めておく（終了タイマーは[trans]の開始から数える）
+		if (a) a.currentTime = Math.min(performance.now() - transT0Ref.current, trans.time);
+	}, [ruleFail]);
 	// ルール画像を読み込み終えた[trans]。**読み込み前の<mask>は表ページを丸ごと消す**ので、
 	//	これが今のtransになるまでマスクを掛けない（掛けると裏ページが一瞬全面に出る）。
 	//	seqはtrans:nullを挟むと1へ戻るので、オブジェクトの同一性で見分ける
@@ -156,6 +169,7 @@ export default function Stage({
 			el.style.opacity = '';
 		}
 		if (! trans) return;	// 終了（またはそもそも演出なし）
+		transT0Ref.current = performance.now();
 
 		const el = aPgRef[foreIdx]!.current;
 		if (! el) return;
@@ -527,7 +541,10 @@ export default function Stage({
 						（同じ画像が続いてもhrefの変化に頼らない。seqはkeyに使えない）。
 						読み込み中も進度は[trans]開始時刻から数える（ScriptMngの終了タイマーと揃える） */}
 					{ruleUrl?.trans === trans && <image onLoad={()=> setRuleLoaded(trans)}
-						onError={()=> scrMng.myTrace(`[trans rule=] ルール画像が読めません ${trans.ruleSrc ?? ''}`, 'E')}
+						onError={()=> {
+							setRuleFail(trans);
+							scrMng.myTrace(`[trans rule=] ルール画像が読めません ${trans.ruleSrc ?? ''}`, 'E');
+						}}
 						href={ruleUrl.url} x="0" y="0" width={stageW} height={stageH}
 						preserveAspectRatio="none" filter="url(#sn_rule_flt)"/>}
 				</mask>

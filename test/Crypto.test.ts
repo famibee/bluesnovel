@@ -96,3 +96,11 @@ it('decryptedBlobIsKeptForSnapshot', async ()=> {
 	expect(new Uint8Array(await blob!.arrayBuffer())).toEqual(new Uint8Array([1, 2, 0xFF]));
 	expect(getDecryptedBlob('blob:http://localhost/xxx')).toBeUndefined();
 });
+
+it('httpErrorRejectsSoThatItCanBeRetried', async ()=> {
+	// 失敗した応答の本文をBlobにすると、URLごとに覚える側が壊れた画像を使い続ける
+	const fetch = (async (_u: string)=> new Response('Not Found', {status: 404})) as typeof globalThis.fetch;
+	const called = {called: false};
+	await expect(decryptPicUrl('/prj/img/none.png', true, fetch, fakeDecAB(called))).rejects.toThrow('404');
+	expect(called.called).toBe(false);
+});

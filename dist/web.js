@@ -140,24 +140,70 @@ var a = "skynovel", o = class {
 	enc = (e) => Promise.resolve(e);
 	fetch = (e, t) => fetch(e, t);
 	hash = (e) => "";
+	userFiles;
+	async outputFile(e, t) {}
 	async appendFile(e, t) {}
 	get crypto() {
 		return this.arg.crypto;
 	}
+	storeNotice = "";
 	async storeLoad(e) {
-		let t = (t) => `skynovel.${e} - ${t}${this.arg.crypto ? "_enc" : ""}`, n = i.get(t("sys"));
-		if (n !== void 0) return {
-			sys: n,
-			mark: i.get(t("mark")) ?? {},
-			kidoku: i.get(t("kidoku")) ?? {},
-			storage: i.get(t("storage")) ?? {}
-		};
+		let t = (t) => `skynovel.${e} - ${t}${this.arg.crypto ? "_enc" : ""}`, n = [
+			"sys",
+			"mark",
+			"kidoku",
+			"storage"
+		].filter((e) => localStorage.getItem(t(e)) !== null && i.get(t(e)) === void 0);
+		n.length > 0 && (await this.storeBackup(e, n), this.storeNotice = `保存データ（${n.join("、")}）が壊れているので控えを残し、読めない分は初期状態にします`);
+		let r = i.get(t("sys")) ?? (n.includes("sys") ? {} : void 0);
+		if (r !== void 0) {
+			if (localStorage.getItem(t("storage")) === null) for (let e of [
+				"sys",
+				"mark",
+				"kidoku"
+			]) {
+				let n = i.get(t(e)), r = `${t(e)}.honke`;
+				if (n === void 0 || i.get(r) !== void 0) continue;
+				let a = "本家のデータの控えを作れません（localStorageの空きが足りない可能性があります）";
+				try {
+					i.set(r, n);
+				} catch (e) {
+					throw Error(`${a} ${String(e)}`);
+				}
+				if (i.get(r) === void 0) throw Error(a);
+			}
+			return {
+				...n.includes("sys") ? { noSys: !0 } : {},
+				sys: r,
+				mark: i.get(t("mark")) ?? {},
+				kidoku: i.get(t("kidoku")) ?? {},
+				storage: i.get(t("storage")) ?? {}
+			};
+		}
+	}
+	async storeBackup(e, t = [
+		"sys",
+		"mark",
+		"kidoku",
+		"storage"
+	]) {
+		let n = String(Date.now()), r = [];
+		try {
+			for (let i of t) {
+				let t = `skynovel.${e} - ${i}${this.arg.crypto ? "_enc" : ""}`, a = localStorage.getItem(t);
+				a !== null && (Object.keys(localStorage).some((e) => e.startsWith(`${t}.broken.`) && localStorage.getItem(e) === a) || (localStorage.setItem(`${t}.broken.${n}`, a), r.push(`${t}.broken.${n}`)));
+			}
+		} catch (e) {
+			for (let e of r) localStorage.removeItem(e);
+			throw e;
+		}
 	}
 	storeFlush(e, t) {
 		let n = (t) => `skynovel.${e} - ${t}${this.arg.crypto ? "_enc" : ""}`;
 		return i.set(n("sys"), t.sys), i.set(n("mark"), t.mark), i.set(n("kidoku"), t.kidoku), i.set(n("storage"), t.storage), Promise.resolve();
 	}
 	isApp = !1;
+	isDebugger = !1;
 	close() {}
 	window(e) {}
 	updateCheck(e) {}
@@ -219,9 +265,20 @@ var a = "skynovel", o = class {
 		let n = t.cur.split("/");
 		this.#e = n.length > 2 ? n.slice(0, -2).join("/") + "/" : "", queueMicrotask(async () => this.loaded(e, t));
 	}
+	isDebugger = ["localhost", "127.0.0.1"].includes(globalThis.location.hostname);
 	async loaded(...[e, t]) {
-		let n = new URLSearchParams(location.search).get("cur");
-		if (n && (t.cur = this.#e + n + "/"), await super.loaded(e, t), document.querySelectorAll("[data-prj]").forEach((e) => {
+		let n = new URLSearchParams(location.search).get("dip");
+		try {
+			let e = {
+				...JSON.parse(t.dip || "{}"),
+				...JSON.parse(n || "{}")
+			};
+			r.isDbg = String(e.dbg ?? !1) !== "false";
+		} catch (e) {
+			console.error(`dipの書式が不正です ${String(e)}`);
+		}
+		let i = new URLSearchParams(location.search).get("cur");
+		if (i && (t.cur = this.#e + i + "/"), await super.loaded(e, t), document.querySelectorAll("[data-prj]").forEach((e) => {
 			let t = e.attributes.getNamedItem("data-prj");
 			t && e.addEventListener("click", () => {
 				this.runSN(t.value);

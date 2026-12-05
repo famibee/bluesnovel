@@ -1,8 +1,9 @@
 import { r as e } from "./rolldown-runtime.js";
 import { t } from "./CmnLib.js";
-import { n } from "./SaveMng.js";
+import { r as n } from "./SaveMng.js";
+import { n as r } from "./Config.js";
 // src/sn/localStore.ts
-var r = {
+var i = {
 	get(e) {
 		let t = localStorage.getItem(e);
 		if (t != null) try {
@@ -22,7 +23,7 @@ var r = {
 try {
 	window.__REACT_DEVTOOLS_GLOBAL_HOOK__ = { isDisabled: !0 };
 } catch {}
-var i = "skynovel", a = class {
+var a = "skynovel", o = class {
 	hPlg;
 	arg;
 	constructor(e = {}, t) {
@@ -64,10 +65,10 @@ var i = "skynovel", a = class {
 	#e;
 	#t;
 	async run() {
-		let [{ createRoot: n }, { initMain: r }, { Config: a }, { ScriptMng: o }, { setFetch: s, setDecFncs: c, setSearchPath: l }, { resetStore: u }] = await Promise.all([
+		let [{ createRoot: n }, { initMain: r }, { Config: i }, { ScriptMng: o }, { setFetch: s, setDecFncs: c, setSearchPath: l }, { resetStore: u }] = await Promise.all([
 			import("./client.js").then((t) => /* @__PURE__ */ e(t.default, 1)),
 			import("./Main.js").then((e) => e.t),
-			import("./Config.js"),
+			import("./Config.js").then((e) => e.t),
 			import("./ScriptMng.js"),
 			import("./Sprite.js").then((e) => e.t),
 			import("./store.js").then((e) => e.t)
@@ -75,18 +76,18 @@ var i = "skynovel", a = class {
 		s((e, t) => this.fetch(e, t)), c((e, t) => this.dec(e, t), (e) => this.decAB(e), this.arg.crypto), this.#e && (this.scrMng?.destroy(), this.#e.unmount(), u());
 		let d;
 		try {
-			d = await a.generate(this);
+			d = await i.generate(this);
 		} catch (e) {
 			console.error("SysBase.run err e:%o", e), this.titleSub(e instanceof Error ? e.message : String(e));
 			return;
 		}
 		this.setMain(d), l((e, t) => d.searchPath(e, t));
-		let f = document.getElementById(i), p = this.#t ??= f instanceof HTMLCanvasElement ? (() => {
+		let f = document.getElementById(a), p = this.#t ??= f instanceof HTMLCanvasElement ? (() => {
 			let e = document.createElement("div");
-			return e.id = i, e.className = f.className, f.replaceWith(e), e;
+			return e.id = a, e.className = f.className, f.replaceWith(e), e;
 		})() : f ?? (() => {
 			let e = document.createElement("div");
-			return e.id = i, document.body.appendChild(e), e;
+			return e.id = a, document.body.appendChild(e), e;
 		})();
 		p.parentElement === document.body && (document.body.style.backgroundColor = t.bgColor);
 		let m = new o(this);
@@ -141,33 +142,79 @@ var i = "skynovel", a = class {
 	enc = (e) => Promise.resolve(e);
 	fetch = (e, t) => fetch(e, t);
 	hash = (e) => "";
+	userFiles;
+	async outputFile(e, t) {}
 	async appendFile(e, t) {}
 	get crypto() {
 		return this.arg.crypto;
 	}
+	storeNotice = "";
 	async storeLoad(e) {
-		let t = (t) => `skynovel.${e} - ${t}${this.arg.crypto ? "_enc" : ""}`, n = r.get(t("sys"));
-		if (n !== void 0) return {
-			sys: n,
-			mark: r.get(t("mark")) ?? {},
-			kidoku: r.get(t("kidoku")) ?? {},
-			storage: r.get(t("storage")) ?? {}
-		};
+		let t = (t) => `skynovel.${e} - ${t}${this.arg.crypto ? "_enc" : ""}`, n = [
+			"sys",
+			"mark",
+			"kidoku",
+			"storage"
+		].filter((e) => localStorage.getItem(t(e)) !== null && i.get(t(e)) === void 0);
+		n.length > 0 && (await this.storeBackup(e, n), this.storeNotice = `保存データ（${n.join("、")}）が壊れているので控えを残し、読めない分は初期状態にします`);
+		let r = i.get(t("sys")) ?? (n.includes("sys") ? {} : void 0);
+		if (r !== void 0) {
+			if (localStorage.getItem(t("storage")) === null) for (let e of [
+				"sys",
+				"mark",
+				"kidoku"
+			]) {
+				let n = i.get(t(e)), r = `${t(e)}.honke`;
+				if (n === void 0 || i.get(r) !== void 0) continue;
+				let a = "本家のデータの控えを作れません（localStorageの空きが足りない可能性があります）";
+				try {
+					i.set(r, n);
+				} catch (e) {
+					throw Error(`${a} ${String(e)}`);
+				}
+				if (i.get(r) === void 0) throw Error(a);
+			}
+			return {
+				...n.includes("sys") ? { noSys: !0 } : {},
+				sys: r,
+				mark: i.get(t("mark")) ?? {},
+				kidoku: i.get(t("kidoku")) ?? {},
+				storage: i.get(t("storage")) ?? {}
+			};
+		}
+	}
+	async storeBackup(e, t = [
+		"sys",
+		"mark",
+		"kidoku",
+		"storage"
+	]) {
+		let n = String(Date.now()), r = [];
+		try {
+			for (let i of t) {
+				let t = `skynovel.${e} - ${i}${this.arg.crypto ? "_enc" : ""}`, a = localStorage.getItem(t);
+				a !== null && (Object.keys(localStorage).some((e) => e.startsWith(`${t}.broken.`) && localStorage.getItem(e) === a) || (localStorage.setItem(`${t}.broken.${n}`, a), r.push(`${t}.broken.${n}`)));
+			}
+		} catch (e) {
+			for (let e of r) localStorage.removeItem(e);
+			throw e;
+		}
 	}
 	storeFlush(e, t) {
 		let n = (t) => `skynovel.${e} - ${t}${this.arg.crypto ? "_enc" : ""}`;
-		return r.set(n("sys"), t.sys), r.set(n("mark"), t.mark), r.set(n("kidoku"), t.kidoku), r.set(n("storage"), t.storage), Promise.resolve();
+		return i.set(n("sys"), t.sys), i.set(n("mark"), t.mark), i.set(n("kidoku"), t.kidoku), i.set(n("storage"), t.storage), Promise.resolve();
 	}
 	isApp = !1;
+	isDebugger = !1;
 	close() {}
 	window(e) {}
 	updateCheck(e) {}
 	async capturePage(e, t, n, r) {
 		return "";
 	}
-}, o = "upd_url.json";
-async function s(e, t) {
-	let n = await l(e, t), r = {
+}, s = "upd_url.json";
+async function c(e, t) {
+	let n = await u(e, t), r = {
 		title: "アプリ更新",
 		icon: t.iconPath,
 		buttons: ["OK", "Cancel"],
@@ -178,12 +225,12 @@ async function s(e, t) {
 	try {
 		i = await t.fetchText(n + "_index.json");
 	} catch (e) {
-		await c(r, t, e);
+		await l(r, t, e);
 		return;
 	}
-	i.ok ? await u(i.txt, n, r, t) : await d(n, r, t);
+	i.ok ? await d(i.txt, n, r, t) : await f(n, r, t);
 }
-async function c(e, t, n) {
+async function l(e, t, n) {
 	if (console.error(`[update_check] ${String(n)}`), await t.showMessageBox({
 		...e,
 		buttons: ["OK"],
@@ -202,36 +249,36 @@ async function c(e, t, n) {
 	});
 	r > 0 || t.navigateTo(t.pubUrl);
 }
-async function l(e, t) {
-	let n = t.userDataDir + o;
+async function u(e, t) {
+	let n = t.userDataDir + s;
 	try {
 		if (!await t.existsSync(n)) return e;
 		let r = await t.readFile(n), { url: i } = JSON.parse(await t.dec("json", r));
-		if (!i || !i.endsWith("/")) throw `${o} の url が不正です（末尾/が必要）`;
-		return t.debugLog && console.info(`[update_check] ${o} でURLを上書きしました url=${i}`), i;
+		if (!i || !i.endsWith("/")) throw `${s} の url が不正です（末尾/が必要）`;
+		return t.debugLog && console.info(`[update_check] ${s} でURLを上書きしました url=${i}`), i;
 	} catch (t) {
-		return console.error(`[update_check] ${o} 読込失敗、既定URLにフォールバック ${String(t)}`), e;
+		return console.error(`[update_check] ${s} 読込失敗、既定URLにフォールバック ${String(t)}`), e;
 	}
 }
-async function u(e, t, n, r) {
+async function d(e, t, n, r) {
 	let i = JSON.parse(e);
-	if (!await f(i.version, n, r)) return;
+	if (!await p(i.version, n, r)) return;
 	let a = r.platform + "_" + r.arch, o = i[a];
 	if (o && typeof o == "object") {
 		let { cn: e, path: i } = o;
-		await p(t, a + "-" + e, i, r), await m(n, r);
+		await m(t, a + "-" + e, i, r), await h(n, r);
 		return;
 	}
 	let s = "", c = RegExp("^" + r.platform + "_"), l = Object.entries(i).flatMap(([e, n]) => {
 		if (typeof n != "object" || !c.test(e)) return [];
 		let { path: i, cn: a } = n;
-		return s += "\n- " + i, [p(t, e + "-" + a, i, r)];
+		return s += "\n- " + i, [m(t, e + "-" + a, i, r)];
 	});
 	n.message = `CPU = ${r.arch}\nに対応するファイルが見つかりません。同じOSのファイルをすべてダウンロードしますか？`, n.detail = `${String(l.length)} 個ファイルがあります` + s;
 	let { response: u } = await r.showMessageBox(n);
-	u > 0 || (await Promise.allSettled(l), await m(n, r));
+	u > 0 || (await Promise.allSettled(l), await h(n, r));
 }
-async function d(e, t, n) {
+async function f(e, t, n) {
 	let r = await n.fetchText(e + `latest${n.isMac ? "-mac" : ""}.yml`);
 	if (!r.ok) {
 		if (n.debugLog) throw "[update_check] .ymlが見つかりません";
@@ -239,7 +286,7 @@ async function d(e, t, n) {
 	}
 	let i = r.txt, a = /version: (.+)/.exec(i)?.[1];
 	if (!a) throw "[update_check] .yml に version が見つかりません";
-	if (!await f(a, t, n)) return;
+	if (!await p(a, t, n)) return;
 	let o = /path: (.+)/.exec(i);
 	if (!o) throw "[update_check] path が見つかりません";
 	let [, s] = o;
@@ -249,23 +296,23 @@ async function d(e, t, n) {
 		"",
 		""
 	];
-	await p(e, c + "-" + n.arch + l, s, n), await m(t, n);
+	await m(e, c + "-" + n.arch + l, s, n), await h(t, n);
 }
-async function f(e, t, n) {
+async function p(e, t, n) {
 	if (e === n.appVersion) return !1;
 	t.detail = `現在 NOW ver ${n.appVersion}\n新規 NEW ver ${e}`;
 	let { response: r } = await n.showMessageBox(t);
 	return r === 0;
 }
-async function p(e, t, n, r) {
+async function m(e, t, n, r) {
 	let i = await r.fetchAb(e + t);
 	i.ok && await r.writeFile(r.downloadsDir + "/" + n, new DataView(i.ab));
 }
-async function m(e, t) {
+async function h(e, t) {
 	e.buttons.pop(), e.message = `アプリ【${t.bookTitle}】の更新パッケージを\nダウンロードしました`, await t.showMessageBox(e);
 }
 // src/IpcRenderer.ts
-async function h(e = 3e3) {
+async function g(e = 3e3) {
 	if (window.electron?.ipcRenderer) return;
 	let t = performance.now();
 	for (; !window.electron?.ipcRenderer;) {
@@ -276,21 +323,21 @@ async function h(e = 3e3) {
 		await new Promise((e) => setTimeout(e, 16));
 	}
 }
-var g = class {
+var _ = class {
 	send(e, ...t) {
 		window.electron.ipcRenderer.send(e, ...t);
 	}
 	invoke(e, ...t) {
 		return window.electron.ipcRenderer.invoke(e, ...t);
 	}
-}, _ = class {
+}, v = class {
 	on(e, t) {
 		return window.electron.ipcRenderer.on(e, t);
 	}
 	once(e, t) {
 		return window.electron.ipcRenderer.once(e, t);
 	}
-}, v = class extends a {
+}, y = class extends o {
 	constructor(...[e = {}, t = {
 		cur: "prj/",
 		crypto: !1,
@@ -299,8 +346,33 @@ var g = class {
 		super(e, t), queueMicrotask(async () => this.loaded(e, t));
 	}
 	isApp = !0;
-	#e = new g();
-	#t = new _();
+	isDebugger = !1;
+	#e = new _();
+	#t = new v();
+	userFiles = {
+		load: async () => {
+			let e = await this.#e.invoke("userFiles_load");
+			return Object.fromEntries(Object.entries(e).map(([e, t]) => [r + e, t]));
+		},
+		put: async (e, t) => {
+			await this.#e.invoke("userFile_put", e.slice(r.length), t);
+		},
+		replace: async (e) => {
+			await this.#e.invoke("userFiles_replace", Object.fromEntries(Object.entries(e).map(([e, t]) => [e.slice(r.length), t])));
+		},
+		commit: async () => {
+			await this.#e.invoke("userFiles_commit");
+		},
+		revert: async () => {
+			await this.#e.invoke("userFiles_revert");
+		},
+		copy: async (e, t) => {
+			await this.#e.invoke("userFiles_copy", e.slice(r.length), t.slice(r.length));
+		},
+		remove: async (e) => {
+			await this.#e.invoke("userFiles_remove", e.slice(r.length));
+		}
+	};
 	#n = {
 		getAppPath: "",
 		isPackaged: !1,
@@ -312,33 +384,34 @@ var g = class {
 		platform: "",
 		arch: ""
 	};
-	async loaded(...[e, t]) {
-		await h();
-		let r = this.#n = await this.#e.invoke("getInfo");
-		this.$path_downloads = r.downloads.replaceAll("\\", "/") + "/", this.$path_userdata = r.userData.replaceAll("\\", "/") + "/", this.#t.on("log", (e, t) => console.info("main: %o", t)), this.#t.on("fire", (e, t) => document.dispatchEvent(new KeyboardEvent("keydown", {
+	async loaded(...[e, r]) {
+		await g();
+		let i = this.#n = await this.#e.invoke("getInfo");
+		this.$path_downloads = i.downloads.replaceAll("\\", "/") + "/", t.isPackaged = i.isPackaged, t.isDbg = !!i.env.SKYNOVEL_DBG && !i.isPackaged, this.$path_userdata = t.isDbg ? i.getAppPath.replaceAll("\\", "/").replace(/\/doc\/?$/, "") + "/.vscode/" : i.userData.replaceAll("\\", "/") + "/", this.#t.on("log", (e, t) => console.info("main: %o", t)), this.#t.on("fire", (e, t) => document.dispatchEvent(new KeyboardEvent("keydown", {
 			key: t,
 			bubbles: !0
-		}))), this.#t.on("save_win_inf", (e, t) => document.dispatchEvent(new CustomEvent("sn_win_inf", { detail: t }))), await super.loaded(e, t);
-		let { width: i, height: a } = this.cfg.oCfg.window, o = {
+		}))), this.#t.on("save_win_inf", (e, t) => document.dispatchEvent(new CustomEvent("sn_win_inf", { detail: t }))), await super.loaded(e, r);
+		let { width: a, height: o } = this.cfg.oCfg.window, s = {
 			c: !0,
 			x: 0,
 			y: 0,
-			w: i,
-			h: a
+			w: a,
+			h: o
 		};
 		try {
-			let e = await this.storeLoad(this.cfg.oCfg.save_ns), t = await n(this.dec, e?.sys), r = t?.["const.sn.nativeWindow.x"], i = t?.["const.sn.nativeWindow.y"], a = t?.["const.sn.nativeWindow.w"], s = t?.["const.sn.nativeWindow.h"];
-			typeof r == "number" && typeof i == "number" && typeof a == "number" && typeof s == "number" && (o = {
+			let e = await this.storeLoad(this.cfg.oCfg.save_ns), t = await n(this.dec, e?.sys), r = t?.["const.sn.nativeWindow.x"], i = t?.["const.sn.nativeWindow.y"], a = t?.["const.sn.nativeWindow.w"], o = t?.["const.sn.nativeWindow.h"];
+			typeof r == "number" && typeof i == "number" && typeof a == "number" && typeof o == "number" && (s = {
 				c: !1,
 				x: r,
 				y: i,
 				w: a,
-				h: s
+				h: o
 			});
 		} catch {}
-		await this.#e.invoke("inited", this.cfg.oCfg, o);
+		await this.#e.invoke("inited", this.cfg.oCfg, s);
 	}
 	appendFile = (e, t) => this.#e.invoke("appendFile", e, t);
+	outputFile = (e, t) => this.#e.invoke("outputFile", e, t);
 	close() {
 		this.#e.invoke("win_close");
 	}
@@ -349,7 +422,7 @@ var g = class {
 		return this.#e.invoke("capturePage", e, t, n, r);
 	}
 	updateCheck(e) {
-		s(e, {
+		c(e, {
 			fetchText: (e) => this.#e.invoke("fetch", e),
 			fetchAb: (e) => this.#e.invoke("fetchAb", e),
 			writeFile: (e, t) => this.#e.invoke("writeFile", e, t),
@@ -374,19 +447,26 @@ var g = class {
 		}).catch((e) => console.error(`[update_check] ${String(e)}`));
 	}
 	async storeLoad(e) {
-		if (await this.#e.invoke("Store", { name: e }), await this.#e.invoke("Store_isEmpty")) return;
-		let t = await this.#e.invoke("Store_get");
+		let t = await this.#e.invoke("Store", {
+			cwd: this.$path_userdata + "storage",
+			name: this.arg.crypto ? "data_" : "data"
+		});
+		if (t && (this.storeNotice = `保存データを読めないため ${t} へ退避し、初期状態から始めます`, console.error(this.storeNotice)), await this.#e.invoke("Store_isEmpty")) return;
+		let n = await this.#e.invoke("Store_get");
 		return {
-			sys: t.sys ?? {},
-			mark: t.mark ?? {},
-			kidoku: t.kidoku ?? {},
-			storage: t.storage ?? {}
+			sys: n.sys ?? {},
+			mark: n.mark ?? {},
+			kidoku: n.kidoku ?? {},
+			storage: n.storage ?? {}
 		};
+	}
+	async storeBackup(e) {
+		await this.#e.invoke("Store_backup");
 	}
 	async storeFlush(e, t) {
 		await this.#e.invoke("flush", t);
 	}
 };
-export { v as SysApp };
+export { y as SysApp };
 
 //# sourceMappingURL=app.js.map

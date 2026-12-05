@@ -93,6 +93,76 @@ it('flush_beforeLoadDoneDoesNotOverwrite', async ()=> {
 	expect(Object.keys(hStore['prj']!.mark)).toEqual(['1']);
 });
 
+// アプリ版の置き場の偽物（SysApp.userFiles。本家アプリ版と同じく画像は実ファイル）
+function fakeFiles(init: {[path: string]: string} = {}) {
+	const h = {...init};
+	return {h, userFiles: {
+		load: async ()=> ({...h}),
+		put: async (path: string, dataUrl: string)=> {h[path] = dataUrl},
+		replace: async (all: {[path: string]: string})=> {
+			for (const k of Object.keys(h)) delete h[k];	// eslint-disable-line @typescript-eslint/no-dynamic-delete
+			Object.assign(h, all);
+		},
+		commit: async ()=> { /* 確定 */ },
+		revert: async ()=> { /* 戻す */ },
+		copy: async (from: string, to: string)=> {
+			for (const [k, v] of Object.entries(h)) if (k.startsWith(from +'/')) h[to + k.slice(from.length)] = v;
+		},
+		remove: async (dir: string)=> {
+			for (const k of Object.keys(h)) if (k.startsWith(dir +'/')) delete h[k];	// eslint-disable-line @typescript-eslint/no-dynamic-delete
+		},
+	}};
+}
+
+for (const kind of ['ファイル', '保存データ'] as const) {
+	it(`copyMark_eraseMark_番号のフォルダも複写・削除する（${kind}）`, async ()=> {
+		const {h, userFiles} = fakeFiles();
+		const sys = kind === 'ファイル' ? {...fakeSys, userFiles} : fakeSys;
+		const sm = new SaveMng(sys, 'prj');
+		await sm.load();
+		sm.putFile('userdata:/1/pic.jpg', 'data:A');
+		sm.putFile('userdata:/10/pic.jpg', 'data:B');	// 前方一致で巻き込まない
+		sm.setMark(1, mark('x'));
+		sm.copyMark(1, 2);
+		await sm.flushed();
+		expect(sm.getFile('userdata:/2/pic.jpg')).toBe('data:A');
+
+		sm.eraseMark(1);
+		await new Promise(r=> setTimeout(r, 600));	// flush()のまとめ書き
+		await sm.flushed();
+		expect(sm.getFile('userdata:/1/pic.jpg')).toBeUndefined();
+		const saved = kind === 'ファイル' ? h : hStore['prj']!.storage as {[k: string]: string};
+		expect(Object.keys(saved).sort()).toEqual(['userdata:/10/pic.jpg', 'userdata:/2/pic.jpg']);
+	});
+}
+
+it('userFiles_画像はファイルへ置き保存データには入れない', async ()=> {
+	const {h, userFiles} = fakeFiles();
+	const sys = {...fakeSys, userFiles};
+	const sm = new SaveMng(sys, 'prj');
+	await sm.load();
+	sm.putFile('userdata:/1/pic.jpg', 'data:image/jpeg;base64,AAAA');
+	sm.setMark(1, mark('x'));
+	await sm.flushed();
+	expect(h['userdata:/1/pic.jpg']).toBe('data:image/jpeg;base64,AAAA');
+	expect(hStore['prj']!.storage).toEqual({});
+
+	const sm2 = new SaveMng(sys, 'prj');
+	expect(await sm2.load()).toBe(false);
+	expect(sm2.getFile('userdata:/1/pic.jpg')).toBe('data:image/jpeg;base64,AAAA');
+});
+
+it('userFiles_読めなくてもしおりは残る', async ()=> {
+	// ここで投げると呼び出し側は「保存データが壊れている」扱いで初期状態にし、上書きしてしまう
+	hStore['prj'] = {sys: {a: 1}, mark: {'1': mark('x')}, kidoku: {}, storage: {}};
+	const sm = new SaveMng({...fakeSys, userFiles: {...fakeFiles().userFiles, load: async ()=> {throw 'EACCES'}}}, 'prj');
+	const org = console.error;
+	console.error = ()=> { /* 想定した知らせ */ };
+	try {expect(await sm.load()).toBe(false)}
+	finally {console.error = org}
+	expect(sm.getMark(1)).toBeDefined();
+});
+
 it('load_isPerProject', async ()=> {
 	// キーはprj.jsonのsave_nsで分ける＝別プロジェクトのデータは見えない
 	const sm = new SaveMng(fakeSys, 'prj');
@@ -243,3 +313,162 @@ it('crypto_flushesLandInOrder', async ()=> {
 
 // export()/import()自体（ダウンロード・ファイル選択ダイアログ）はブラウザが要るのでE2E側
 //	（save.e2e.ts、todo.mdの第4段階）。ここではSaveMng内の分岐（crypto有無・接頭辞）までを見る
+
+// 本家SKYNovelが書いたしおり（画面はhPages。分家のsPagesが無い）
+const honkeMark = {hSave: {}, hPages: {}, aIfStk: [-1], json: {text: '本家'}} as unknown as T_MARK;
+
+it('本家のしおりは一覧に出さず、複写元にもできない（データは残す）', async ()=> {
+	hStore['prj'] = {sys: {}, mark: {'0': mark('a'), '1': honkeMark}, kidoku: {}, storage: {}};
+	const sm = new SaveMng(fakeSys, 'prj');
+	await sm.load();
+	expect((JSON.parse(sm.bookmarkJson()) as {place: number}[]).map(v=> v.place)).toEqual([0]);
+	expect(()=> sm.copyMark(1, 0)).toThrow('本家SKYNovel');
+	expect(sm.getMark(0)?.json).toEqual(mark('a').json);	// 再開用の枠を壊さない
+	expect(sm.getMark(1)).toBeDefined();	// [load]はこれを見て知らせる
+});
+
+it('userdata:/の名前は書き方が違っても同じ物（再起動後もアプリ版と同じに読める）', async ()=> {
+	// アプリ版は実ファイルから読み直すと'./'や'//'の無い名前になる
+	const {h, userFiles} = fakeFiles();
+	const sm = new SaveMng({...fakeSys, userFiles}, 'prj');
+	await sm.load();
+	sm.putFile('userdata:/./1//a.png', 'data:A');
+	await sm.flushed();
+	expect(Object.keys(h)).toEqual(['userdata:/1/a.png']);
+	expect(sm.getFile('userdata:/1/a.png')).toBe('data:A');
+	expect(sm.getFile('userdata:/./1/a.png')).toBe('data:A');
+});
+
+it('保存先を読めなかった時は、以後何も書かない（読めなかったデータを上書きしない）', async ()=> {
+	const aLog: string[] = [];
+	const {userFiles} = fakeFiles();
+	const sm = new SaveMng({
+		...fakeSys,
+		userFiles	: {...userFiles, put: async ()=> {aLog.push('put')}, remove: async ()=> {aLog.push('remove')}},
+		storeLoad	: async ()=> {throw new Error('控えを作れません')},
+		storeFlush	: async ()=> {aLog.push('flush')},
+	}, 'prj');
+	await expect(sm.load()).rejects.toThrow('控えを作れません');
+	sm.data.sys = {a: 1};
+	sm.flush();
+	sm.putFile('userdata:/1/a.png', 'data:A');
+	sm.eraseMark(1);
+	await sm.flushed();
+	expect(aLog).toEqual([]);
+	expect(sm.getFile('userdata:/1/a.png')).toBeUndefined();	// 消した物は手元からも消える
+});
+
+it('保存データが無くても、置いてある画像は読む', async ()=> {
+	// 壊れたdata.jsonを退避して作り直した直後など
+	const {h, userFiles} = fakeFiles();
+	h['userdata:/1/a.png'] = 'data:A';
+	const sm = new SaveMng({...fakeSys, userFiles, storeLoad: async ()=> undefined}, 'prj');
+	expect(await sm.load()).toBe(true);
+	expect(sm.getFile('userdata:/1/a.png')).toBe('data:A');
+});
+
+it('復号できない保存データは、控えてから初期状態で始める', async ()=> {
+	const aLog: string[] = [];
+	const bad: T_SaveStore = {
+		...fakeSys, crypto: true,
+		dec			: async ()=> {throw new Error('bad key')},
+		storeLoad	: async ()=> ({sys: 'x', mark: 'x', kidoku: 'x', storage: 'x'}),
+		storeBackup	: async ()=> {aLog.push('backup')},
+		storeFlush	: async ()=> {aLog.push('flush')},
+	};
+	const sm = new SaveMng(bad, 'prj');
+	expect(await sm.load()).toBe(true);
+	expect(sm.notice).toContain('控え');
+	sm.flush();
+	await sm.flushed();
+	expect(aLog).toEqual(['backup', 'flush']);
+});
+
+it('復号できず控えも残せなければ、何も書かない', async ()=> {
+	const aLog: string[] = [];
+	const sm = new SaveMng({
+		...fakeSys, crypto: true,
+		dec			: async ()=> {throw new Error('bad key')},
+		storeLoad	: async ()=> ({sys: 'x', mark: 'x', kidoku: 'x', storage: 'x'}),
+		storeBackup	: async ()=> {throw new Error('full')},
+		storeFlush	: async ()=> {aLog.push('flush')},
+	}, 'prj');
+	await expect(sm.load()).rejects.toThrow('full');
+	sm.flush();
+	await sm.flushed();
+	expect(aLog).toEqual([]);
+});
+
+it('sys:だけが読めない時は、しおりと既読は残して初回起動扱いにする', async ()=> {
+	// web版で sys の値だけが壊れていた場合
+	const sm = new SaveMng({...fakeSys, storeLoad: async ()=> ({noSys: true, sys: {}, mark: {'1': {hSave: {}, sPages: '{}', aIfStk: [], json: {}}}, kidoku: {}, storage: {}})}, 'prj');
+	expect(await sm.load()).toBe(true);
+	expect(sm.getMark(1)).toBeDefined();
+});
+
+it('importは、画像を書き始める前に呼び側の用意を待つ', async ()=> {
+	const aLog: string[] = [];
+	const {userFiles} = fakeFiles();
+	const sm = new SaveMng({...fakeSys, userFiles: {...userFiles, replace: async ()=> {aLog.push('replace')}}}, 'prj');
+	await sm.load();
+	await sm.importData({sys: {'const.sn.cfg.ns': 'prj'}, mark: {}, kidoku: {}, storage: {}}, async ()=> {
+		await new Promise(r=> setTimeout(r, 10));
+		aLog.push('ready');
+	});
+	expect(aLog).toEqual(['ready', 'replace']);
+});
+
+it('importは、保存データを書けなければ画像を戻して失敗にする', async ()=> {
+	const aLog: string[] = [];
+	const {userFiles} = fakeFiles();
+	let full = false;
+	const sm = new SaveMng({
+		...fakeSys,
+		userFiles	: {...userFiles, revert: async ()=> {aLog.push('revert')}, commit: async ()=> {aLog.push('commit')}},
+		storeFlush	: async ()=> {if (full) throw new Error('full'); aLog.push('flush')},
+	}, 'prj');
+	await sm.load();
+	const o = ()=> ({sys: {'const.sn.cfg.ns': 'prj'}, mark: {'3': mark('new')}, kidoku: {}, storage: {}});
+	full = true;
+	const org = console.error;
+	console.error = ()=> { /* 想定した知らせ */ };
+	try {await expect(sm.importData(o())).rejects.toContain('full')}
+	finally {console.error = org}
+	expect(aLog).toEqual(['revert']);
+	expect(sm.getMark(3)).toBeUndefined();
+
+	full = false;
+	aLog.length = 0;
+	await sm.importData(o());
+	await sm.flushed();
+	expect(aLog.slice(0, 2)).toEqual(['flush', 'commit']);
+	expect(sm.getMark(3)).toBeDefined();
+});
+
+it('importの書き込み中にまとめ書きの時間が来ても、取り込んだ内容が最後に残る', async ()=> {
+	let disk = '';
+	const sm = new SaveMng({
+		...fakeSys,
+		userFiles	: {...fakeFiles().userFiles, replace: async ()=> {await new Promise(r=> setTimeout(r, 700))}},
+		storeFlush	: async (_ns, d)=> {disk = JSON.stringify(d.mark)},
+	}, 'prj');
+	await sm.load();
+	sm.setMark(1, mark('old'));
+	sm.flush();	// 500ms後のまとめ書きを予約
+	await sm.importData({sys: {'const.sn.cfg.ns': 'prj'}, mark: {'3': mark('new')}, kidoku: {}, storage: {}});
+	await sm.flushed();
+	expect(Object.keys(JSON.parse(disk) as object)).toEqual(['3']);
+});
+
+it('importで画像を戻せなくても、保存データは元へ戻す', async ()=> {
+	let disk = '';
+	const sm = new SaveMng({
+		...fakeSys,
+		userFiles	: {...fakeFiles().userFiles, commit: async ()=> {throw new Error('EPERM')}, revert: async ()=> {throw new Error('戻せません')}},
+		storeFlush	: async (_ns, d)=> {disk = JSON.stringify(d.mark)},
+	}, 'prj');
+	await sm.load();
+	sm.setMark(1, mark('old'));
+	await expect(sm.importData({sys: {'const.sn.cfg.ns': 'prj'}, mark: {'3': mark('new')}, kidoku: {}, storage: {}})).rejects.toContain('EPERM');
+	expect(Object.keys(JSON.parse(disk) as object)).toEqual(['1']);
+});

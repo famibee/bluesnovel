@@ -11,6 +11,7 @@ import type {TArg, TTag} from './sn/Grammar';
 export type {TArg, TTag};
 
 import {SysBase} from './sn/SysBase';
+import {CmnLib} from './sn/CmnLib';
 import type {T_SysBaseParams, T_SysBaseLoadedParams} from './sn/CmnInterface';
 import {argChk_Num, argChk_Boolean} from './sn/CmnLib';
 import {Layer} from './sn/Layer';
@@ -32,7 +33,18 @@ export class SysWeb extends SysBase {
 		queueMicrotask(async ()=> this.loaded(hPlg, arg));
 	}
 
+	// 本家 SysWeb.ts:81-82
+	override readonly isDebugger = ['localhost', '127.0.0.1'].includes(globalThis.location.hostname);
+
 	protected override async loaded(...[hPlg, arg]: T_SysBaseLoadedParams) {
+		// ディップスイッチ dbg（本家 SysWeb.ts:49-60）。const.sn.isDbg になる
+		const dip = new URLSearchParams(location.search).get('dip');
+		try {
+			const h = {...JSON.parse(arg.dip || '{}'), ...JSON.parse(dip || '{}')} as {dbg?: unknown};
+			CmnLib.isDbg = String(h.dbg ?? false) !== 'false';
+		}
+		catch (e) {console.error(`dipの書式が不正です ${String(e)}`)}
+
 		// ギャラリー等、URLの?cur=…で起動プロジェクトを直接指定する導線（本家 SysWeb.ts:44,55-56）。
 		//	本家はSysBase.loaded()がrun()を呼ばず、SysWeb.loaded()の最後で自分で呼ぶ（そのため
 		//	cur書き換えをrun()の前に挟める）。こちらのSysBase.loaded()はrun()まで呼び切る作りなので、

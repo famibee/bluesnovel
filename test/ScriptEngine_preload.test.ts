@@ -76,3 +76,12 @@ it('peekUpcomingPicFn_collectsTransRule', ()=> {
 	expect(se.peekUpcomingPicFn()).toEqual(['rule_a']);
 });
 
+
+it('peekUpcomingPicFn_skipsUserData', ()=> {
+	// userdata:/ の中身はセーブ層が持っているので先読みしない。ファイルとして取りに行くと、
+	//	web版は存在しないURLになり、アプリ版は[import]でのフォルダ入れ替えと重なって失敗する
+	const se = new ScriptEngine('t1', `${LAYS}[lay layer=base fn='userdata:/1/pic.jpg']`
+		+ `[trans rule='userdata:/rule.png'][add_face name=ud fn='userdata:/face.png']`
+		+ `[lay layer=base fn=body face=ud]あ[l]`);
+	expect(se.peekUpcomingPicFn()).toEqual(['body']);
+});

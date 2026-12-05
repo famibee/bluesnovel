@@ -1,6 +1,6 @@
 import type { T_HPlugin, T_SysBase, T_SysBaseLoadedParams } from './CmnInterface';
 import { T_Config, T_SysRoots } from './ConfigBase';
-import type { T_DATA4VARI_TRANSPORT } from '../ts/SaveMng';
+import type { T_DATA4VARI_TRANSPORT, T_DATA4VARI_LOADED, T_USER_FILES } from '../ts/SaveMng';
 import type { ScriptMng } from '../ts/ScriptMng';
 type HSysBaseArg = {
     cur: string;
@@ -28,11 +28,16 @@ export declare class SysBase implements T_SysRoots, T_SysBase {
     enc: (tx: string) => Promise<string>;
     readonly fetch: (url: string, init?: RequestInit) => Promise<Response>;
     hash: (_str: string) => string;
+    readonly userFiles?: T_USER_FILES;
+    outputFile(_path: string, _data: string): Promise<void>;
     appendFile(_path: string, _data: string): Promise<void>;
     get crypto(): boolean;
-    storeLoad(ns: string): Promise<T_DATA4VARI_TRANSPORT | undefined>;
+    storeNotice: string;
+    storeLoad(ns: string): Promise<T_DATA4VARI_LOADED | undefined>;
+    storeBackup(ns: string, aKind?: readonly string[]): Promise<void>;
     storeFlush(ns: string, data: T_DATA4VARI_TRANSPORT): Promise<void>;
     readonly isApp: boolean;
+    readonly isDebugger: boolean;
     close(): void;
     window(_o: {
         centering: boolean;

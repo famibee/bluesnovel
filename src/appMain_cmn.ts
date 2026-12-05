@@ -19,7 +19,9 @@ import fse from 'fs-extra';
 import type {WriteFileOptions} from 'fs-extra';
 const {appendFile, copy, ensureFile, existsSync, outputFile, remove, writeFile, readFile, ensureDir} = fse;
 import Store from 'electron-store';
+import {copyFileSync, cpSync, renameSync, rmSync} from 'node:fs';
 import AdmZip from 'adm-zip';
+import {UserFiles} from './UserFiles';
 
 
 export	type	T_ipc_appMain_cmn = {
@@ -142,10 +144,50 @@ export class appMain_cmn {
 
 
 		let	st: Store<T_DATA4VARI_TRANSPORT>;
-		ipc.handle('Store', (_, o: {name: string})=> {st = new Store<T_DATA4VARI_TRANSPORT>(o); return});	// return必要、Storeをcloneしてしまうので
+		let	ud: UserFiles;	// userdata:/ の中身は保存データと同じフォルダ
+		ipc.handle('Store', (_, o: {cwd: string; name: string})=> {
+			const open = ()=> {
+				const s = new Store<T_DATA4VARI_TRANSPORT>(o);
+				// storageが無いのは本家が書いたデータ。こちらが保存するしおりは本家で読めないので、
+				//	最初の書き込みの前に一度だけ控えを残す。**控えられなければst・udを用意しない**
+				//	（以後の書き込みが失敗し、本家のデータは残る）
+				if (s.size > 0 && ! s.has('storage')) backup();
+				return s;
+			};
+			// サムネイル等も同じ名前へ上書きするので、保存データのフォルダごと隣へ一度だけ写す
+			const backup = ()=> {
+				const to = `${o.cwd}.honke-${o.name}`;
+				if (existsSync(to)) return;
+				rmSync(`${to}.tmp`, {recursive: true, force: true});	// 前回の写しかけ
+				cpSync(o.cwd, `${to}.tmp`, {recursive: true});
+				renameSync(`${to}.tmp`, to);
+			};
+			const ready = (s: Store<T_DATA4VARI_TRANSPORT>)=> {st = s; ud = new UserFiles(o.cwd)};
+			try {ready(open()); return ''}	// return必要、Storeをcloneしてしまうので
+			catch (e) {
+				if (! (e instanceof SyntaxError)) throw e;
+				// 読めない中身（壊れた物や、鍵が違う本家の暗号化データ）。そのままだと以後ずっと
+				//	保存できないので、消さずに脇へ退けて作り直す
+				backup();	// 本家の暗号化アプリ版もここへ来るので、画像も先に写す（写せなければ投げて何も書かない）
+				const bak = `${o.name}.json.${String(Date.now())}.bak`;
+				renameSync(`${o.cwd}/${o.name}.json`, `${o.cwd}/${bak}`);
+				console.error('Store read failed:', e);
+				ready(new Store<T_DATA4VARI_TRANSPORT>(o));
+				return bak;
+			}
+		});
 		ipc.handle('flush', (_, o: T_DATA4VARI_TRANSPORT)=> {st.store = o; return});
 		ipc.handle('Store_isEmpty', ()=> st.size === 0);
 		ipc.handle('Store_get', ()=> st.store);
+		ipc.handle('Store_backup', ()=> {copyFileSync(st.path, `${st.path}.${String(Date.now())}.broken.bak`)});
+
+		ipc.handle('userFiles_load', ()=> ud.load());
+		ipc.handle('userFile_put', (_, fn: string, dataUrl: string)=> ud.put(fn, dataUrl));
+		ipc.handle('userFiles_replace', (_, all: {[fn: string]: string})=> ud.replace(all));
+		ipc.handle('userFiles_commit', ()=> ud.commit());
+		ipc.handle('userFiles_revert', ()=> ud.revert());
+		ipc.handle('userFiles_copy', (_, from: string, to: string)=> ud.copy(from, to));
+		ipc.handle('userFiles_remove', (_, dir: string)=> ud.remove(dir));
 
 		ipc.handle('zip', async (_, inp: string, out: string)=> {
 			const zip = new AdmZip;

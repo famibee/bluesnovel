@@ -60,6 +60,14 @@ export class VarStore {
 			//	こちらも同じ挙動にするため、ここでは常に1を置く（SndMng.tsのトリガはScriptMng接続時に登録）
 			this.#h[`sys.${k}`] = typeof v === 'function' ? 1 : v;
 		}
+		Object.assign(this.#h, this.#hSysDef);
+	}
+	// sys:の初期値のうちプロジェクト設定で決まるもの（prj.jsonのinit。本家 Variable.ts:445-452）。
+	//	ここで入れ直し、以後の[clearsysvar]でも使う。**保存データを戻す前に呼ぶ**（保存値が勝つ）
+	#hSysDef: {[key: string]: T_VAL_D} = {};
+	setSysDefault(h: {[name: string]: T_VAL_D}) {
+		this.#hSysDef = Object.fromEntries(Object.entries(h).map(([k, v])=> [`sys.${k}`, v]));
+		Object.assign(this.#h, this.#hSysDef);
 	}
 
 	// 組み込み変数の登録（読み取り専用・遅延評価。本家 val.defTmp() 相当）
@@ -284,6 +292,8 @@ export class VarStore {
 	setNs(ns: T_NS, h: {[key: string]: T_VAL_D}) {
 		const p = `${ns}.`;
 		this.#delNs(p);
+		// sys:は初期値の上に重ねる。保存データに無いキー（古い版・本家の書いた物）を未定義にしない
+		if (ns === 'sys') this.#initSys();
 		for (const [nm, v] of Object.entries(h)) {
 			const atStr = nm.endsWith('@str');
 			const k = p + (atStr ? nm.slice(0, -4) : nm);

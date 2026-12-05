@@ -20,6 +20,8 @@
 
 ## 保留
 
+- [ ] アプリ版の`[export]`の形式：本家は`storage`フォルダをzipにした`.spd`、分家はweb版と同じ`.swpd`（JSON）。
+      揃えるかは未定（迷っているので後で）
 - [ ] デザインモード再開（`Stage.tsx` の `ENA_DESIGN_MODE=false`） → [deferred-infra.md](deferred-infra.md)
 - [ ] ESLint 復活（TS 7.1 対応待ち）時に `eslint-plugin-import` → `-import-x` へ切替
       → [deferred-infra.md](deferred-infra.md)

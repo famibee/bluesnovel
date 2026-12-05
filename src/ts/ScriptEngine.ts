@@ -23,6 +23,7 @@ import {getDateStr, int, parseArgColor, parseArgColorSnapshot, parseArgNum, uint
 import {A_TSY_FRM_PRP, chkEase, cnvTweenArg, parseTsyPath, tsyName, type T_TSY_TO} from './Tsy';
 import type {T_FRM_ORDER, T_FRM_STY} from './FrameMng';
 import {bldFilter, type T_FLT} from './Filter';
+import {PROTOCOL_USERDATA} from '../sn/Config';
 import {bldFx, A_FX_PRESET, type T_FX, type T_DEF_FX_META} from './Fx';
 import {argBlendmode} from './Blendmode';
 import {plainTxt, A_R_ALIGN, type T_R_ALIGN} from './Txt';
@@ -811,7 +812,9 @@ export class ScriptEngine {
 				aFn.push(hFace.get(nm) ?? nm);
 			}
 		}
-		return aFn;
+		// userdata:/ は中身をセーブ層（SaveMng）が持っているので温める必要が無い。ファイルとして
+		//	取りに行くと、web版は存在しないURLになり、アプリ版は[import]のフォルダ入れ替えと重なって失敗する
+		return aFn.filter(fn=> ! fn.startsWith(PROTOCOL_USERDATA));
 	}
 
 	// 禁則処理の番兵用：現在位置（次の停止点の直後）から、実際に次へ表示される1文字を先読みする。
@@ -1142,6 +1145,24 @@ export class ScriptEngine {
 		this.#aIfStk.push(-1);	// 壁：このサブルーチン内のelsif/else/endifがコール元のifへ抜けるのを防ぐ
 	}
 
+	// prj.jsonのinitで決まるsys:の初期値。本家は`auto_msecpagewait`をcreSYS_DATA()の3500が
+	//	先に入るせいで実質使わないが、こちらは両方とも設定を効かせる
+	setCfgInit({tagch_msecwait, auto_msecpagewait}: {tagch_msecwait: number; auto_msecpagewait: number}) {
+		this.#val.setSysDefault({
+			'sn.tagCh.msecWait'				: tagch_msecwait,
+			'sn.tagCh.msecWait_Kidoku'		: tagch_msecwait,
+			'sn.auto.msecPageWait'			: auto_msecpagewait,
+			'sn.auto.msecPageWait_Kidoku'	: auto_msecpagewait,
+		});
+	}
+
+	// prj.jsonのdebug.token／tag／putCh（本家 ScriptIterator.ts:112-113、TxtLayer.ts:558）。
+	//	コンソールへ出すだけで、実行内容は変えない
+	#dbg: {token?: boolean; tag?: boolean; putCh?: boolean} = {};
+	setDebugLog(dbg: {token?: boolean; tag?: boolean; putCh?: boolean}) {this.#dbg = dbg}
+	dumpVars() {return this.#val.dump()}	// prj.jsonのdebug.variable用
+	#dbgPos() {return `${this.fn}:${String(this.lineNum)} (i:${String(this.#idx)} cs:${String(this.#aCallStk.length)})`}
+
 	// 次の[l][p][s]（またはスクリプト終端）まで進め、その間に生じた表示変化を返す
 	step(): T_ENGINE_ACTION[] {
 		const aAct: T_ENGINE_ACTION[] = [];
@@ -1156,6 +1177,7 @@ export class ScriptEngine {
 		while (this.#idx < this.#script.len) {
 			this.#recordKidoku();	// 読む直前の位置で既読判定・記録する（本家 #nextToken_Proc() と同じ場所）
 			const token = this.#script.aToken[this.#idx++]!;
+			if (this.#dbg.token && token.trim() !== '') console.log(`🌱 トークン ${this.#dbgPos()} %c【${token}】`, 'background-color:#350;');
 
 			// トークン先頭一文字での振り分け。本家 Main.ts:221 #main() と同じ並び
 			//	（Grammarのトークンは行頭のタブ・改行・コメントが必ず独立するので、
@@ -1167,6 +1189,7 @@ export class ScriptEngine {
 				const rt = this.#resolveTag(token);
 				if (! rt) continue;	// cond属性が偽：このタグは実行しない（本家 タグ解析() と同じく丸ごと無視）
 				const {name, args} = rt;
+				if (this.#dbg.tag) console.log(`🌲 タグ解析 ${this.#dbgPos()} %c[${name} %o]`, 'background-color:#30B;', {...args});
 				// タグ処理は#execTag()へ分離した（switch内を全てcontinueで終端する書き方だと、
 				// 一部のlinter/tscの「フォールスルー」検知が誤検知しやすいため、
 				// 呼び出し元へreturn値で明示的に結果を伝える方式にした。挙動は従来と同じ）
@@ -3139,6 +3162,7 @@ export class ScriptEngine {
 	// 文字表示（地の文・[r]・[span]/[ch]/[link]/[tcy]/[graph]/[ruby2]）。
 	//	nm/pageの省略時は現在の文字レイヤの表ページ
 	#appendTxt(aAct: T_ENGINE_ACTION[], add: string, rec = true, nm = this.#curTxtLayer, page: T_PAGE = 'fore') {
+		if (this.#dbg.putCh && rec) console.log(`🖊 文字表示 text:\`${add}\` name:\`${nm}\``);
 		const hTxt = this.#hTxtOf(page);
 		const str = (hTxt[nm] ?? '') + add;
 		hTxt[nm] = str;

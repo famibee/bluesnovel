@@ -333,13 +333,17 @@ export class FrameMng {
 		//	キャッシュ避けの`?u=時刻`を付けて渡すので、落としてから引く
 		if (ds.startsWith(PROTOCOL_USERDATA)) return this.getUserData(ds.replace(/\?.*$/, '')) ?? '';
 		if (/^(?:[a-z][a-z\d+\-.]*:|\/)/i.test(ds)) return ds;
-		try {
-			// searchPathで解決できたものだけcrypto対象（本家 #loadPic2Img も同様）。
-			//	解決できずディレクトリ前置へ落ちるものは枠に同梱しただけの画像で暗号化対象外
-			const url = this.searchPath(ds, SEARCH_PATH_ARG_EXT.SP_GSM);
-			return await decryptPicUrl(url, this.crypto, this.fetch, this.decAB);
+		// searchPathで解決できたものだけcrypto対象（本家 #loadPic2Img も同様）。
+		//	解決できずディレクトリ前置へ落ちるものは枠に同梱しただけの画像で暗号化対象外
+		const local = ()=> dir + ds.replace(/^\.\//, '');
+		let url: string;
+		try {url = this.searchPath(ds, SEARCH_PATH_ARG_EXT.SP_GSM)}
+		catch {return local()}
+		try {return await decryptPicUrl(url, this.crypto, this.fetch, this.decAB)}
+		catch (e) {
+			console.error(`フレーム内の画像を読めません src:${ds}`, e);
+			return local();
 		}
-		catch {return dir + ds.replace(/^\.\//, '')}
 	}
 
 	// srcdocへ入れる前に、HTML内の**静的な**相対パス（src/href）をHTMLの置き場所からの相対へ直す

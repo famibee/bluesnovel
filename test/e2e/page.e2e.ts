@@ -116,3 +116,19 @@ test('端まで来たら動かない', async ({page})=> {
 	expect(await mesStr(page)).toBe('いち');
 	expect((await snap(page)).isReadBack).toBe(false);
 });
+
+test('飛ばせない[wt]の最中に読み戻っても、読み進められる', async ({page})=> {
+	await page.keyboard.press('w');
+	await expect.poll(()=> mesStr(page)).toBe('まえ');
+	await pressKey(page, 'Space');
+	await expect.poll(()=> mesStr(page)).toBe('なか');
+	await page.keyboard.press('Space');	// [wt canskip=false]へ
+	await page.waitForTimeout(200);
+	await page.keyboard.press('PageUp');
+	await expect.poll(async ()=> (await snap(page)).isReadBack).toBe(true);
+
+	await expect.poll(async ()=> {
+		await page.keyboard.press('Space');
+		return mesStr(page);
+	}, {timeout: 10000, intervals: [400]}).toBe('あと');
+});

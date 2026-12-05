@@ -10,8 +10,23 @@ export declare class SysApp extends SysBase {
     #private;
     constructor(...[hPlg, arg]: T_SysBaseParams);
     readonly isApp = true;
+    readonly isDebugger = false;
+    readonly userFiles: {
+        load: () => Promise<{
+            [k: string]: string;
+        }>;
+        put: (path: string, dataUrl: string) => Promise<void>;
+        replace: (all: {
+            [path: string]: string;
+        }) => Promise<void>;
+        commit: () => Promise<void>;
+        revert: () => Promise<void>;
+        copy: (from: string, to: string) => Promise<void>;
+        remove: (dir: string) => Promise<void>;
+    };
     protected loaded(...[hPlg, arg]: T_SysBaseLoadedParams): Promise<void>;
     readonly appendFile: (path: string, data: string) => Promise<void>;
+    readonly outputFile: (path: string, data: string) => Promise<void>;
     close(): void;
     window(o: {
         centering: boolean;
@@ -22,6 +37,7 @@ export declare class SysApp extends SysBase {
     }): void;
     capturePage(rect: T_CAPTURE_RECT, outW: number, outH: number, mime: string): Promise<string>;
     updateCheck(url: string): void;
-    storeLoad(ns: string): Promise<T_DATA4VARI_TRANSPORT | undefined>;
+    storeLoad(_ns: string): Promise<T_DATA4VARI_TRANSPORT | undefined>;
+    storeBackup(_ns: string): Promise<void>;
     storeFlush(_ns: string, data: T_DATA4VARI_TRANSPORT): Promise<void>;
 }

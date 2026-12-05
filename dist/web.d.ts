@@ -13,6 +13,7 @@ export type { T_RecordPlayBack_lay };
 export declare class SysWeb extends SysBase {
     #private;
     constructor(...[hPlg, arg]: T_SysBaseParams);
+    readonly isDebugger: boolean;
     protected loaded(...[hPlg, arg]: T_SysBaseLoadedParams): Promise<void>;
     protected titleSub(txt: string): void;
     runSN(prj: string): Promise<void>;

@@ -54,11 +54,24 @@ export type T_IpcEvents = {
     capturePage: (rect: T_CAPTURE_RECT, outW: number, outH: number, mime: string) => string;
     navigate_to: (url: string) => void;
     Store: (o: {
+        cwd: string;
         name: string;
-    }) => void;
+    }) => string;
     flush: (o: T_DATA4VARI_TRANSPORT) => void;
     Store_isEmpty: () => boolean;
     Store_get: () => T_DATA4VARI_TRANSPORT;
+    Store_backup: () => void;
+    userFiles_load: () => {
+        [fn: string]: string;
+    };
+    userFile_put: (fn: string, dataUrl: string) => void;
+    userFiles_replace: (all: {
+        [fn: string]: string;
+    }) => void;
+    userFiles_commit: () => void;
+    userFiles_revert: () => void;
+    userFiles_copy: (from: string, to: string) => void;
+    userFiles_remove: (dir: string) => void;
     zip: (inp: string, out: string) => void;
     unzip: (inp: string, out: string) => void;
 };

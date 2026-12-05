@@ -104,12 +104,15 @@ export function loadSheet(jsonSrc: string): Promise<T_SHEET | undefined> {
 // 静止画のURLを描画に使えるURLにして渡す。crypto:false構成は**その場で**渡し、
 //	crypto:true構成は復号したBlob URLを後から渡す。DOMを直接組む側（TxtLayerの[graph]）用。
 //	文字表示は組み直しが多いのでhSheetと同じく覚える（Blob URLはrevokeしない）。
-//	読めなければcbは呼ばない（何も置かない。失敗は覚えず、次に組むとき取り直す）
+//	読めなければcbは呼ばない（何も置かずconsoleへ知らせる。失敗は覚えず、次に組むとき取り直す）
 const hPicUrl: {[src: string]: Promise<string>} = Object.create(null);
 export function withPicUrl(src: string, cb: (url: string)=> void): void {
 	if (! snCrypto) {cb(src); return}
 	(hPicUrl[src] ??= decryptPicUrl(src, snCrypto, snFetch, snDecAB))
-	.then(cb, ()=> {delete hPicUrl[src]});
+	.then(cb, (e: unknown)=> {
+		delete hPicUrl[src];
+		console.error(`画像を読めません src:${src}`, e);
+	});
 }
 
 // BOMを見てUTF-8/UTF-16LE/UTF-16BEを判定しデコードする。`fetch().text()`は常にUTF-8決め打ちで

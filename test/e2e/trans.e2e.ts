@@ -333,6 +333,8 @@ test('ルール画像が読めない時は、トレースに出してワイプ�
 	await page.keyboard.press('Space');	// [trans time=9000000 rule=rule_lr]
 	await expect.poll(()=> traceText(page)).toContain('ルール画像が読めません');
 	expect(await page.locator(SEL_FORE).getAttribute('style')).not.toContain('sn_rule_msk');
+	// 代わりに既定のクロスフェードで切り替わる
+	await expect.poll(()=> page.locator(SEL_FORE).evaluate(el=> el.getAnimations().length)).toBe(1);
 });
 
 test('境界はvague幅でぼける（中間色が出る）', async ({page})=> {

@@ -7,6 +7,9 @@ export type T_CAST = typeof A_CAST[number] | '';
 export declare class VarStore {
     #private;
     constructor();
+    setSysDefault(h: {
+        [name: string]: T_VAL_D;
+    }): void;
     defBuiltin(name: string, fnc: () => T_VAL_D): void;
     defSetTrigger(name: string, fnc: (v: T_VAL_D) => void): void;
     defSetTriggerSoundVol(fnc: (buf: string, v: T_VAL_D) => void): void;

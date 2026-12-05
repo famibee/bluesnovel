@@ -1,5 +1,6 @@
+import { n as e } from "./Config.js";
 // src/ts/SaveMng.ts
-function e() {
+function t() {
 	return {
 		sys: {},
 		mark: {},
@@ -7,14 +8,21 @@ function e() {
 		storage: {}
 	};
 }
-var t = ".swpd";
-async function n(e, t) {
+var n = ".swpd";
+async function r(e, t) {
 	return t === void 0 ? void 0 : typeof t == "string" ? JSON.parse(await e("json", t)) : t;
 }
-var r = class {
+var i = (e) => typeof e.sPages != "string", a = "本家SKYNovelで保存したしおりは読み込めません", o = (t) => e + String(t);
+function s(t) {
+	if (!t.startsWith("userdata:/")) return t;
+	let n = [];
+	for (let r of t.slice(e.length).split(/[\\/]/)) r !== "" && r !== "." && (r === ".." && n.length > 0 && n.at(-1) !== ".." ? n.pop() : n.push(r));
+	return e + n.join("/");
+}
+var c = (e) => Object.fromEntries(Object.entries(e).map(([e, t]) => [s(e), t])), l = class {
 	sys;
 	ns;
-	#e = e();
+	#e = t();
 	get data() {
 		return this.#e;
 	}
@@ -23,24 +31,47 @@ var r = class {
 	}
 	async load() {
 		try {
-			return await this.#n();
+			return await this.#r();
 		} finally {
 			this.#t = !0;
 		}
 	}
 	#t = !1;
-	async #n() {
-		let t = await this.sys.storeLoad(this.ns);
-		if (!t) return this.#e = e(), !0;
+	#n = !1;
+	notice = "";
+	async #r() {
+		let e;
 		try {
-			this.#e = this.sys.crypto ? await this.#r(t) : t;
-		} catch {
-			return this.#e = e(), !0;
+			e = await this.sys.storeLoad(this.ns);
+		} catch (e) {
+			throw this.#n = !0, this.#e = t(), e;
 		}
-		return !1;
+		let n = !1;
+		if (!e) this.#e = t();
+		else try {
+			this.#e = this.sys.crypto ? await this.#i(e) : e;
+		} catch (e) {
+			this.#e = t();
+			try {
+				if (!this.sys.storeBackup) throw e;
+				await this.sys.storeBackup(this.ns);
+			} catch (e) {
+				throw this.#n = !0, e;
+			}
+			this.notice = `保存データを復号できないので控えを残し、初期状態から始めます ${String(e)}`, n = !0;
+		}
+		n ||= !e || !!e.noSys;
+		let { userFiles: r } = this.sys;
+		if (r) try {
+			this.#e.storage = await r.load();
+		} catch (e) {
+			console.error("SaveMng userFiles load failed:", e), this.#e.storage = {};
+		}
+		else this.#e.storage = c(this.#e.storage ?? {});
+		return n;
 	}
-	async #r(e) {
-		let t = (e) => n(this.sys.dec, e);
+	async #i(e) {
+		let t = (e) => r(this.sys.dec, e);
 		return {
 			sys: await t(e.sys),
 			mark: await t(e.mark),
@@ -49,38 +80,47 @@ var r = class {
 		};
 	}
 	flush() {
-		this.#t && (this.#i ? this.#a = !0 : (this.#s(), this.#i = setTimeout(() => {
-			this.#i = void 0, this.#a && (this.#a = !1, this.flush());
+		!this.#t || this.#s || (this.#a ? this.#o = !0 : (this.#l(), this.#a = setTimeout(() => {
+			this.#a = void 0, this.#o && (this.#o = !1, this.flush());
 		}, 500)));
 	}
-	#i;
-	#a = !1;
+	#a;
+	#o = !1;
+	#s = !1;
 	flushed() {
-		return this.#o;
+		return this.#c;
 	}
-	#o = Promise.resolve();
-	#s() {
-		let e = JSON.stringify(this.#e.sys), t = JSON.stringify(this.#e.mark), n = JSON.stringify(this.#e.kidoku), r = JSON.stringify(this.#e.storage), { crypto: i } = this.sys;
-		this.#o = this.#o.then(async () => {
-			let a = i ? {
-				sys: await this.sys.enc(e),
-				mark: await this.sys.enc(t),
-				kidoku: await this.sys.enc(n),
-				storage: await this.sys.enc(r)
+	#c = Promise.resolve();
+	#l() {
+		this.#d(this.#u(this.#e));
+	}
+	#u(e) {
+		let t = JSON.stringify(e.sys), n = JSON.stringify(e.mark), r = JSON.stringify(e.kidoku), { crypto: i, userFiles: a } = this.sys, o = a ? "{}" : JSON.stringify(e.storage);
+		return async () => {
+			let e = i ? {
+				sys: await this.sys.enc(t),
+				mark: await this.sys.enc(n),
+				kidoku: await this.sys.enc(r),
+				storage: await this.sys.enc(o)
 			} : {
-				sys: JSON.parse(e),
-				mark: JSON.parse(t),
-				kidoku: JSON.parse(n),
-				storage: JSON.parse(r)
+				sys: JSON.parse(t),
+				mark: JSON.parse(n),
+				kidoku: JSON.parse(r),
+				storage: JSON.parse(o)
 			};
-			await this.sys.storeFlush(this.ns, a);
-		}).catch((e) => console.error("SaveMng #write failed:", e));
+			await this.sys.storeFlush(this.ns, e);
+		};
+	}
+	#d(e) {
+		this.#n || (this.#c = this.#c.then(e).catch((e) => console.error("SaveMng #write failed:", e)));
 	}
 	getFile(e) {
-		return this.#e.storage[e];
+		return this.#e.storage[s(e)];
 	}
 	putFile(e, t) {
-		this.#e.storage[e] = t, this.flush();
+		e = s(e), this.#e.storage[e] = t;
+		let { userFiles: n } = this.sys;
+		n ? this.#d(() => n.put(e, t)) : this.flush();
 	}
 	getMark(e) {
 		return this.#e.mark[String(e)];
@@ -89,45 +129,78 @@ var r = class {
 		this.#e.mark[String(e)] = t, this.flush();
 	}
 	eraseMark(e) {
-		delete this.#e.mark[String(e)], this.flush();
+		delete this.#e.mark[String(e)];
+		let t = o(e);
+		for (let e of this.#f(t)) delete this.#e.storage[e];
+		let { userFiles: n } = this.sys;
+		n && this.#d(() => n.remove(t)), this.flush();
 	}
 	copyMark(e, t) {
 		let n = this.getMark(e);
 		if (!n) throw `from:${String(e)} のセーブデータは存在しません`;
-		this.setMark(t, { ...n });
+		if (i(n)) throw `from:${String(e)} ${a}`;
+		let r = o(e), s = o(t);
+		for (let e of this.#f(r)) this.#e.storage[s + e.slice(r.length)] = this.#e.storage[e];
+		let { userFiles: c } = this.sys;
+		c && this.#d(() => c.copy(r, s)), this.setMark(t, { ...n });
+	}
+	#f(e) {
+		return Object.keys(this.#e.storage).filter((t) => t.startsWith(e + "/"));
 	}
 	bookmarkJson() {
-		return JSON.stringify(Object.entries(this.#e.mark).map(([e, t]) => ({
+		return JSON.stringify(Object.entries(this.#e.mark).filter(([, e]) => !i(e)).map(([e, t]) => ({
 			...t.json,
 			place: Number(e)
 		})));
 	}
 	async export() {
-		let { crypto: e, enc: n } = this.sys, r = JSON.stringify(this.#e), a = new Blob([e ? await n(r) : r], { type: "text/json" }), o = URL.createObjectURL(a), s = document.createElement("a");
-		s.href = o, s.download = `${e ? "" : "no_crypto_"}${this.ns}${i()}${t}`, s.click(), URL.revokeObjectURL(o);
+		let { crypto: e, enc: t } = this.sys, r = JSON.stringify(this.#e), i = new Blob([e ? await t(r) : r], { type: "text/json" }), a = URL.createObjectURL(i), o = document.createElement("a");
+		o.href = a, o.download = `${e ? "" : "no_crypto_"}${this.ns}${u()}${n}`, o.click(), URL.revokeObjectURL(a);
 	}
-	async import() {
-		let e = await (await new Promise((e, n) => {
+	async import(e) {
+		let t = await (await new Promise((e, t) => {
 			let r = document.createElement("input");
-			r.type = "file", r.accept = `${t}, text/plain`, r.onchange = () => {
-				let t = r.files?.[0];
-				t ? e(t) : n(/* @__PURE__ */ Error("ファイル選択に失敗しました"));
+			r.type = "file", r.accept = `${n}, text/plain`, r.onchange = () => {
+				let n = r.files?.[0];
+				n ? e(n) : t(/* @__PURE__ */ Error("ファイル選択に失敗しました"));
 			}, r.click();
-		})).text(), n = await (async () => {
+		})).text(), r = await (async () => {
 			try {
-				return JSON.parse(e);
+				return JSON.parse(t);
 			} catch {
-				return JSON.parse(await this.sys.dec("json", e));
+				return JSON.parse(await this.sys.dec("json", t));
 			}
-		})(), r = n.sys["const.sn.cfg.ns"];
-		if (r !== this.ns) throw `別のゲーム【プロジェクト名=${String(r)}】のプレイデータです`;
-		return n.storage ??= {}, this.#e = n, this.flush(), n;
+		})();
+		return this.importData(r, e);
+	}
+	async importData(e, t) {
+		let n = e.sys["const.sn.cfg.ns"];
+		if (n !== this.ns) throw `別のゲーム【プロジェクト名=${String(n)}】のプレイデータです`;
+		if (this.#n) throw "セーブデータを読めなかったので、読み込んでも保存できません";
+		e.storage = c(e.storage ?? {}), await t?.();
+		let { userFiles: r } = this.sys, i;
+		if (this.#s = !0, this.#d(async () => {
+			try {
+				await r?.replace(e.storage);
+				try {
+					await this.#u(e)(), await r?.commit();
+				} catch (e) {
+					let t = "";
+					throw await r?.revert().catch((e) => {
+						t = ` ／ ${String(e)}`;
+					}), await this.#u(this.#e)().catch((e) => console.error(e)), `${String(e)}${t}`;
+				}
+			} catch (e) {
+				i = { e };
+			}
+		}), await this.#c, this.#s = !1, i) throw this.flush(), `プレイデータを書けないので、読み込みを中止しました ${String(i.e)}`;
+		return this.#e = e, this.#l(), e;
 	}
 };
-function i() {
+function u() {
 	let e = /* @__PURE__ */ new Date(), t = (e) => String(e).padStart(2, "0");
 	return `${String(e.getFullYear())}-${t(e.getMonth() + 1)}-${t(e.getDate())}_${t(e.getHours())}-${t(e.getMinutes())}-${t(e.getSeconds())}`;
 }
-export { n, r as t };
+export { i, l as n, r, a as t };
 
 //# sourceMappingURL=SaveMng.js.map

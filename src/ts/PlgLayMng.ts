@@ -97,7 +97,9 @@ export class PlgLayMng {
 
 	// [record_place]／[save]。本家 LayerMng.record()相当。管理下の全プラグインレイヤーの
 	//	fore/back分をLayer.record()で読み取って集約する（store外の状態なのでしおりへは別経路で運ぶ）
-	record(): T_RecordPlayBack_plgLay {
+	//	trans＝演出中の[trans]。しおりの表裏（store.getPagesJson()）は演出完了後の状態を写すので、
+	//	交換対象は finishTrans() と同じく旧表側へ新しい表を写した形にする
+	record(trans?: {aLayNm: string[] | null; oldForeIdx: 0 | 1}): T_RecordPlayBack_plgLay {
 		const h: T_RecordPlayBack_plgLay = {};
 		for (const nm of Object.keys(this.#hCls)) {
 			h[nm] = {
@@ -105,6 +107,11 @@ export class PlgLayMng {
 				fore	: this.#hLay[`${nm}:0`]!.record(),
 				back	: this.#hLay[`${nm}:1`]!.record(),
 			};
+		}
+		if (trans) for (const [nm, v] of Object.entries(h)) {
+			if (trans.aLayNm && ! trans.aLayNm.includes(nm)) {[v.fore, v.back] = [v.back, v.fore]; continue}
+			if (trans.oldForeIdx === 0) v.fore = structuredClone(v.back);
+			else v.back = structuredClone(v.fore);
 		}
 		return h;
 	}
@@ -141,11 +148,24 @@ export class PlgLayMng {
 	finishTrans(aLayNm: string[] | null, oldForeIdx: 0 | 1, aPrm: Promise<void>[]): void {
 		const bi = (1 - oldForeIdx) as 0 | 1;	// 新しい表の物理index（store側finTransのbiと同じ）
 		for (const nm of Object.keys(this.#hCls)) {
-			if (aLayNm && ! aLayNm.includes(nm)) continue;	// 交換対象外はここでは何もしない
+			// 交換対象外は、foreIdxの反転後も同じ実体が表になるよう表裏を入れ替える（store側finTransと同じ）
+			if (aLayNm && ! aLayNm.includes(nm)) {this.#swapPage(nm); continue}
 			this.#hLay[`${nm}:${String(oldForeIdx)}`]?.copy(this.#hLay[`${nm}:${String(bi)}`]!, aPrm);
 		}
 		// 演出終了＝foreIdx は bi へ反転済み。新しい不可視 back（旧 fore）の rAF を止める
 		this.setPageState(bi, false);
+	}
+
+	#swapPage(nm: string) {
+		const k0 = `${nm}:0`, k1 = `${nm}:1`;
+		const l0 = this.#hLay[k0], l1 = this.#hLay[k1];
+		if (! l0 || ! l1) return;
+
+		const p0 = l0.ctn?.parentElement, p1 = l1.ctn?.parentElement;
+		this.#hLay[k0] = l1;
+		this.#hLay[k1] = l0;
+		p0?.appendChild(l1.ctn);	// 箱（Reactのdiv）は添字に付くので、中身を移す
+		p1?.appendChild(l0.ctn);
 	}
 
 	// SysBase.stop()/run()からのプロジェクト切替時（ScriptMng.destroy()経由）。

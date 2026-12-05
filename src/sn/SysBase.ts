@@ -8,7 +8,7 @@
 import type {T_HPlugin, T_SysBase, T_SysBaseLoadedParams} from './CmnInterface';
 import { T_Config, T_SysRoots } from './ConfigBase';
 import {CmnLib} from './CmnLib';
-import type {T_DATA4VARI_TRANSPORT} from '../ts/SaveMng';
+import type {T_DATA4VARI_TRANSPORT, T_DATA4VARI_LOADED, T_USER_FILES} from '../ts/SaveMng';
 import type {ScriptMng} from '../ts/ScriptMng';
 import type {Root} from 'react-dom/client';
 import store from './localStore';
@@ -227,6 +227,10 @@ export class SysBase implements T_SysRoots, T_SysBase {
 	readonly fetch = (url: string, init?: RequestInit)=> fetch(url, init);
 	hash = (_str: string)=> '';
 
+	// userdata:/ の中身の置き場。ブラウザ版は持たず保存データへ入れる（SaveMng）。SysAppが定義する
+	readonly userFiles?: T_USER_FILES;
+
+	async outputFile(_path: string, _data: string) { /* SysAppが上書き（debug.dumpHtm用） */ }
 	async appendFile(_path: string, _data: string) { /* SysApp/SysWebが上書き（本家 SysBase.ts:583） */ }
 
 
@@ -235,18 +239,60 @@ export class SysBase implements T_SysRoots, T_SysBase {
 	//	同じプロジェクトなら本家が書いたデータをそのまま読める）。SysAppがelectron-storeへ上書きする。
 	//	暗号化そのものはSaveMng.tsが行う（crypto/enc/dec経由）ので、ここは保存先とキー名だけの責務
 	get crypto() {return this.arg.crypto}
-	async storeLoad(ns: string): Promise<T_DATA4VARI_TRANSPORT | undefined> {
+	// 保存データの読み込みで利用者へ知らせること（ScriptMngが起動時に表示する）
+	storeNotice = '';
+	async storeLoad(ns: string): Promise<T_DATA4VARI_LOADED | undefined> {
 		// crypto有無で別キーにする（開発中の切り替えで平文を暗号文として読む事故を防ぐ）
 		const key = (kind: string)=> `skynovel.${ns} - ${kind}${this.arg.crypto ? '_enc' : ''}`;
-		const sys = store.get(key('sys'));
+		// JSONとして壊れた値はget()がundefinedを返す＝そのまま進むと初期値で上書きするので、控えてから
+		const broken = ['sys', 'mark', 'kidoku', 'storage']
+			.filter(kind=> localStorage.getItem(key(kind)) !== null && store.get(key(kind)) === undefined);
+		if (broken.length > 0) {
+			await this.storeBackup(ns, broken);
+			this.storeNotice = `保存データ（${broken.join('、')}）が壊れているので控えを残し、読めない分は初期状態にします`;
+		}
+		const sys = store.get(key('sys')) ?? (broken.includes('sys') ? {} : undefined);
 		if (sys === undefined) return undefined;
+		// storageのキーが無いのは本家が書いたデータ。こちらが保存するしおりは本家で読めないので、
+		//	最初の書き込みの前に一度だけ控えを残す（アプリ版は appMain_cmn の Store）。
+		//	控えられなければ投げる＝この起動中は何も書かず（SaveMng #locked）、本家のデータは残る
+		if (localStorage.getItem(key('storage')) === null) for (const kind of ['sys', 'mark', 'kidoku']) {
+			const v = store.get(key(kind));
+			const bak = `${key(kind)}.honke`;
+			if (v === undefined || store.get(bak) !== undefined) continue;
+			const mes = '本家のデータの控えを作れません（localStorageの空きが足りない可能性があります）';
+			try {store.set(bak, v)}
+			catch (e) {throw new Error(`${mes} ${String(e)}`)}
+			if (store.get(bak) === undefined) throw new Error(mes);
+		}
 
 		return {
+			...broken.includes('sys') ?{noSys: true} :{},
 			sys		: sys as T_DATA4VARI_TRANSPORT['sys'],
 			mark	: (store.get(key('mark')) ?? {}) as T_DATA4VARI_TRANSPORT['mark'],
 			kidoku	: (store.get(key('kidoku')) ?? {}) as T_DATA4VARI_TRANSPORT['kidoku'],
 			storage	: (store.get(key('storage')) ?? {}) as T_DATA4VARI_TRANSPORT['storage'],
 		};
+	}
+	async storeBackup(ns: string, aKind: readonly string[] = ['sys', 'mark', 'kidoku', 'storage']): Promise<void> {
+		// 書かれたままの文字列を写す。前の控えは残す（次の失敗で元のデータが消えないように）
+		const id = String(Date.now());
+		const aMade: string[] = [];
+		try {
+			for (const kind of aKind) {
+				const k = `skynovel.${ns} - ${kind}${this.arg.crypto ? '_enc' : ''}`;
+				const v = localStorage.getItem(k);
+				if (v === null) continue;
+				// 同じ中身の控えがあれば作らない（起動のたびに空きを減らさない）
+				if (Object.keys(localStorage).some(o=> o.startsWith(`${k}.broken.`) && localStorage.getItem(o) === v)) continue;
+				localStorage.setItem(`${k}.broken.${id}`, v);	// 書けなければ投げる
+				aMade.push(`${k}.broken.${id}`);
+			}
+		}
+		catch (e) {	// 半端な控えは残さない
+			for (const k of aMade) localStorage.removeItem(k);
+			throw e;
+		}
 	}
 	storeFlush(ns: string, data: T_DATA4VARI_TRANSPORT): Promise<void> {
 		const key = (kind: string)=> `skynovel.${ns} - ${kind}${this.arg.crypto ? '_enc' : ''}`;
@@ -261,6 +307,8 @@ export class SysBase implements T_SysRoots, T_SysBase {
 	// ===== アプリ（Electron）版だけが持つ振る舞い =====
 	// 組み込み変数 const.sn.isApp の値（本家 SysBase.ts:35）。SysAppがtrueへ上書きする
 	readonly isApp: boolean = false;
+	// const.sn.isDebugger。ブラウザ版はlocalhostで開いた時だけtrue（web.ts）
+	readonly isDebugger: boolean = false;
 
 	//	**ブラウザ版では何もしない**のが既定（本家 SysBase.ts:446/:495/:496 も同じ形で、
 	//	SysApp が上書きする）。ここを口にしておくことで、[close]/[window]/[update_check]は

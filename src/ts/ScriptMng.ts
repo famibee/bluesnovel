@@ -21,7 +21,7 @@ import {PlgLayMng} from './PlgLayMng';
 import {getPlgTag} from '../sn/PlgTag';
 import {focusMng} from './FocusMng';
 import {dlFn, mimeOfFn, rgbaOf, savePic, snapshotToPng} from './Snapshot';
-import {SaveMng, type T_MARK} from './SaveMng';
+import {SaveMng, type T_MARK, isHonkeMark, MES_HONKE_MARK} from './SaveMng';
 import {INI_STYPAGE, PageLog, type T_PAGE_PLACE, type T_PAGE_TO} from './PageLog';
 import {plainOf, setEscape, splitCh} from './Txt';
 import {addFontFaces} from './Font';
@@ -101,6 +101,7 @@ export class ScriptMng {
 		this.#destroyed = true;	// 破棄後に届く非同期の続き（プラグインのresumePlg()、[load]の復号待ち等）は
 			// ここでは止められないので、受ける側がフラグを見て打ち切る
 		++this.#pageGen;	// 復号待ちの画像も書き込ませない
+		this.#acEnv.abort();
 		this.cancelAuto();
 		clearTimeout(this.#transTimer);
 		clearTimeout(this.#quakeTimer);
@@ -161,6 +162,11 @@ export class ScriptMng {
 		else {
 			const engine = this.#engine = new ScriptEngine(scr);
 			this.#defEnvBuiltins(engine);
+			const {init, debug} = this.sys.cfg.oCfg;
+			engine.setCfgInit(init);	// 保存データを戻すより先（保存値が勝つ）
+			engine.setDebugLog(debug);
+			if (debug.variable) sessionStorage.clear();
+			this.#listenEnv();
 			// 音量スライダ（設定画面）等、[volume]タグを経由しない直接代入にも即座に反応させる
 			//	（本家 SoundMng.ts:58 setNoticeChgVolume() 相当）
 			engine.defSetTrigger('sys:sn.sound.global_volume', v=> {
@@ -192,6 +198,65 @@ export class ScriptMng {
 		this.$trgNext();	// -> ev_next -> Main.tsx procNext() -> this.go()
 	}
 
+	// 言語・配色の切り替え通知（本家 EventMng.ts:275-300）。値は組み込み変数が参照時に読むので、
+	//	ここは[event key=sn:chgNavLang／sn:chgDarkMode]を発火するだけでよい
+	readonly #acEnv = new AbortController;
+	#listenEnv() {
+		const {signal} = this.#acEnv;
+		globalThis.addEventListener('languagechange', ()=> {this.#fireNotice('sn:chgNavLang')}, {signal});
+		globalThis.matchMedia('(prefers-color-scheme: dark)')
+			.addEventListener('change', ()=> {this.#fireNotice('sn:chgDarkMode')}, {signal});
+	}
+	// OSの通知や[export]/[import]の完了はいつでも起きるので、割り込めない間（実行中・読み込み中・飛ばせる待ちを打ち切ってしまう間）は待つ
+	#hNoticeTimer: {[key: string]: ReturnType<typeof setTimeout>} = {};
+	//	戻り値はこの場で予約を受け付けたか
+	#fireNotice(key: string): boolean {
+		clearTimeout(this.#hNoticeTimer[key]);
+		if (this.#destroyed) return false;
+		if (this.#busy || this.#procing || this.#importing || this.#hovering || (this.#curWait && ! this.#curWait.bypassOnCall)) {
+			this.#hNoticeTimer[key] = setTimeout(()=> this.#fireNotice(key), 100);
+			return false;
+		}
+		return this.fireEvent(key);
+	}
+
+	// prj.jsonのdebug.variable：変数をSessionStorageで覗けるようにする（本家 Variable.ts:137 #dbgVariable()）
+	#dumpVariable(engine: ScriptEngine) {
+		const ns = this.sys.cfg.oCfg.save_ns;
+		const {tmp, game, sys, mp} = engine.dumpVars();
+		const {mark, kidoku} = this.#saveMng.data;
+		// 覗くための書き出しなので、失敗（容量超過など）しても保存は続ける
+		try {
+			for (const [k, v] of Object.entries({sys, save: game, tmp, mp, mark, kidoku})) {
+				sessionStorage.setItem(`${ns}_${k}`, JSON.stringify(v));
+			}
+		}
+		catch (e) {console.warn(`debug.variable の書き出しに失敗しました ${String(e)}`)}
+	}
+
+	// prj.jsonのdebug.dumpHtm（アプリ版のみ）：文字レイヤのHTMLをダウンロードフォルダへ書き出す
+	//	（本家 TxtStage.ts:156）。停止点の描画後に、前回から変わったレイヤだけ
+	readonly #hDumpedHtm: {[nm: string]: string} = {};
+	#dumpHtm(fn: string, line: number) {
+		setTimeout(()=> {
+			if (this.#destroyed) return;
+
+			for (const el of this.#heStageBox?.querySelectorAll<HTMLElement>('[data-page] [data-lay-txt]') ?? []) {
+				const nm = `layer=${el.dataset.layTxt ?? ''} page=${el.closest<HTMLElement>('[data-page]')?.dataset.page ?? ''}`;
+				const htm = el.innerHTML;
+				if (this.#hDumpedHtm[nm] === htm) continue;
+				this.#hDumpedHtm[nm] = htm;
+				if (el.textContent === '') continue;
+
+				const id = `dumpHtm ${nm}(fn=${fn} line=${String(line)})`;
+				void this.sys.outputFile(this.sys.path_downloads + id +'.htm',
+					`<!doctype html><html><head><meta charset=utf-8><title>${id}</title>\n<h1>${id}</h1>\n${
+						htm.replaceAll(/(<\/?ruby>)/g, '\n$1\n').replaceAll(/<(br|\/span)>/g, '<$1>\n')
+					}`);
+			}
+		}, 100);
+	}
+
 	// 本家の組み込み変数のうち、**エンジンが知りようのないもの**＝prj.jsonの設定と
 	//	ブラウザの情報（本家 SysBase.init() の val.defTmp(…) 群）。
 	//	エンジンをDOM非依存に保ったまま値を渡すため、ここから登録する。
@@ -208,12 +273,13 @@ export class ScriptMng {
 			//	この名前で引けるのは本家と同じ）
 			'const.sn.config.log.max_len'	: ()=> oCfg.log.max_len,
 			'const.sn.navigator.language'	: ()=> globalThis.navigator.language,
-			'const.sn.screenResolutionX'	: ()=> globalThis.screen.width,
-			'const.sn.screenResolutionY'	: ()=> globalThis.screen.height,
+			// メニューバーやタスクバーを除いた大きさ（本家 CmnInterface.ts:340、SysApp.ts:162）
+			'const.sn.screenResolutionX'	: ()=> globalThis.screen.availWidth,
+			'const.sn.screenResolutionY'	: ()=> globalThis.screen.availHeight,
 			'const.sn.isApp'		: ()=> this.sys.isApp,
-			'const.sn.isDbg'		: ()=> false,
-			'const.sn.isDebugger'	: ()=> false,
-			'const.sn.isPackaged'	: ()=> false,
+			'const.sn.isDbg'		: ()=> CmnLib.isDbg,
+			'const.sn.isDebugger'	: ()=> this.sys.isDebugger,
+			'const.sn.isPackaged'	: ()=> CmnLib.isPackaged,
 			// 本家（SysWeb.ts:90）と同じく「sys:の保存データが空だったか」で決める。
 			//	テンプレの theme/setting.sn は [if exp=const.sn.isFirstBoot] の中で
 			//	sys:TextLayer.Back.Alpha などの初期値を入れるので、ここが正しくないと設定画面が狂う
@@ -305,7 +371,7 @@ export class ScriptMng {
 
 	// [page to=…]。Main.tsx（PageUp/PageDown）からも呼ぶ
 	page(to: T_PAGE_TO) {
-		if (this.#procing) return;
+		if (this.#procing || this.#importing) return;
 
 		this.#procing = true;
 		this.#procPage(to).catch(this.#catchErr);
@@ -313,15 +379,16 @@ export class ScriptMng {
 	// 移動先のページを演じ直す。しおりの復元は[load]と同じ手順（#procLoad参照）。
 	//	to が {placeKey} なら [page place=N]（バックログ行→場面ジャンプ。key で演じ直し先を引く）
 	async #procPage(to: T_PAGE_TO | T_PAGE_PLACE) {
+		this.#restoring = true;
 		const engine = this.#engine;
-		if (! engine) {this.#procing = false; return}
+		if (! engine) {this.#endRestore(); return}
 
 		try {
 			const ent = this.#pageLog.move(to);
 			if (! ent) {
 				// 動かなかった（端まで来ている／to=load／place先が空）。to=loadはここから読み進めるだけ
 				this.#applyPaging();
-				this.#procing = false;
+				this.#endRestore();
 				return;
 			}
 
@@ -343,11 +410,11 @@ export class ScriptMng {
 			engine.switchScript(await this.#getScript(ent.fn), '', ent.idx);
 		} catch (e) {
 			this.#pageReplaying = false;
-			this.#procing = false;
+			this.#endRestore();
 			this.myTrace(`[page] ${String(e)}`, 'ET');
 			return;
 		}
-		this.#procing = false;
+		this.#endRestore();
 		this.#goSafe();
 	}
 
@@ -363,35 +430,54 @@ export class ScriptMng {
 		this.#saveMng = new SaveMng(this.sys, this.sys.cfg.oCfg.save_ns);
 		try {this.#isFirstBoot = await this.#saveMng.load()}
 		catch (e) {
-			// 壊れたデータで起動できなくなるのが一番困るので、知らせて初期状態から始める
-			this.myTrace(`セーブデータが壊れています。初期状態で起動します ${String(e)}`, 'E');
+			// 起動できなくなるのが一番困るので、知らせて初期状態から始める。読めなかった
+			//	保存先へは書かない（SaveMng #locked）
+			this.myTrace(`セーブデータを読めません。初期状態で起動し、今回は保存しません ${String(e)}`, 'E');
 			this.#isFirstBoot = true;
 		}
+		for (const mes of [this.sys.storeNotice, this.#saveMng.notice]) if (mes) this.myTrace(mes, 'W');
+		this.sys.storeNotice = '';	// プロジェクト切替で繰り返さない
 		if (! this.#isFirstBoot) {
 			engine.setSys(this.#saveMng.data.sys);
 			engine.setKidoku(this.#saveMng.data.kidoku);
-			// setSys()はVarStore.setNs()で直書きするだけで代入トリガを通らないため、
-			//	全体音量（SndMngのマスターGainNode）はここで明示的に同期しないと
-			//	既定値1のまま残ってしまう（buf別音量は再生時にgetValし直すので自己修復する）
-			this.#sndMng.setGlobalVol(Number(engine.getVal('sys:sn.sound.global_volume') ?? 1));
-			this.#applyMovieVolume();
+			this.#applySysVol(engine);
 		}
+		else engine.setKidoku(this.#saveMng.data.kidoku);	// 初回起動なら空
 		// 本家 SysBase.init() と同じく**毎回**入れ直す（SysBase.ts:152）。
 		//	[import]で「別のゲームのデータ」を弾く目印なので、[clearsysvar]で消えたままだと困る
 		engine.setValNochk('sys:const.sn.cfg.ns', this.sys.cfg.oCfg.save_ns);
+		this.#applyWinInf(engine);	// 読み込み中に届いた位置が保存値より新しい
+		this.#saveReady = true;
 		this.#flushSys();
 	}
 	// ウインドウの移動・リサイズが確定した通知（appMain_cmn #window()→app.tsのIPC経由）。
 	//	停止点まで待つとその前に閉じられた場合に失われるので、ここは即flushする
+	// setSys()はVarStore.setNs()で直書きするだけで代入トリガを通らないため、全体音量
+	//	（SndMngのマスターGainNode）と動画音量はここで明示的に同期しないと前の値のまま残る
+	//	（buf別音量は再生時にgetValし直すので自己修復する）
+	#applySysVol(engine: ScriptEngine) {
+		this.#sndMng.setGlobalVol(Number(engine.getVal('sys:sn.sound.global_volume') ?? 1));
+		this.#applyMovieVolume();
+	}
+	#saveReady = false;
+	#winInf: [number, number, number, number] | undefined;	// 保存データの読み込み中に届いた分を残す
 	setWinInf(x: number, y: number, w: number, h: number) {
+		this.#winInf = [x, y, w, h];
 		const engine = this.#engine;
-		if (! engine) return;
+		// 保存データをエンジンへ戻す前に#flushSys()すると、読み込んだsys:と既読を初期値で潰す
+		if (! engine || ! this.#saveReady) return;
 
+		this.#applyWinInf(engine);
+		this.#flushSys();
+	}
+	#applyWinInf(engine: ScriptEngine) {
+		if (! this.#winInf) return;
+
+		const [x, y, w, h] = this.#winInf;
 		engine.setValNochk('sys:const.sn.nativeWindow.x', x);
 		engine.setValNochk('sys:const.sn.nativeWindow.y', y);
 		engine.setValNochk('sys:const.sn.nativeWindow.w', w);
 		engine.setValNochk('sys:const.sn.nativeWindow.h', h);
-		this.#flushSys();
 	}
 	// sys:と既読を書き戻して保存（SaveMng側で500msにまとめられる）。
 	//	sys:は「設定画面で変えたら即保存」が本家の挙動なので、停止点ごとに丸ごと写して良い
@@ -401,6 +487,7 @@ export class ScriptMng {
 
 		this.#saveMng.data.sys = engine.cloneSys();
 		this.#saveMng.data.kidoku = engine.getKidoku();
+		if (this.sys.cfg.oCfg.debug.variable) this.#dumpVariable(engine);
 		this.#saveMng.flush();
 	}
 
@@ -410,7 +497,8 @@ export class ScriptMng {
 		return {
 			...part,
 			sPages	: this.$fncs.getPagesJson(),
-			hPlgLay	: this.#plgLayMng.record(),
+			hPlgLay	: this.#plgLayMng.record(this.#transRunning
+				? {aLayNm: this.#transALayNm, oldForeIdx: this.$fncs.getForeIdx()} : undefined),
 			json,
 		};
 	}
@@ -471,6 +559,9 @@ export class ScriptMng {
 	//	argが渡ったときだけに絞っていたのは誤りで、arg省略の[button]/[link]では&sn.eventLabelが
 	//	常にundefinedのままになっていた
 	jumpToLabelAndGo(label: string, call: boolean, fn = '', arg?: string) {
+		// しおりの復元中（復号や読み込みを待つ間、画面は旧いまま）。受けるとエンジンの位置を
+		//	動かしてしまい、復元の再開位置と競り合う
+		if (this.#restoring || this.#importing) return;
 		this.#engine?.setValNochk('tmp:sn.eventArg', arg ?? '');
 		this.#engine?.setValNochk('tmp:sn.eventLabel', label);
 		void this.#jumpToLabelAndGo(label, call, fn).catch(this.#catchErr);
@@ -492,7 +583,7 @@ export class ScriptMng {
 	hoverCall(label: string, fn = '') {
 		const engine = this.#engine;
 		if (! engine || ! label) return;
-		if (this.#hovering || this.#busy || this.#procing) return;
+		if (this.#hovering || this.#busy || this.#procing || this.#importing) return;
 		if (this.#curWait && ! this.#curWait.bypassOnCall) return;	// bypassOnCall（[wait_tsy]/[wait_fx]）だけ #goSafe(viaCall) が素通しできる
 
 		this.#hovering = true;
@@ -594,7 +685,8 @@ export class ScriptMng {
 	//	移動そのものは[button]クリックと全く同じ経路を通す
 	fireEvent(key: string): boolean {
 		const engine = this.#engine;
-		if (! engine) return false;
+		if (this.#importing) return true;	// 取り込み中の入力は捨てる（falseだと呼び側が読み進める）
+		if (! engine || this.#restoring) return false;	// 予約を消費する前に断る
 
 		// 読み戻り中は[page key=…]で挙げたキーだけを通す（本家 waitRsvEvent4Paging()）。
 		//	テンプレはこれで「移動中はページ移動と決定・取消だけ効く」状態を作る
@@ -652,6 +744,8 @@ export class ScriptMng {
 	//	[trans]/[wait]/[quake]等の他の待ちタグは再実行すると演出そのものが再発火してしまう
 	//	（冪等実装が無い）ため bypassOnCall=false のまま
 	#goSafe(viaCall = false) {
+		// 捨てると、終わった待ちの続きが回らず止まる。済んでから1回だけ回す
+		if (this.#importing) {this.#goPending = this.#goPending === true || viaCall; return}
 		// [s]で停止中は、クリック・キーでは進まない（進めるのは[event]/[button]の予約だけ）。
 		//	本家 ReadingState_wait4Tag も、タグ名が's'のときだけonUserActを付けずに待つ。
 		//	[waitclick]は同じ停止でもクリックで進む（＝ここを通らない）
@@ -683,6 +777,21 @@ export class ScriptMng {
 	}
 	#stopped = false;	// [s]で停止中か
 	#procing = false;	// DOM絡みの非同期処理中か（上記）
+	#restoring = false;	// うち、しおりの復元中か（[load]/[page]）
+	#importing = false;	// [import]が画像を書いている最中か
+	#goPending: boolean | undefined;	// その間に来た進行要求（値はviaCall）
+	// 新しい進行を止めてから、走っている分が停止点に着くのを待つ（この間の[save]は読み込み前の扱い）
+	async #beginImport() {
+		this.#importing = true;
+		while ((this.#busy || this.#procing) && ! this.#destroyed) await new Promise(r=> setTimeout(r, 20));
+	}
+	#endImport() {
+		this.#importing = false;
+		const viaCall = this.#goPending;
+		this.#goPending = undefined;
+		if (viaCall !== undefined) this.#goSafe(viaCall);
+	}
+	#endRestore() {this.#procing = false; this.#restoring = false}
 
 	// ===== 待ち合わせ（T_WAIT 宣言のコメント参照） =====
 	//	8タグそれぞれの #beginXxx/#finishXxx（タイマー・#hTw・rAF ポーリング等）はサブシステム側に
@@ -694,7 +803,12 @@ export class ScriptMng {
 	//	（#runStep() の中＝#busy 中なので、#busy が下りてから goSafe する）
 	#armWait(w: T_WAIT | undefined) {
 		if (w) {this.#curWait = w; this.#noticeBreak(true); return}	// [dump_script]：待ちも停止として知らせる
-		setTimeout(()=> this.#goSafe(), 0);
+		this.#goSafeLater();
+	}
+	// #busyが下りてから回す。待つ間に[load]/[page]で画面が差し替わったら捨てる
+	#goSafeLater() {
+		const gen = this.#pageGen;
+		setTimeout(()=> {if (gen === this.#pageGen) this.#goSafe()}, 0);
 	}
 	// 待ち対象が終わった通知（各サブシステムの終了口＝#finishTrans/#endWait/#onTsyEnd/… から）。
 	//	今の待ちと一致すれば #curWait を下ろして続きを回す。kind+key の参照等値で照合するので、
@@ -705,7 +819,7 @@ export class ScriptMng {
 		const w = this.#curWait;
 		if (w?.kind !== kind || w.key !== key) return;
 		this.#curWait = undefined;
-		if (deferred) setTimeout(()=> this.#goSafe(), 0); else this.#goSafe();
+		if (deferred) this.#goSafeLater(); else this.#goSafe();
 	}
 
 	// オート読み・既読スキップの自動進行タイマー。停止点でresume指示が来たら仕込み、
@@ -1298,7 +1412,11 @@ export class ScriptMng {
 	#waitVideoPlay(fn: string, canskip: boolean, stop: boolean, tries = 30) {
 		const ve = this.#findVideo(fn);
 		if (! ve) {
-			if (tries > 0) {requestAnimationFrame(()=> this.#waitVideoPlay(fn, canskip, stop, tries - 1)); return}
+			if (tries > 0) {
+				const gen = this.#pageGen;	// 待ち直す間に[load]/[page]したら、この[wv]は終わり
+				requestAnimationFrame(()=> {if (gen === this.#pageGen) this.#waitVideoPlay(fn, canskip, stop, tries - 1)});
+				return;
+			}
 			this.#goSafe();
 			return;
 		}
@@ -1448,6 +1566,7 @@ export class ScriptMng {
 				//	この判定は他の'stop'要因と衝突しない）
 				if (aAct.some(a=> a.t === 'layPlg')) {this.#procPlgLay(aAct); return}
 				if (last?.t !== 'loadScript') {
+					if (this.sys.isApp && this.sys.cfg.oCfg.debug.dumpHtm) this.#dumpHtm(engine.fn, engine.lineNum);
 					if (engine.atEnd) this.myTrace(`スクリプト終端です fn:${engine.fn}`, 'I');
 					// 停止点で読んでいる間に、次に必要になりそうな画像を先に温めておく
 					else this.#preloadUpcomingPics();
@@ -1528,8 +1647,9 @@ export class ScriptMng {
 	// [load]／[reload_script]：しおりから復元して、その位置のスクリプトを読み直してから続きを回す
 	//	（本家 ScriptIterator loadFromMark()）。#procFrame()と同じく#busyが下りた後に呼ばれる
 	async #procLoad(act: Extract<T_ENGINE_ACTION, {t: 'load' | 'reloadScript'}>) {
+		this.#restoring = true;
 		const engine = this.#engine;
-		if (! engine) {this.#procing = false; return}
+		if (! engine) {this.#endRestore(); return}
 
 		try {
 			// [reload_script]は「最後の[record_place]位置」＝#mark。[load]は保存済みのしおり
@@ -1537,6 +1657,15 @@ export class ScriptMng {
 			if (! mark) throw act.t === 'reloadScript'
 				? '[record_place]がまだ実行されていません'
 				: `place=${String(act.place)} は存在しません`;
+			// 本家のしおりは復元せず、知らせて[load]の次へ進む。止めると、本家のデータを引き継いだ
+			//	直後のテンプレの再開処理（画面を片付けてから[load place=0]）で進めなくなる。
+			//	「次から確認しない」を引き継いでいると、起動のたびに繰り返す
+			if (isHonkeMark(mark)) {
+				this.myTrace(`[load] place=${String(act.t === 'load' ? act.place : 0)} ${MES_HONKE_MARK}`, 'W');
+				this.#endRestore();
+				this.#goSafe();
+				return;
+			}
 
 			// crypto:true構成は画像・テクスチャのsrcを論理名から解決し直す（#resolveSPages参照）。
 			//	・[load]：しおりのBlob URLは前セッションのもので、死んでいることがある
@@ -1565,7 +1694,7 @@ export class ScriptMng {
 			if (act.t === 'load' && act.index !== undefined) {
 				const scr2 = await this.#getScript(act.fn || engine.fn);
 				engine.switchScript(scr2, '', act.index);
-				this.#procing = false;
+				this.#endRestore();
 				this.#goSafe();
 				return;
 			}
@@ -1591,11 +1720,11 @@ export class ScriptMng {
 			}
 			else engine.switchScript(scr, '', idx);
 		} catch (e) {
-			this.#procing = false;
+			this.#endRestore();
 			this.myTrace(`[${act.t === 'reloadScript' ? 'reload_script' : 'load'}] ${String(e)}`, 'ET');
 			return;
 		}
-		this.#procing = false;
+		this.#endRestore();
 		this.#goSafe();
 	}
 
@@ -1646,6 +1775,11 @@ export class ScriptMng {
 	#pageGen = 0;
 	#replacePages(sPages: string) {
 		++this.#pageGen;
+		// 差し替え前の待ち（[wt]/[wq]/[wait_tsy]/[wait]/音待ち等）は、下で終了通知ごと捨てるので下ろす。
+		//	残すと canskip=false の待ちは二度と解けない
+		if (this.#curWait?.kind === 'snd') this.#sndMng.cancelWaitEnd(String(this.#curWait.key));
+		this.#curWait = undefined;
+		clearTimeout(this.#waitTimer);
 		clearTimeout(this.#transTimer);
 		this.#transTimer = undefined;
 		this.#transRunning = false;
@@ -1948,8 +2082,7 @@ export class ScriptMng {
 				...act.glsl !== undefined ? {glslSrc: act.glsl} : {},
 			});
 			// time<=0はstartTrans()の中で即finTrans()される（#finishTrans()を経由しない）ので、
-			//	プラグインレイヤーのコピーもここで揃える（#beginTrans()がengine.transDone()を
-			//	直接呼ぶのと同じ理屈）
+			//	プラグインレイヤーのコピーもここで揃える（本文の表裏はエンジンがタグの時点で入れ替える）
 			if (act.time <= 0) this.#plgLayMng.finishTrans(act.aLayNm, oldForeIdx, []);
 			this.#beginTrans(act.time, act.aLayNm);
 			break;
@@ -2185,9 +2318,14 @@ export class ScriptMng {
 		case 'reloadScript':
 			// 実処理は#runStep()側（復元とスクリプト読み直しが済んでから続きを回す）
 			break;
-		case 'copyBookmark':
-			this.#saveMng.copyMark(act.from, act.to);
-			break;
+		case 'copyBookmark': {
+			// 本家のしおりは知らせるだけで先へ（理由は#procLoad）
+			const f = this.#saveMng.getMark(act.from);
+			if (f && isHonkeMark(f)) {this.myTrace(`[copybookmark] from:${String(act.from)} ${MES_HONKE_MARK}`, 'W'); break}
+
+			try {this.#saveMng.copyMark(act.from, act.to)}
+			catch (e) {this.myTrace(`[copybookmark] ${String(e)}`, 'ET')}
+		}	break;
 		case 'eraseBookmark':
 			this.#saveMng.eraseMark(act.place);
 			break;
@@ -2195,18 +2333,32 @@ export class ScriptMng {
 			this.#flushSys();	// 書き出す前に今のsys:・既読を反映しておく
 			this.#saveMng.export();
 			// 本家同様、終わったら[event key=sn:exported]を発火する（テンプレの _config.sn が拾う）
-			setTimeout(()=> this.fireEvent('sn:exported'), 10);
+			setTimeout(()=> this.#fireNotice('sn:exported'), 10);
 			break;
 		case 'importData':
-			// ファイル選択はユーザー任せなのでシナリオは止めない（本家も同じ）
-			void this.#saveMng.import().then(o=> {
+			// ファイル選択はユーザー任せなのでシナリオは止めない（本家も同じ）。
+			//	画像を書き始めてから済むまでは進めない（その間に変えたしおりは読み込みで消える）
+			void this.#saveMng.import(()=> this.#beginImport())
+			.then(o=> {
 				const engine = this.#engine;
 				if (! engine) return;
 
+				// ウインドウの位置と大きさは取り込まず、今の値のままにする（別の端末で書き出した物もある）
+				const aWin = ['x', 'y', 'w', 'h'].map(k=> `sys:const.sn.nativeWindow.${k}`)
+					.map(nm=> [nm, engine.getVal(nm)] as const);
 				engine.setSys(o.sys);
 				engine.setKidoku(o.kidoku);
-				this.fireEvent('sn:imported');
-			}).catch((e: unknown)=> this.myTrace(`[import] ${String(e)}`, 'E'));
+				for (const [nm, v] of aWin) if (typeof v === 'number') engine.setValNochk(nm, v);
+				this.#applyWinInf(engine);	// 書いている間に届いた分
+				this.#flushSys();
+				this.#applySysVol(engine);
+				this.#importing = false;
+				const ev = engine.getEvent('sn:imported');	// 発火で消える前に見る
+				// 予約の飛び先が進める。url指定は開くだけなので残す
+				if (this.#fireNotice('sn:imported') && ! ev?.url) this.#goPending = undefined;
+			})
+			.catch((e: unknown)=> this.myTrace(`[import] ${String(e)}`, 'E'))
+			.finally(()=> this.#endImport());
 			break;
 		case 'fullScrKey':
 			// [toggle_full_screen key=…]：以降そのキーで全画面を切り替えられるようにする常駐予約。

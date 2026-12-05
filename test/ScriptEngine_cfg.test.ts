@@ -1,0 +1,55 @@
+/* ***** BEGIN LICENSE BLOCK *****
+	Copyright (c) 2026-2026 Famibee (famibee.blog38.fc2.com)
+
+	This software is released under the MIT License.
+	http://opensource.org/licenses/mit-license.php
+** ***** END LICENSE BLOCK ***** */
+
+// prj.json の init（文字表示の待ち時間の初期値）と debug.token／tag／putCh
+
+import {ScriptEngine} from '../src/ts/ScriptEngine';
+
+import {expect, it} from 'bun:test';
+
+const INIT = {tagch_msecwait: 33, auto_msecpagewait: 1234};
+const A_NM = ['sys:sn.tagCh.msecWait', 'sys:sn.tagCh.msecWait_Kidoku', 'sys:sn.auto.msecPageWait', 'sys:sn.auto.msecPageWait_Kidoku'];
+const vals = (se: ScriptEngine)=> A_NM.map(nm=> Number(se.getVal(nm)));
+
+it('setCfgInit_setsDefaults', ()=> {
+	const se = new ScriptEngine('t1', '');
+	se.setCfgInit(INIT);
+	expect(vals(se)).toEqual([33, 33, 1234, 1234]);
+});
+
+it('setCfgInit_savedValuesWin_andClearsysvarRestoresCfg', ()=> {
+	const se = new ScriptEngine('t1', '&sys:sn.tagCh.msecWait = 99\n[l][clearsysvar][s]');
+	se.setCfgInit(INIT);
+	se.setSys({'sn.auto.msecPageWait': 500});
+	se.step();
+	expect(vals(se)).toEqual([99, 33, 500, 1234]);
+	se.step();
+	expect(vals(se)).toEqual([33, 33, 1234, 1234]);
+});
+
+function logOf(dbg: {token?: boolean; tag?: boolean; putCh?: boolean}) {
+	const a: string[] = [];
+	const org = console.log;
+	console.log = (s: string)=> {a.push(s)};
+	try {
+		const se = new ScriptEngine('t1', '[add_lay layer=mes class=txt][current layer=mes]あい[s]');
+		se.setDebugLog(dbg);
+		se.step();
+	}
+	finally {console.log = org}
+	return a;
+}
+
+it('debugLog_offByDefault', ()=> {expect(logOf({})).toEqual([])});
+
+it('debugLog_token_tag_putCh', ()=> {
+	expect(logOf({token: true}).filter(s=> s.startsWith('🌱 トークン t1:'))).toHaveLength(4);
+	const tag = logOf({tag: true});
+	expect(tag).toHaveLength(3);
+	expect(tag[0]).toStartWith('🌲 タグ解析 t1:');
+	expect(logOf({putCh: true})).toEqual(['🖊 文字表示 text:`あい` name:`mes`']);
+});

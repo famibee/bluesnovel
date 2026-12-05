@@ -38,6 +38,8 @@ export async function decryptPicUrl(url: string, crypto: boolean, sysFetch: SysB
 	if (! type) return url;	// 知らない拡張子はそのまま（今のところ画像・動画以外はここに来ない）
 
 	const res = await sysFetch(url);
+	// 投げて知らせる。本文をBlobにすると、URLごとに結果を覚える側が壊れた画像を使い続ける
+	if (! res.ok) throw new Error(`${String(res.status)} ${url} を取得できません`);
 	const ab = await sysDecAB(await res.arrayBuffer());
 	const blob = new Blob([ab], {type});
 	const blobUrl = URL.createObjectURL(blob);

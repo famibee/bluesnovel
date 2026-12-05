@@ -556,5 +556,19 @@ export declare class ScriptEngine {
     getEvent(key: string): T_EVENT_RSV | undefined;
     clearEvent(global?: boolean): void;
     beginEvent(key: string): T_EVENT_RSV | undefined;
+    setCfgInit({ tagch_msecwait, auto_msecpagewait }: {
+        tagch_msecwait: number;
+        auto_msecpagewait: number;
+    }): void;
+    setDebugLog(dbg: {
+        token?: boolean;
+        tag?: boolean;
+        putCh?: boolean;
+    }): void;
+    dumpVars(): {
+        [ns: string]: {
+            [key: string]: T_VAL_D;
+        };
+    };
     step(): T_ENGINE_ACTION[];
 }

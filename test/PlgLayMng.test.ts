@@ -147,3 +147,26 @@ it('finishTransはforeIdx反転後の不可視backをsetActive(false)する', ()
 	expect(p0!.active).toBe(false);	// 旧 fore＝新 back
 	expect(p1!.active).toBe(true);
 });
+
+it('record_duringTrans_writesTheStateAfterTheTransition', ()=> {
+	// しおりの表裏（store側）は演出完了後の状態を写すので、こちらも揃える
+	const mng = new PlgLayMng();
+	mng.add('x', 'dmy');
+	mng.add('y', 'dmy');
+	for (const [i, l] of aMade.entries()) l.extra = `v${String(i)}`;	// x:0 x:1 y:0 y:1
+	const h = mng.record({aLayNm: ['x'], oldForeIdx: 0});
+	expect([h.x!.fore.extra, h.x!.back.extra]).toEqual(['v1', 'v1']);
+	expect([h.y!.fore.extra, h.y!.back.extra]).toEqual(['v3', 'v2']);	// 対象外は表裏を入れ替える
+});
+
+it('finishTrans_keepsTheForeOfLayersOutOfTheTransition', ()=> {
+	// foreIdxは反転するので、交換対象外は実体の表裏を入れ替えないと裏の中身が表に出る
+	const mng = new PlgLayMng();
+	mng.add('x', 'dmy');
+	mng.add('y', 'dmy');
+	for (const [i, l] of aMade.entries()) l.extra = `v${String(i)}`;
+	mng.finishTrans(['x'], 0, []);
+	const h = mng.record();
+	expect([h.x!.fore.extra, h.x!.back.extra]).toEqual(['v1', 'v1']);
+	expect([h.y!.fore.extra, h.y!.back.extra]).toEqual(['v3', 'v2']);
+});
