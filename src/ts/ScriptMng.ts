@@ -972,7 +972,8 @@ export class ScriptMng {
 	//	副作用として本家のarrive属性（終了時に目標値を確実に入れる）は常時ONと同じ挙動になる。
 	//	トゥイーン名（tw_nm）はname省略時レイヤ名（本家 CmnTween.#tw_nm()）
 	//	nm/pageは[er]/[clear_lay]でそのレイヤのトゥイーンを畳むための紐付け（[tsy_frame]はnm無し）
-	readonly #hTw: {[tw_nm: string]: {tw: Tw; end: ()=> void; next?: ()=> void; nm?: string; page?: T_PAGE}} = Object.create(null);
+	//	nextは[tsy chain=]で繋がれた開始待ちの後続
+	readonly #hTw: {[tw_nm: string]: {tw: Tw; end: ()=> void; next?: {tw_nm: string; tw: Tw}; nm?: string; page?: T_PAGE}} = Object.create(null);
 
 	#beginTsy(act: Extract<T_ENGINE_ACTION, {t: 'tsy'}>) {
 		const cur = this.$fncs.getLaySty(act.nm, act.page);
@@ -1053,9 +1054,12 @@ export class ScriptMng {
 
 		// 同名のトゥイーンが動いていたら畳んでから始める。本家は#hTwInfを上書きするだけで
 		//	古いトゥイーンはGroupに残ったまま動き続けてしまうので、そこだけ変えている
-		this.#hTw[act.tw_nm]?.tw.kill();
+		const old = this.#hTw[act.tw_nm];
+		old?.tw.kill();
 		// eslint-disable-next-line @typescript-eslint/no-dynamic-delete
 		delete this.#hTw[act.tw_nm];
+		// 畳んだ方に[tsy chain=]で繋がれていた後続は引き継ぐ（捨てると永久に始まらない）
+		const heir = old?.next ? {next: old.next} : {};
 
 		// 終了状態の確定。時間切れでも[stop_tsy]でも[wait_tsy]中のクリックでも必ずここを通すので、
 		//	中途半端な見た目のまま止まることはない（本家 stop().end() と同じ考え方）。
@@ -1065,7 +1069,7 @@ export class ScriptMng {
 		const end = ()=> {Object.assign(from, fin); apply(); onEnd?.()};
 
 		// time=0（既読スキップ中もここ）は演出せず即座に終了状態へ
-		if (act.msec <= 0 && act.delay <= 0) {end(); this.#onTsyEnd(act.tw_nm); return}
+		if (act.msec <= 0 && act.delay <= 0) {end(); this.#onTsyEnd(act.tw_nm); old?.next?.tw.start(); return}
 
 		// 区間ごとにTwを作りchain()で連結する（[tsy path=…]。本家はtween.jsのchain()、
 		//	こちらはTw.chain()で同じ形にする）。delay/repeat/yoyoは元のGSAPタイムラインと同じく
@@ -1081,7 +1085,11 @@ export class ScriptMng {
 			.repeat(act.repeat)
 			.yoyo(act.yoyo)
 			.onUpdate(apply);
-			seg.onStart(()=> {this.#hTw[act.tw_nm] = {end, tw: seg, ...lay}});
+			// 後続（next）は区間が切り替わっても持ち続ける
+			seg.onStart(()=> {
+				const next = this.#hTw[act.tw_nm]?.next;
+				this.#hTw[act.tw_nm] = {end, tw: seg, ...lay, ...next ? {next} : {}};
+			});
 			return seg;
 		});
 		for (let i = 0; i < aSeg.length; ++i) {
@@ -1092,13 +1100,13 @@ export class ScriptMng {
 		const tw = aSeg[0]!;
 		aSeg[aSeg.length - 1]!.onComplete(()=> {end(); this.#onTsyEnd(act.tw_nm)});
 
-		this.#hTw[act.tw_nm] = {end, tw, ...lay};
+		this.#hTw[act.tw_nm] = {end, tw, ...lay, ...heir};
 		// chain指定時は始めず、繋ぎ元の終了時に動かし始める（本家 CmnTween.ts:219）
 		if (! act.chain) {tw.start(); return}
 
 		const src = this.#hTw[act.chain];
 		if (! src) throw `${act.chain}は存在しない・または終了したトゥイーンです`;	// 本家と同じ文言
-		src.next = ()=> tw.start();
+		src.next = {tw_nm: act.tw_nm, tw};
 	}
 
 	// トゥイーン1件の後片付け。[wait_tsy]で待っていたなら続きを回す
@@ -1106,7 +1114,7 @@ export class ScriptMng {
 		const {next} = this.#hTw[tw_nm] ?? {};
 		// eslint-disable-next-line @typescript-eslint/no-dynamic-delete
 		delete this.#hTw[tw_nm];
-		next?.();	// [tsy chain=…]で後ろに繋がれたトゥイーンを開始する
+		next?.tw.start();	// [tsy chain=…]で後ろに繋がれたトゥイーンを開始する
 		// #runStep()の中から呼ばれる場合がある（[tsy time=0]直後の[wait_tsy]等）ので deferred
 		this.#resumeWait('tsy', tw_nm, true);
 	}
@@ -1120,17 +1128,26 @@ export class ScriptMng {
 	//	本家（LayerMng.#er()／#clear_lay() → Layer.clearLay()）はこれをせず、クリアで初期化した
 	//	見た目をトゥイーンが上書きし続ける（本家 TODO.md に既知不具合として記載。分家で先に対処）。
 	//	[stop_tsy]と違い最終値の畳み込み（end()）は呼ばない——レイヤは既定へ戻される最中なので、
-	//	トゥイーンの最終値を入れ直すと打ち消し合う。chain先も道連れ（kill()が辿る／nextは発火しない）。
+	//	トゥイーンの最終値を入れ直すと打ち消し合う。chain先も道連れ（nextは発火せず、帳簿からも消す）。
 	//	[wait_tsy]待機中は#runStep()が止まり[er]/[clear_lay]が来ないので#curWaitは触らなくてよい
 	#stopTsyByLayer(aLayNm: readonly string[] | null, page: T_PAGE_BOTH) {
 		for (const [tw_nm, ti] of Object.entries(this.#hTw)) {
 			if (ti.nm === undefined) continue;	// [tsy_frame]はレイヤに紐付かない
 			if (aLayNm && ! aLayNm.includes(ti.nm)) continue;
 			if (page !== 'both' && ti.page !== page) continue;
-			ti.tw.kill();
-			// eslint-disable-next-line @typescript-eslint/no-dynamic-delete
-			delete this.#hTw[tw_nm];
+			this.#dropTsy(tw_nm);
 		}
+	}
+	// 黙って畳む。開始待ちの後続は始まらなくなるので、帳簿に残さず一緒に消す
+	#dropTsy(tw_nm: string) {
+		const ti = this.#hTw[tw_nm];
+		if (! ti) return;
+
+		ti.tw.kill();
+		// eslint-disable-next-line @typescript-eslint/no-dynamic-delete
+		delete this.#hTw[tw_nm];
+		const {next} = ti;
+		if (next && this.#hTw[next.tw_nm]?.tw === next.tw) this.#dropTsy(next.tw_nm);
 	}
 	// [wait_tsy]：動いているトゥイーンが無ければ待たずに続きへ（本家 wait_tsy() も false を返す）
 	#waitTsy(tw_nm: string, canskip: boolean) {

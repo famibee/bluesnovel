@@ -214,3 +214,18 @@ test('[er]も走行中の[tsy]を畳む（clearTxtLay 経由で現在レイヤ�
 	await expect.poll(async ()=> mesStr(page), {timeout: 5_000}).toBe('けし');
 	await expectTweenFolded(page, 'mes');
 });
+
+test('[tsy chain=]の後続は、path=の区間をまたいでも始まり、開始前に止めれば復活しない', async ({page})=> {
+	await toSueoki(page);
+	for (const s of ['かたづけ', 'けし', 'れんさ']) {
+		await page.keyboard.press('Space');
+		await expect.poll(async ()=> mesStr(page), {timeout: 5_000}).toBe(s);
+		await waitIdle(page);
+	}
+	expect(await layNum(page, 'c1', 'left')).toBe(200);
+	expect(await layNum(page, 'c2', 'left')).toBe(50);
+
+	await page.keyboard.press('Space');
+	await expect.poll(async ()=> mesStr(page), {timeout: 5_000}).toBe('ていし');
+	expect(await layNum(page, 'c2', 'left')).toBe(77);
+});

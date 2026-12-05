@@ -79,4 +79,23 @@
 [lay layer=mes top=0]
 [tsy layer=mes time=9000 top=400]
 [er]
-けし[s]
+けし[p]
+
+; path=を持つトゥイーンに繋いだ後続も、区間をまたいで忘れられず始まる
+[add_lay layer=c1 class=grp]
+[add_lay layer=c2 class=grp]
+[lay layer=c1 left=0]
+[lay layer=c2 left=0]
+[tsy layer=c1 name=pa time=100 path='(100,) (200,)']
+[tsy layer=c2 name=pb time=100 left=50 chain=pa]
+[wait_tsy name=pb canskip=false]
+れんさ[p]
+
+; 開始待ちの後続を[stop_tsy]したら、繋ぎ元の終了で復活しない
+[tsy layer=c1 name=pa time=100 left=0]
+[tsy layer=c2 name=pb time=100 left=0 chain=pa]
+[stop_tsy name=pb]
+[lay layer=c2 left=77]
+[wait_tsy name=pa canskip=false]
+[wait_tsy name=pb canskip=false]
+ていし[s]

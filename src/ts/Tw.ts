@@ -74,7 +74,9 @@ export class Tw {
 	onStart(fn: ()=> void): this {this.#onStartFn = fn; return this}
 
 	start(): this {
-		if (this.#ctrl) return this;	// 二重start対策
+		// 二重start対策。kill()済みも始めない（開始待ち（[tsy chain=]）のまま止められた物を、
+		//	繋ぎ元の終了で復活させない）
+		if (this.#ctrl || this.#finished) return this;
 		this.#onStartFn?.();
 
 		const proxy: {[k: string]: number} = {};
