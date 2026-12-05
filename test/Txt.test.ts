@@ -147,3 +147,9 @@ it('splitCh_rubyAlignIsNotACmd', ()=> {
 	//	位置指定（left）とルビ文字はraとrへ分離される
 	expect(splitCh('｜蜊《left｜あさり》')).toEqual([{c: '蜊', r: 'あさり', ra: 'left'}]);
 });
+
+it('splitCh_rubyWithPercent', ()=> {
+	// 「%」を含むルビは、記法でなければそのまま出す
+	expect(splitCh('｜百《100%》')).toEqual([{c: '百', r: '100%'}]);
+	expect(()=> splitCh('｜100%《ひゃく》')).not.toThrow();
+});

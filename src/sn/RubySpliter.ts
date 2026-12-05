@@ -20,6 +20,11 @@ export type IAutoPage = (idx: number, str: string) => void;
 const REG_RB_JSON	= /^\w+｜{"/;	// 自動区切りを行わない内部 json 文法
 const REG_RB_SESAME	= /^\*.?$/;		// 傍点文法
 
+// %20 などの記法を戻す。「100%」のように記法でない % を含むものはそのまま
+function decPct(s: string): string {
+	try {return decodeURIComponent(s)} catch {return s}
+}
+
 
 export class RubySpliter {
 	static	#sesame		= 'ヽ';
@@ -76,7 +81,7 @@ export class RubySpliter {
 		for (const {groups} of text.matchAll(RubySpliter.#REG_RUBY)) {
 			// eslint-disable-next-line @typescript-eslint/no-non-null-assertion
 			const {ruby, kan_ruby, kan='', ce, txt='', str=''} = groups!;
-			if (ruby) {this.putTxtRb(decodeURIComponent(str), ruby); continue}
+			if (ruby) {this.putTxtRb(decPct(str), ruby); continue}
 
 			if (kan_ruby) {this.putTxtRb(kan, kan_ruby); continue}
 			if (ce) {this.#putCh(ce.slice(1), ''); continue}
@@ -100,7 +105,7 @@ export class RubySpliter {
 
 		// 自動区切りを行わない（単漢字など）
 		if (len === 1 || ! ruby.includes(' ')) {
-			this.#putCh(text, decodeURIComponent(ruby));
+			this.#putCh(text, decPct(ruby));
 			return;
 		}
 
@@ -112,7 +117,7 @@ export class RubySpliter {
 			// eslint-disable-next-line @typescript-eslint/no-non-null-assertion
 			i < len ? a[i]! : '',
 			// eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-			i < lenR ? decodeURIComponent(aR[i]!) : ''
+			i < lenR ? decPct(aR[i]!) : ''
 		);
 	}
 
