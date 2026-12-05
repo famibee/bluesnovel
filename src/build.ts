@@ -113,7 +113,12 @@ aP.push(build({
 	},
 }));
 
-void Promise.allSettled(aP).then(()=> {
+void Promise.allSettled(aP).then(aRes=> {
+	// allSettled はビルドの失敗も握り潰すので、終了コードに反映する
+	for (const r of aRes) if (r.status === 'rejected') {
+		console.error(r.reason);
+		process.exitCode = 1;
+	}
 	if (watch) return;	// watch 中は毎回の全ファイル型解析が重いので出さない（従来通り）
 
 	// === 型定義（.d.ts）===
@@ -128,12 +133,15 @@ void Promise.allSettled(aP).then(()=> {
 	//	なので出力先は dist/ 一箇所にし、dist_app/*.js の型は package.json の exports の
 	//	types 条件で dist/ 側を指す。ここは status を見て終了コードに反映する
 	//	（この Promise.allSettled は例外を握り潰すので、プラグイン方式だと失敗が無言になる）
-	const {status} = spawnSync(
-		`${ROOT}node_modules/.bin/tsc${process.platform === 'win32' ?'.cmd' :''}`,
-		['-p', `${ROOT}tsconfig.dts.json`],
+	//	node_modules/.bin の実行ファイル名は OS や導入方法で違う（Windows の bun は tsc.cmd を
+	//	作らない）ので、本体のスクリプトを直接起動する。起動の失敗は status が null になる
+	const {status, error} = spawnSync(
+		process.execPath,
+		[`${ROOT}node_modules/typescript/bin/tsc`, '-p', `${ROOT}tsconfig.dts.json`],
 		{stdio: 'inherit'},
 	);
-	if (status) process.exitCode = status;
+	if (error) console.error(error);
+	if (status !== 0) process.exitCode = status ?? 1;
 
 	// === 未参照チャンク検査 ===
 	// `emptyOutDir: false`（dist_app/ が3本のbuildで出力先共有のため一括trueにできない）なので、
