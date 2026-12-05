@@ -214,7 +214,7 @@ export class ConfigBase implements T_Config {
 	#extInGroup(grp: string, ext: string): boolean {return `|${grp}|`.includes(`|${ext}|`)}
 	searchPath(fn: string, extptn: SEARCH_PATH_ARG_EXT = SEARCH_PATH_ARG_EXT.DEFAULT): string {
 		if (! fn) throw '[searchPath] fnが空です';
-		if (fn.startsWith('http://')) return fn;
+		if (/^https?:\/\//.test(fn)) return fn;
 
 		const a = fn.match(this.#REG_PATH);
 		let fn0 = a ?a[1] ?? '' :fn;
