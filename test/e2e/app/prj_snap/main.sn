@@ -25,4 +25,8 @@
 じぇいぺぐ[p]
 
 [navigate_to url=https://example.com/]
-ひらいた[s]
+ひらいた[p]
+
+; b_color=は下地として塗られる（ステージやページの背景色に隠れない）
+[snapshot fn=e2e_bg.png layer=mes b_color=0xFF00FF00 width=80 height=60]
+したじ[s]

@@ -90,6 +90,9 @@ export async function snapshotToPng(o: T_SNAP_ARG): Promise<string> {
 	clone.style.transform = 'none';
 	clone.style.width	= `${String(o.sw)}px`;
 	clone.style.height	= `${String(o.sh)}px`;
+	// 下地（ステージと各ページの背景色）は描かず、bgColorの上へ描く。残すと[snapshot b_color=]が隠れる
+	clone.style.backgroundColor = 'transparent';
+	for (const e of clone.querySelectorAll<HTMLElement>(':scope > [data-page]')) e.style.backgroundColor = 'transparent';
 
 	prune(clone, o.page, o.aLayNm, aCvsUri);
 	await inlineImgs(clone);
@@ -97,14 +100,18 @@ export async function snapshotToPng(o: T_SNAP_ARG): Promise<string> {
 	// <foreignObject>の中はXHTML。属性値のエスケープはXMLSerializerに任せる
 	const body = await inlineCssUrls(new XMLSerializer().serializeToString(clone));
 	const css = await inlineCssUrls(collectCss());
-	const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${String(o.sw)}" height="${String(o.sh)}">`
+	const toImg = (css: string)=> loadImg(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(
+		`<svg xmlns="http://www.w3.org/2000/svg" width="${String(o.sw)}" height="${String(o.sh)}">`
 		+ `<foreignObject x="0" y="0" width="100%" height="100%">`
 		+ `<div xmlns="http://www.w3.org/1999/xhtml">`
 		+ `<style>${css}</style>${body}`
-		+ `</div></foreignObject></svg>`;
+		+ `</div></foreignObject></svg>`)}`);
 
-	const img = await loadImg(
-		`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`);
+	// フォントの埋め込みは原寸以上で撮るときだけ。大きいフォントは時間が掛かるので、縮小する画像
+	//	（セーブのサムネイルなど）は速さを優先する。大きすぎて画像化できない時は、埋め込まずにやり直す
+	const img = o.width >= o.sw && o.height >= o.sh
+		? await inlineFonts(css, body).then(toImg).catch(()=> toImg(css))
+		: await toImg(css);
 
 	const cvs = document.createElement('canvas');
 	cvs.width	= o.width;
@@ -199,6 +206,26 @@ async function inlineCssUrls(text: string): Promise<string> {
 
 	return text.replace(reDecl, decl=> decl.replace(reUrl,
 		(m, q: string, u: string)=> mUrl.has(u) ? `url(${q}${mUrl.get(u)}${q})` : m));
+}
+
+// 使っている@font-faceのフォントをdata URIで埋め込む（SVGの中からは外のファイルを取りにいけない）
+async function inlineFonts(css: string, body: string): Promise<string> {
+	const reFace = /@font-face\s*\{[^}]*\}/g;
+	const used = body + css.replace(reFace, '');	// 本文のstyle属性か、他の規則が指す書体だけ
+	const aFace = [...css.matchAll(reFace)].map(m=> m[0]).filter(face=> {
+		const nm = /font-family\s*:\s*(['"]?)([^;'"}]+)\1/.exec(face)?.[2]?.trim();
+		return nm !== undefined && used.includes(nm);
+	});
+	for (const face of aFace) {
+		let s = face;
+		for (const [m, , u] of face.matchAll(/url\((['"]?)([^'")]+)\1\)/g)) {
+			if (! u || u.startsWith('data:')) continue;
+			try {s = s.replace(m, `url("${await toDataUri(u)}")`)}
+			catch {/* 取得できないフォントは代わりの書体で描かれる */}
+		}
+		css = css.replace(face, ()=> s);
+	}
+	return css;
 }
 
 // sys.fetch は通さない：ここで読むのは既に画面へ出ている<img>のsrcで、暗号化構成でも

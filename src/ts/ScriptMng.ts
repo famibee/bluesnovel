@@ -1871,11 +1871,11 @@ export class ScriptMng {
 			sh		: stageH,
 			width,
 			height,
-			// 未指定はステージと同じ黒（本家も背景色の既定はステージの背景色）。
+			// 未指定はステージの背景色（本家も背景色の既定はステージの背景色）。
 			//	指定時は0xAARRGGBB＝高2桁がアルファ（0x0で完全透過）。**本家web版はここが逆**
 			//	（LayerMng.ts:383 が透過2桁アリのときbackgroundAlphaを0にする）だが、
 			//	tag.htmlの記述（0x0で透過・0xFF000000が不透明な黒）に合わせた
-			bgColor	: act.b_color === undefined ? 'black' : rgbaOf(act.b_color),
+			bgColor	: act.b_color === undefined ? CmnLib.bgColor : rgbaOf(act.b_color),
 			page	: act.page,
 			aLayNm	: act.aLayNm,
 			mime,

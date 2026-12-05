@@ -111,3 +111,22 @@ test('[navigate_to]が別タブでURLを開く', async ({page})=> {
 	expect((await pop).url()).toBe('https://example.com/');
 	await expect.poll(()=> mesStr(page)).toBe('ひらいた');
 });
+
+test('[snapshot b_color=]は撮った画像の下地になる', async ({page})=> {
+	for (let i = 0; i < 4; ++i) await pressKeyToWaitMark(page, 'Space');	// ひらいた[p]まで
+
+	const dl = page.waitForEvent('download');
+	await page.keyboard.press('Space');
+	const buf = readFileSync(await (await dl).path());
+	const rgba = await page.evaluate(async src=> {
+		const im = new Image;
+		im.src = src;
+		await im.decode();
+		const cvs = document.createElement('canvas');
+		cvs.width = im.width; cvs.height = im.height;
+		const ctx = cvs.getContext('2d')!;
+		ctx.drawImage(im, 0, 0);
+		return [...ctx.getImageData(im.width - 2, 1, 1, 1).data];	// 文字レイヤだけなので右上は下地のまま
+	}, `data:image/png;base64,${buf.toString('base64')}`);
+	expect(rgba).toEqual([0, 255, 0, 255]);
+});
