@@ -32,6 +32,7 @@ export declare class SysBase implements T_SysRoots, T_SysBase {
     get crypto(): boolean;
     storeLoad(ns: string): Promise<T_DATA4VARI_TRANSPORT | undefined>;
     storeFlush(ns: string, data: T_DATA4VARI_TRANSPORT): Promise<void>;
+    readonly isApp: boolean;
     close(): void;
     window(_o: {
         centering: boolean;

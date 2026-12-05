@@ -16,8 +16,9 @@ var te = class e {
 	dec;
 	decAB;
 	crypto;
-	constructor(e, t, n, r, i) {
-		this.searchPath = e, this.fetch = t, this.dec = n, this.decAB = r, this.crypto = i;
+	getUserData;
+	constructor(e, t, n, r, i, a) {
+		this.searchPath = e, this.fetch = t, this.dec = n, this.decAB = r, this.crypto = i, this.getUserData = a;
 	}
 	#e;
 	#t;
@@ -181,6 +182,7 @@ var te = class e {
 	}
 	async #f(e, t) {
 		if (!t) return "";
+		if (t.startsWith("userdata:/")) return this.getUserData(t.replace(/\?.*$/, "")) ?? "";
 		if (/^(?:[a-z][a-z\d+\-.]*:|\/)/i.test(t)) return t;
 		try {
 			let e = this.searchPath(t, f.SP_GSM);
@@ -284,16 +286,24 @@ var oe = class {
 		this.sys = e, this.ns = t;
 	}
 	async load() {
+		try {
+			return await this.#n();
+		} finally {
+			this.#t = !0;
+		}
+	}
+	#t = !1;
+	async #n() {
 		let e = await this.sys.storeLoad(this.ns);
 		if (!e) return this.#e = re(), !0;
 		try {
-			this.#e = this.sys.crypto ? await this.#t(e) : e;
+			this.#e = this.sys.crypto ? await this.#r(e) : e;
 		} catch {
 			return this.#e = re(), !0;
 		}
 		return !1;
 	}
-	async #t(e) {
+	async #r(e) {
 		let t = (e) => ae(this.sys.dec, e);
 		return {
 			sys: await t(e.sys),
@@ -303,19 +313,19 @@ var oe = class {
 		};
 	}
 	flush() {
-		this.#n ? this.#r = !0 : (this.#a(), this.#n = setTimeout(() => {
-			this.#n = void 0, this.#r && (this.#r = !1, this.flush());
-		}, 500));
+		this.#t && (this.#i ? this.#a = !0 : (this.#s(), this.#i = setTimeout(() => {
+			this.#i = void 0, this.#a && (this.#a = !1, this.flush());
+		}, 500)));
 	}
-	#n;
-	#r = !1;
+	#i;
+	#a = !1;
 	flushed() {
-		return this.#i;
+		return this.#o;
 	}
-	#i = Promise.resolve();
-	#a() {
+	#o = Promise.resolve();
+	#s() {
 		let e = JSON.stringify(this.#e.sys), t = JSON.stringify(this.#e.mark), n = JSON.stringify(this.#e.kidoku), r = JSON.stringify(this.#e.storage), { crypto: i } = this.sys;
-		this.#i = this.#i.then(async () => {
+		this.#o = this.#o.then(async () => {
 			let a = i ? {
 				sys: await this.sys.enc(e),
 				mark: await this.sys.enc(t),
@@ -3915,7 +3925,7 @@ var jc = class _ {
 	sys;
 	#e;
 	constructor(e) {
-		this.sys = e, this.#m = new oe(e, ""), this.#T = new te((t, n) => e.cfg.searchPath(t, n), (t, n) => e.fetch(t, n), (t, n) => e.dec(t, n), (t) => e.decAB(t), e.crypto), this.#e = document.createElement("span"), this.#e.hidden = !0, this.#e.textContent = "", this.#e.style.cssText = `	z-index: ${2 ** 53 - 1};
+		this.sys = e, this.#m = new oe(e, ""), this.#T = new te((t, n) => e.cfg.searchPath(t, n), (t, n) => e.fetch(t, n), (t, n) => e.dec(t, n), (t) => e.decAB(t), e.crypto, (e) => this.#m.getFile(e)), this.#e = document.createElement("span"), this.#e.hidden = !0, this.#e.textContent = "", this.#e.style.cssText = `	z-index: ${2 ** 53 - 1};
 			position: absolute; left: 0; top: 0;
 			color: black;
 			background-color: rgba(255, 255, 255, 0.7);`, document.body.appendChild(this.#e), this.#t.trace = (e) => this.#st(e), this.#t.log = (e) => this.#lt(e, this.#r?.fn ?? "", this.#r?.lineNum ?? NaN);
@@ -3972,7 +3982,7 @@ var jc = class _ {
 			"const.sn.navigator.language": () => globalThis.navigator.language,
 			"const.sn.screenResolutionX": () => globalThis.screen.width,
 			"const.sn.screenResolutionY": () => globalThis.screen.height,
-			"const.sn.isApp": () => !1,
+			"const.sn.isApp": () => this.sys.isApp,
 			"const.sn.isDbg": () => !1,
 			"const.sn.isDebugger": () => !1,
 			"const.sn.isPackaged": () => !1,

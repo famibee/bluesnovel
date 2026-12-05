@@ -17,6 +17,7 @@
 
 import type {T_SEARCHPATH} from '../sn/ConfigBase';
 import {SEARCH_PATH_ARG_EXT} from '../sn/ConfigBase';
+import {PROTOCOL_USERDATA} from '../sn/Config';
 import {CmnLib} from '../sn/CmnLib';
 import {decryptPicUrl} from './Crypto';
 import {focusMng} from './FocusMng';
@@ -51,6 +52,8 @@ export class FrameMng {
 		private readonly dec: (ext: string, tx: string)=> Promise<string>,
 		private readonly decAB: (ab: ArrayBuffer)=> Promise<ArrayBuffer>,
 		private readonly crypto: boolean,
+		// `userdata:/…`（[snapshot]のサムネイル等）の中身。セーブ層（SaveMng.getFile）から引く
+		private readonly getUserData: (path: string)=> string | undefined,
 	) { /* empty */ }
 
 	// フレームを載せる箱。Stage.tsxがステージ（拡縮される内側の箱）の中に置いてくれる。
@@ -326,6 +329,9 @@ export class FrameMng {
 	//	無ければ従来どおりディレクトリ前置へ落とす（枠に同梱しただけでpath.jsonに載らない画像のため）
 	async #srcOf(dir: string, ds: string): Promise<string> {
 		if (! ds) return '';
+		// `userdata:/…`は実ファイルでなくセーブ層のdata URL。しおり画面（テンプレの frames/_archive）は
+		//	キャッシュ避けの`?u=時刻`を付けて渡すので、落としてから引く
+		if (ds.startsWith(PROTOCOL_USERDATA)) return this.getUserData(ds.replace(/\?.*$/, '')) ?? '';
 		if (/^(?:[a-z][a-z\d+\-.]*:|\/)/i.test(ds)) return ds;
 		try {
 			// searchPathで解決できたものだけcrypto対象（本家 #loadPic2Img も同様）。

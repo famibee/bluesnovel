@@ -76,7 +76,8 @@ export class ScriptMng {
 	constructor(private readonly sys: SysBase) {
 		this.#saveMng = new SaveMng(sys, '');	// sys（parameter property）を参照するのでフィールド初期化子には書けない
 		this.#frmMng = new FrameMng((fn, ext)=> sys.cfg.searchPath(fn, ext), (u, init)=> sys.fetch(u, init),
-			(ext, tx)=> sys.dec(ext, tx), ab=> sys.decAB(ab), sys.crypto);
+			(ext, tx)=> sys.dec(ext, tx), ab=> sys.decAB(ab), sys.crypto,
+			path=> this.#saveMng.getFile(path));
 		this.#spnDbg = document.createElement('span');
 		this.#spnDbg.hidden = true;
 		this.#spnDbg.textContent = '';
@@ -209,8 +210,7 @@ export class ScriptMng {
 			'const.sn.navigator.language'	: ()=> globalThis.navigator.language,
 			'const.sn.screenResolutionX'	: ()=> globalThis.screen.width,
 			'const.sn.screenResolutionY'	: ()=> globalThis.screen.height,
-			// ブラウザ版では常にfalse。Electron版（dist_app）を整えるときに繋ぐ
-			'const.sn.isApp'		: ()=> false,
+			'const.sn.isApp'		: ()=> this.sys.isApp,
 			'const.sn.isDbg'		: ()=> false,
 			'const.sn.isDebugger'	: ()=> false,
 			'const.sn.isPackaged'	: ()=> false,

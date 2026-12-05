@@ -327,6 +327,7 @@ test('[reload_script]を繰り返しても、同じ画像のBlob URLは作り直
 	await seeText(page, 'りろーど。');
 	await expect.poll(()=> bgState(page)).toEqual({fn: 'pic', blob: true});
 	const src = ()=> page.evaluate(()=> document.querySelector('#skynovel [data-page="fore"] [data-lay="bg"] img')?.getAttribute('src') ?? '');
+	await expect.poll(src).toContain('blob:');	// ストアへ入ってからDOMへ出るまでに間がある
 	const org = await src();
 	await pressKey(page, 'Space');	// [s]
 	await expect.poll(()=> page.evaluate(()=> (globalThis as any).__sn.store.getState().wait)).toBeNull();

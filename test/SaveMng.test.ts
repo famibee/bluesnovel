@@ -66,6 +66,33 @@ it('load_notFirstBootAfterFlush', async ()=> {
 	expect(sm2.data.sys['const.sn.cfg.ns']).toBe('prj');
 });
 
+it('flush_beforeLoadDoneDoesNotOverwrite', async ()=> {
+	// アプリ版は起動直後にウインドウ位置の通知（ScriptMng.setWinInf）がflush()を呼ぶ。
+	//	読み込みの完了前に書くと、空の中身が保存データを上書きして全て失われる
+	hStore['prj'] = {sys: {a: 1}, mark: {'1': mark('x')}, kidoku: {}, storage: {}};
+	let release = ()=> {};
+	const gate = new Promise<void>(re=> {release = re});
+	let cnt = 0;
+	const sm = new SaveMng({
+		...fakeSys,
+		storeLoad: async ns=> {await gate; return fakeSys.storeLoad(ns)},
+		storeFlush: (ns, data)=> {++cnt; return fakeSys.storeFlush(ns, data)},
+	}, 'prj');
+	sm.flush();	// load()を呼ぶ前
+	const p = sm.load();
+	sm.flush();	// 読み込み中
+	await sm.flushed();
+	expect(cnt).toBe(0);
+
+	release();
+	expect(await p).toBe(false);
+	expect(sm.getMark(1)).toBeDefined();
+	sm.flush();	// 済んだ後は書ける
+	await sm.flushed();
+	expect(cnt).toBe(1);
+	expect(Object.keys(hStore['prj']!.mark)).toEqual(['1']);
+});
+
 it('load_isPerProject', async ()=> {
 	// キーはprj.jsonのsave_nsで分ける＝別プロジェクトのデータは見えない
 	const sm = new SaveMng(fakeSys, 'prj');

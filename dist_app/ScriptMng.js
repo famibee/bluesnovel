@@ -17,8 +17,9 @@ var te = class e {
 	dec;
 	decAB;
 	crypto;
-	constructor(e, t, n, r, i) {
-		this.searchPath = e, this.fetch = t, this.dec = n, this.decAB = r, this.crypto = i;
+	getUserData;
+	constructor(e, t, n, r, i, a) {
+		this.searchPath = e, this.fetch = t, this.dec = n, this.decAB = r, this.crypto = i, this.getUserData = a;
 	}
 	#e;
 	#t;
@@ -182,6 +183,7 @@ var te = class e {
 	}
 	async #f(e, t) {
 		if (!t) return "";
+		if (t.startsWith("userdata:/")) return this.getUserData(t.replace(/\?.*$/, "")) ?? "";
 		if (/^(?:[a-z][a-z\d+\-.]*:|\/)/i.test(t)) return t;
 		try {
 			let e = this.searchPath(t, f.SP_GSM);
@@ -3794,7 +3796,7 @@ var Dc = class _ {
 	sys;
 	#e;
 	constructor(e) {
-		this.sys = e, this.#m = new C(e, ""), this.#T = new te((t, n) => e.cfg.searchPath(t, n), (t, n) => e.fetch(t, n), (t, n) => e.dec(t, n), (t) => e.decAB(t), e.crypto), this.#e = document.createElement("span"), this.#e.hidden = !0, this.#e.textContent = "", this.#e.style.cssText = `	z-index: ${2 ** 53 - 1};
+		this.sys = e, this.#m = new C(e, ""), this.#T = new te((t, n) => e.cfg.searchPath(t, n), (t, n) => e.fetch(t, n), (t, n) => e.dec(t, n), (t) => e.decAB(t), e.crypto, (e) => this.#m.getFile(e)), this.#e = document.createElement("span"), this.#e.hidden = !0, this.#e.textContent = "", this.#e.style.cssText = `	z-index: ${2 ** 53 - 1};
 			position: absolute; left: 0; top: 0;
 			color: black;
 			background-color: rgba(255, 255, 255, 0.7);`, document.body.appendChild(this.#e), this.#t.trace = (e) => this.#st(e), this.#t.log = (e) => this.#lt(e, this.#r?.fn ?? "", this.#r?.lineNum ?? NaN);
@@ -3851,7 +3853,7 @@ var Dc = class _ {
 			"const.sn.navigator.language": () => globalThis.navigator.language,
 			"const.sn.screenResolutionX": () => globalThis.screen.width,
 			"const.sn.screenResolutionY": () => globalThis.screen.height,
-			"const.sn.isApp": () => !1,
+			"const.sn.isApp": () => this.sys.isApp,
 			"const.sn.isDbg": () => !1,
 			"const.sn.isDebugger": () => !1,
 			"const.sn.isPackaged": () => !1,

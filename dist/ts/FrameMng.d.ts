@@ -25,7 +25,8 @@ export declare class FrameMng {
     private readonly dec;
     private readonly decAB;
     private readonly crypto;
-    constructor(searchPath: T_SEARCHPATH, fetch: (url: string, init?: RequestInit) => Promise<Response>, dec: (ext: string, tx: string) => Promise<string>, decAB: (ab: ArrayBuffer) => Promise<ArrayBuffer>, crypto: boolean);
+    private readonly getUserData;
+    constructor(searchPath: T_SEARCHPATH, fetch: (url: string, init?: RequestInit) => Promise<Response>, dec: (ext: string, tx: string) => Promise<string>, decAB: (ab: ArrayBuffer) => Promise<ArrayBuffer>, crypto: boolean, getUserData: (path: string) => string | undefined);
     attachBox(el: HTMLElement): void;
     getDisabled(id: string): boolean;
     getSty(id: string): T_FRM_STY;

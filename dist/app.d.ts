@@ -9,6 +9,7 @@ import { type T_DATA4VARI_TRANSPORT } from './ts/SaveMng';
 export declare class SysApp extends SysBase {
     #private;
     constructor(...[hPlg, arg]: T_SysBaseParams);
+    readonly isApp = true;
     protected loaded(...[hPlg, arg]: T_SysBaseLoadedParams): Promise<void>;
     readonly appendFile: (path: string, data: string) => Promise<void>;
     close(): void;

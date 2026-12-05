@@ -157,6 +157,7 @@ var a = "skynovel", o = class {
 		let n = (t) => `skynovel.${e} - ${t}${this.arg.crypto ? "_enc" : ""}`;
 		return i.set(n("sys"), t.sys), i.set(n("mark"), t.mark), i.set(n("kidoku"), t.kidoku), i.set(n("storage"), t.storage), Promise.resolve();
 	}
+	isApp = !1;
 	close() {}
 	window(e) {}
 	updateCheck(e) {}

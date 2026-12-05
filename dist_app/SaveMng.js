@@ -22,16 +22,24 @@ var r = class {
 		this.sys = e, this.ns = t;
 	}
 	async load() {
+		try {
+			return await this.#n();
+		} finally {
+			this.#t = !0;
+		}
+	}
+	#t = !1;
+	async #n() {
 		let t = await this.sys.storeLoad(this.ns);
 		if (!t) return this.#e = e(), !0;
 		try {
-			this.#e = this.sys.crypto ? await this.#t(t) : t;
+			this.#e = this.sys.crypto ? await this.#r(t) : t;
 		} catch {
 			return this.#e = e(), !0;
 		}
 		return !1;
 	}
-	async #t(e) {
+	async #r(e) {
 		let t = (e) => n(this.sys.dec, e);
 		return {
 			sys: await t(e.sys),
@@ -41,19 +49,19 @@ var r = class {
 		};
 	}
 	flush() {
-		this.#n ? this.#r = !0 : (this.#a(), this.#n = setTimeout(() => {
-			this.#n = void 0, this.#r && (this.#r = !1, this.flush());
-		}, 500));
+		this.#t && (this.#i ? this.#a = !0 : (this.#s(), this.#i = setTimeout(() => {
+			this.#i = void 0, this.#a && (this.#a = !1, this.flush());
+		}, 500)));
 	}
-	#n;
-	#r = !1;
+	#i;
+	#a = !1;
 	flushed() {
-		return this.#i;
+		return this.#o;
 	}
-	#i = Promise.resolve();
-	#a() {
+	#o = Promise.resolve();
+	#s() {
 		let e = JSON.stringify(this.#e.sys), t = JSON.stringify(this.#e.mark), n = JSON.stringify(this.#e.kidoku), r = JSON.stringify(this.#e.storage), { crypto: i } = this.sys;
-		this.#i = this.#i.then(async () => {
+		this.#o = this.#o.then(async () => {
 			let a = i ? {
 				sys: await this.sys.enc(e),
 				mark: await this.sys.enc(t),

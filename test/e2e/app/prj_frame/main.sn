@@ -57,6 +57,7 @@
 ;	**まずプロジェクトのパス解決（path.json）へ通す**。テンプレのアルバムは解放済み項目の
 ;	data-srcに`F_kuchimoto`のような拡張子なしのアセット名を書くので、枠のディレクトリを
 ;	前置するだけでは404になる（＝アルバムで絵がリンク切れになっていた）
+[snapshot fn='userdata:/thumb.png' width=40 height=30]
 [let_frame id=yesno var_name=draw_pics function=true]
 えをだした[p]
 

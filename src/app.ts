@@ -35,6 +35,8 @@ export class SysApp extends SysBase {
 		queueMicrotask(async ()=> this.loaded(hPlg, arg));
 	}
 
+	override readonly isApp = true;
+
 	readonly #em	= new IpcEmitter<T_IpcEvents>;
 	readonly #ipc	= new IpcListener<T_IpcRendererEvent>;
 

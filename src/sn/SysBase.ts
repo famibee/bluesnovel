@@ -259,6 +259,9 @@ export class SysBase implements T_SysRoots, T_SysBase {
 
 
 	// ===== アプリ（Electron）版だけが持つ振る舞い =====
+	// 組み込み変数 const.sn.isApp の値（本家 SysBase.ts:35）。SysAppがtrueへ上書きする
+	readonly isApp: boolean = false;
+
 	//	**ブラウザ版では何もしない**のが既定（本家 SysBase.ts:446/:495/:496 も同じ形で、
 	//	SysApp が上書きする）。ここを口にしておくことで、[close]/[window]/[update_check]は
 	//	どちらの版でもシナリオを止めずに素通りする

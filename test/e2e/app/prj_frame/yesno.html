@@ -36,6 +36,8 @@
 		frame_local.png は path.json に載らない枠同梱ファイル -->
 	<img id="pic_asset" data-src="asset_pic">
 	<img id="pic_local" data-src="./frame_local.png">
+	<!-- [snapshot fn='userdata:/…']のサムネイル。しおり画面と同じく?u=を付けて渡す -->
+	<img id="pic_ud" data-src="userdata:/thumb.png?u=123">
 <script>
 	// var付きでないと [set_frame]/[let_frame] から見えない（window直下のプロパティになるため）
 	var val_dic = '';

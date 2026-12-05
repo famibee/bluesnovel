@@ -215,11 +215,11 @@ test('フレーム内の<img data-src=…>はプロジェクトのパス解決�
 			const i = d.getElementById(id) as HTMLImageElement;
 			return {src: i.getAttribute('src') ?? '', w: i.naturalWidth};
 		};
-		return {asset: get('pic_asset'), local: get('pic_local')};
+		return {asset: get('pic_asset'), local: get('pic_local'), ud: get('pic_ud')};
 	});
 	await expect.poll(async ()=> {
 		const p = await readPics();
-		return Math.min(p.asset.w, p.local.w);	// 2枚とも。和だと片方だけで抜ける
+		return Math.min(p.asset.w, p.local.w, p.ud.w);	// 全部。和だと一部だけで抜ける
 	}, {timeout: 10_000}).toBeGreaterThan(0);
 	const pics = await readPics();
 	// path.jsonに載る名前は解決されたURLになり、実際に絵が出る（naturalWidth>0）
@@ -228,6 +228,9 @@ test('フレーム内の<img data-src=…>はプロジェクトのパス解決�
 	// サーチパスに無い枠同梱ファイルは、従来どおり枠のディレクトリ前置で拾える
 	expect(pics.local.src).toContain('frame_local.png');
 	expect(pics.local.w).toBeGreaterThan(0);
+	// userdata:/ はセーブ層のdata URL（?u=は落として引く）。寸法は[snapshot width=40]
+	expect(pics.ud.src).toMatch(/^data:image\/png/);
+	expect(pics.ud.w).toBe(40);
 });
 
 test('フレーム内で離したキーのkeyupも親へ中継され、const.sn.key.*が戻る', async ({page})=> {

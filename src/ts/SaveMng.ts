@@ -87,6 +87,14 @@ export class SaveMng {
 	// 起動時の読み込み。**戻り値は「初回起動か」**（本家 SysWeb.initVal() の const.sn.isFirstBoot）。
 	//	壊れていたら初期状態から始める（読めないデータのせいでゲームが起動しないのが一番困る）
 	async load(): Promise<boolean> {
+		try {return await this.#load()}
+		finally {this.#loaded = true}
+	}
+	// load()が済むまで（失敗で初期状態から始めると決まるまで）はflush()を捨てる。
+	//	先に書くと**空の#dataが保存データを上書きして全て失われる**。アプリ版は起動直後に
+	//	ウインドウ位置の通知（ScriptMng.setWinInf）が読み込み中に割り込み、保存データが大きいほど当たる
+	#loaded = false;
+	async #load(): Promise<boolean> {
 		const d = await this.sys.storeLoad(this.ns);
 		if (! d) {this.#data = creData(); return true}
 
@@ -108,6 +116,7 @@ export class SaveMng {
 	//	500ms以内の追加要求は次のタイマーでまとめて1回にする）。
 	//	既読は停止点ごとに更新されるので、これが無いと1文字進むたびにlocalStorageへ書くことになる
 	flush() {
+		if (! this.#loaded) return;
 		if (this.#tid) {this.#rsv = true; return}
 
 		this.#write();

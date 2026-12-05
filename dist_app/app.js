@@ -158,6 +158,7 @@ var i = "skynovel", a = class {
 		let n = (t) => `skynovel.${e} - ${t}${this.arg.crypto ? "_enc" : ""}`;
 		return r.set(n("sys"), t.sys), r.set(n("mark"), t.mark), r.set(n("kidoku"), t.kidoku), r.set(n("storage"), t.storage), Promise.resolve();
 	}
+	isApp = !1;
 	close() {}
 	window(e) {}
 	updateCheck(e) {}
@@ -297,6 +298,7 @@ var g = class {
 	}]) {
 		super(e, t), queueMicrotask(async () => this.loaded(e, t));
 	}
+	isApp = !0;
 	#e = new g();
 	#t = new _();
 	#n = {
