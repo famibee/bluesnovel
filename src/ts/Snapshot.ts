@@ -26,6 +26,7 @@
 //	  結果を<img>へ差し替える形で解決している（下記snapshotToPng()参照）
 
 import {getDateStr} from '../sn/CmnLib';
+import {getDecryptedBlob} from './Crypto';
 
 
 // 撮影対象から外すためのタグ名（中身が描かれず白い矩形になるだけなので落とす）。
@@ -202,11 +203,30 @@ async function inlineCssUrls(text: string): Promise<string> {
 
 // sys.fetch は通さない：ここで読むのは既に画面へ出ている<img>のsrcで、暗号化構成でも
 //	その時点で復号済みのBlob/data URLになっている（二重復号を避ける）
+//	**blob:はfetchしない**：アプリ版テンプレートのCSP（default-src 'self'。connect-srcの指定なし）が
+//	拒否するので、暗号化構成の絵が撮影から抜ける。復号した時のBlob（Crypto.ts）を直接読む。
+//	心当たりの無いblob:は、画像として読んで焼き直す（img-srcはblob:を許し、同一オリジンなのでcanvasは
+//	汚染されない。ここへ来るblob:は画像だけ＝<video>は撮影前に落とす）。**焼き直しは遅い**
+//	（1024×768のJPEGで実測 約40ms。直接読めば約2ms）ので、元のBlobがある限り使わない
 async function toDataUri(url: string): Promise<string> {
+	if (url.startsWith('blob:')) {
+		const blob = getDecryptedBlob(url);
+		if (blob) return readAsDataUri(blob, url);
+
+		const im = await loadImg(url);
+		const cvs = document.createElement('canvas');
+		cvs.width	= im.naturalWidth;
+		cvs.height	= im.naturalHeight;
+		cvs.getContext('2d')!.drawImage(im, 0, 0);
+		return cvs.toDataURL('image/png');
+	}
+
 	const res = await fetch(url);
 	if (! res.ok) throw `画像が取得できません url:${url}`;
 
-	const blob = await res.blob();
+	return readAsDataUri(await res.blob(), url);
+}
+function readAsDataUri(blob: Blob, url: string): Promise<string> {
 	return new Promise<string>((re, rj)=> {
 		const fr = new FileReader;
 		fr.onload = ()=> re(String(fr.result));

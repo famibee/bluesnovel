@@ -26,6 +26,11 @@ const H_PIC_EXT2MIME: {[ext: string]: string} = {
 //	（`.json`＝シート、はScriptMngのclassifyAssetも見るが、あちらは「種別」・ここは「復号可否」で
 //	たまたま同じ拡張子判定になっているだけ＝共通化しない）。
 //	`userdata:/…`由来（data URL）・既にBlob URL化済みのものもそのまま素通し。
+// 復号結果のBlobをURLから引けるようにする（[snapshot]・[trans glsl=]の撮影用。Snapshot.ts）。
+//	Blob URLはrevokeしないので中身は元々残り続ける＝ここで参照を持っても増えない
+const hBlob = new Map<string, Blob>();
+export function getDecryptedBlob(url: string): Blob | undefined {return hBlob.get(url)}
+
 export async function decryptPicUrl(url: string, crypto: boolean, sysFetch: SysBase['fetch'], sysDecAB: SysBase['decAB']): Promise<string> {
 	if (! crypto || ! url || url.startsWith('data:') || url.startsWith('blob:') || url.endsWith('.json')) return url;
 	const ext = /\.([a-z0-9]+)$/i.exec(url)?.[1]?.toLowerCase() ?? '';
@@ -34,7 +39,10 @@ export async function decryptPicUrl(url: string, crypto: boolean, sysFetch: SysB
 
 	const res = await sysFetch(url);
 	const ab = await sysDecAB(await res.arrayBuffer());
-	return URL.createObjectURL(new Blob([ab], {type}));
+	const blob = new Blob([ab], {type});
+	const blobUrl = URL.createObjectURL(blob);
+	hBlob.set(blobUrl, blob);
+	return blobUrl;
 	// revokeしない。本家 SysBase.ts #genImage も同じ判断（onload契機でrevokeすると
 	//	暗号化構成でフレーム内画像が出なくなった実績があるため）
 }

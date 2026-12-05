@@ -10,7 +10,7 @@
 //	fetch/decABを引数で受けるので、SysBase丸ごとや`<img>`無しでテストできる。
 //	実際の画像・動画を暗号化構成で読み切る確認はE2E側（test/e2e/crypto.e2e.ts）
 
-import {decryptPicUrl} from '../src/ts/Crypto';
+import {decryptPicUrl, getDecryptedBlob} from '../src/ts/Crypto';
 
 import {expect, it} from 'bun:test';
 
@@ -84,4 +84,15 @@ it('cryptoFalse_passesThroughEvenForImageExt', async ()=> {
 	expect(await decryptPicUrl(url, false, fetch, decAB)).toBe(url);
 	expect(fetchCalled.called).toBe(false);
 	expect(called.called).toBe(false);
+});
+
+
+it('decryptedBlobIsKeptForSnapshot', async ()=> {
+	// [snapshot]・[trans glsl=]の撮影は、blob:をfetchせずに元のBlobを読む（アプリ版のCSPが拒否する）
+	const fetch = (async (_u: string)=> new Response(new Uint8Array([1, 2]))) as typeof globalThis.fetch;
+	const url = await decryptPicUrl('/prj/img/chara.jpg', true, fetch, fakeDecAB({called: false}));
+	const blob = getDecryptedBlob(url);
+	expect(blob?.type).toBe('image/jpeg');
+	expect(new Uint8Array(await blob!.arrayBuffer())).toEqual(new Uint8Array([1, 2, 0xFF]));
+	expect(getDecryptedBlob('blob:http://localhost/xxx')).toBeUndefined();
 });

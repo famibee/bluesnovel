@@ -44,19 +44,23 @@ test('[lay fn=movie]は<img>でなく<video>を描画する', async ({page})=> {
 });
 
 test('[wv]は動画の自然終了（ended）まで進行を止める', async ({page})=> {
-	// 見るのは順序＝動画のendedより後に続きの本文が出ること。「開いた直後は本文が空」を
-	//	見る形だと、高負荷では確かめる前に2秒の動画が終わるので、ページ内で順に記録して開き直す
+	// 見るのは「続きの本文が出た時点で動画が終わっている」こと。「開いた直後は本文が空」を
+	//	見る形だと、高負荷では確かめる前に2秒の動画が終わるので、ページ内で本文が出た瞬間を捕まえて開き直す。
+	//	**'ended'イベントとの順序では見ない**：[wv]はvideo.endedを毎フレーム見ていて、この値は
+	//	イベントが届くより先にtrueになることがある。video.endedも見ない：[wv]が停止（末尾へシーク）
+	//	した直後はfalseになる。再生位置が末尾にあることで判定する
 	await page.addInitScript(()=> {
-		const log: string[] = (globalThis as any).__ev = [];
-		document.addEventListener('ended', ()=> {log.push('ended')}, true);
-		new MutationObserver(()=> {
-			if (! log.includes('text') && document.querySelector('#skynovel [data-page="fore"] [data-lay-txt="mes"]')?.textContent?.includes('ど')) log.push('text');
+		new MutationObserver((_, mo)=> {
+			if (! document.querySelector('#skynovel [data-page="fore"] [data-lay-txt="mes"]')?.textContent?.includes('ど')) return;
+			const v = document.querySelector<HTMLVideoElement>('#skynovel [data-page="fore"] video');
+			(globalThis as any).__endAtText = !! v && v.currentTime >= v.duration - 0.05;
+			mo.disconnect();
 		}).observe(document, {subtree: true, childList: true, characterData: true});
 	});
 	await gotoSn(page, 'movie');
 
 	await expect.poll(async ()=> mesStr(page), {timeout: 10_000}).toBe('どうがしゅうりょう');
-	await expect.poll(()=> page.evaluate(()=> (globalThis as any).__ev.slice(0, 2))).toEqual(['ended', 'text']);
+	await expect.poll(()=> page.evaluate(()=> (globalThis as any).__endAtText)).toBe(true);
 });
 
 test('[wv]待機中のクリックで打ち切れる', async ({page})=> {

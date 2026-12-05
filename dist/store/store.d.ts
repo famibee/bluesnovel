@@ -34,7 +34,9 @@ type T_STATE = {
     fillFxTex: (tex: string, texSrc: string) => void;
     chgStr: (arg: T_CHGSTR) => void;
     addBtn: (arg: T_ADDBTN) => string;
-    chgBtnPic: (arg: T_CHGBTNPIC) => void;
+    fillPic: (arg: T_FILLPIC) => void;
+    fillBPic: (arg: T_FILLBPIC) => void;
+    fillBtnPic: (arg: T_FILLBTNPIC) => void;
     hChIn: {
         [nm: string]: T_CH_STYLE;
     };
@@ -230,15 +232,30 @@ export type T_ADDBTN = {
     url?: string;
     sty?: T_BTN_STY;
 };
-export type T_CHGBTNPIC = {
-    layerNm: string;
-    page: T_PAGE;
+export type T_FILLPIC = {
     nm: string;
+    fn: string;
+    src: string;
+    aFace: {
+        fn: string;
+        src: string;
+    }[];
+};
+export type T_FILLBPIC = {
+    nm: string;
+    fn: string;
+    src: string;
+};
+export type T_FILLBTNPIC = {
+    layerNm: string;
+    nm: string;
+    pic?: string;
     src?: string;
+    b_pic?: string;
     b_src?: string;
 };
 export declare const DEF_BTN_FONT = "'Hiragino Sans', 'Hiragino Kaku Gothic ProN', '\u6E38\u30B4\u30B7\u30C3\u30AF Medium', meiryo, sans-serif";
-export type T_INIT_FNCS = Readonly<Pick<T_STATE, 'addLayer' | 'chgPic' | 'chgBAlpha' | 'chgBPic' | 'chgBackClear' | 'setBackAlpha' | 'setBtnFont' | 'chgStr' | 'chgLay' | 'defChStyle' | 'setChWait' | 'setAutowc' | 'getLaySty' | 'getForeIdx' | 'getPages' | 'getPagesJson' | 'replace' | 'clearLay' | 'clearTxtLay' | 'moveLay' | 'chgFilter' | 'chgFx' | 'fillFxTex' | 'enableEvent' | 'addBtn' | 'chgBtnPic' | 'addTitle' | 'toggleFullScr' | 'setWait' | 'requestSkip' | 'setSkipping' | 'startTrans' | 'finishTrans' | 'startQuake' | 'finishQuake' | 'setReadBack' | 'setStyPaging' | 'setNextChHint'> & {
+export type T_INIT_FNCS = Readonly<Pick<T_STATE, 'addLayer' | 'chgPic' | 'chgBAlpha' | 'chgBPic' | 'chgBackClear' | 'setBackAlpha' | 'setBtnFont' | 'chgStr' | 'chgLay' | 'defChStyle' | 'setChWait' | 'setAutowc' | 'getLaySty' | 'getForeIdx' | 'getPages' | 'getPagesJson' | 'replace' | 'clearLay' | 'clearTxtLay' | 'moveLay' | 'chgFilter' | 'chgFx' | 'fillFxTex' | 'enableEvent' | 'addBtn' | 'fillPic' | 'fillBPic' | 'fillBtnPic' | 'addTitle' | 'toggleFullScr' | 'setWait' | 'requestSkip' | 'setSkipping' | 'startTrans' | 'finishTrans' | 'startQuake' | 'finishQuake' | 'setReadBack' | 'setStyPaging' | 'setNextChHint'> & {
     isTyping: () => boolean;
 }>;
 export declare const useStore: import("zustand").UseBoundStore<import("zustand").StoreApi<T_STATE>>;

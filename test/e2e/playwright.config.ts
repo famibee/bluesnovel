@@ -43,7 +43,8 @@ export default defineConfig({
 		...devices['Desktop Chrome'],
 		// snd.e2e.ts用：PlaywrightのCDP経由操作はChromiumの自動再生ポリシー上「ユーザー操作」と
 		//	見なされないことがあり、AudioContextがsuspendedのままになるとテストがハングしうる
-		launchOptions: {args: ['--autoplay-policy=no-user-gesture-required']},
+		// --mute-audio：headlessでは自動で付くが、--ui・--headedでは実際に音が鳴るので明示する
+		launchOptions: {args: ['--mute-audio', '--autoplay-policy=no-user-gesture-required']},
 	}}],
 
 	webServer	: {

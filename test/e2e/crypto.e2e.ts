@@ -385,3 +385,55 @@ test('[load]の復号待ちの間にプロジェクトを畳むと、画面へ�
 	await page.waitForTimeout(500);	// 書き込みが起きないことの確認
 	expect(await page.evaluate(()=> (globalThis as any).__sn.store.getState().aPage)).toEqual([[], []]);
 });
+
+test('blob:をfetchできないCSPでも、画面の撮影に復号した画像が入る', async ({page})=> {
+	// アプリ版テンプレートのCSPはconnect-srcがdefault-src 'self'で、blob:のfetchが拒否される
+	await page.route(/index\.html\?prj=crypto/, async r=> {
+		const res = await r.fetch();
+		await r.fulfill({response: res, headers: {...res.headers(), 'content-security-policy': "connect-src 'self' ws://localhost:5199"}});
+	});
+	const aErr: string[] = [];
+	page.on('console', m=> {if (m.text().includes('Content Security Policy')) aErr.push(m.text())});
+	await gotoSn(page, 'crypto');
+	await page.keyboard.press('r');
+	await seeText(page, 'りろーど。');
+	await expect.poll(()=> bgState(page)).toEqual({fn: 'pic', blob: true});
+	await page.keyboard.press('g');	// [trans glsl=]は表ページを撮影する
+	await expect(page.locator('#skynovel canvas')).toHaveCount(1);
+	await page.waitForTimeout(500);	// 撮影の完了（エラーが出ないことの確認）
+	expect(aErr).toEqual([]);
+});
+
+// 指定の面（fore/back）の、bgの画像・mesの枠画像・ボタンb3の画像が復号済みか
+const picState = (page: Page, side: 'fore' | 'back')=> page.evaluate(side=> {
+	const s = (globalThis as any).__sn.store.getState();
+	const a = s.aPage[side === 'fore' ? s.foreIdx : 1 - s.foreIdx];
+	const bg = a.find((v: any)=> v.nm === 'bg'), mes = a.find((v: any)=> v.nm === 'mes');
+	const ok = (u: unknown)=> String(u ?? '').startsWith('blob:');
+	return {bg: bg.fn === 'slow' && ok(bg.src), bPic: mes.b_pic === 'slow' && ok(mes.b_src),
+		btn: ok(mes.aBtn.find((b: any)=> b.nm === 'b3')?.sty?.src)};
+}, side);
+
+test('復号待ちに別レイヤの[trans]が挟まっても、画像は置いた面へ入る', async ({page})=> {
+	const release = await holdPic(page, /slow\.png/);
+	await page.keyboard.press('v');
+	await seeText(page, 'まち。');
+	await waitWaitMark(page);
+	release();
+	await expect.poll(()=> picState(page, 'back')).toEqual({bg: true, bPic: true, btn: true});
+	await page.keyboard.press('Space');
+	await seeText(page, 'でた。');
+	await expect.poll(()=> picState(page, 'fore')).toEqual({bg: true, bPic: true, btn: true});
+	expect(await traceText(page)).toBe('');
+});
+
+test('復号待ちのまま[trans]で写したページにも、画像が入る', async ({page})=> {
+	const release = await holdPic(page, /slow\.png/);
+	await page.keyboard.press('b');
+	await seeText(page, 'うつし。');
+	release();
+	for (const side of ['fore', 'back'] as const) {
+		await expect.poll(()=> picState(page, side)).toMatchObject({bg: true, bPic: true});
+	}
+	expect(await traceText(page)).toBe('');
+});

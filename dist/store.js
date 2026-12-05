@@ -133,8 +133,8 @@ var x = (e) => {
 	return Object.assign(n, t), n;
 }, S = ((e) => e ? x(e) : x), C = /* @__PURE__ */ e({
 	DEF_BTN_FONT: () => T,
-	resetStore: () => F,
-	useStore: () => N
+	resetStore: () => I,
+	useStore: () => P
 }), w = [
 	"alpha",
 	"blendmode",
@@ -171,7 +171,15 @@ function k(e, t, n) {
 		n(t);
 	}
 }
-function A(e, t) {
+function A(e, t, n) {
+	let r = !1, i = e.aPage.map((e) => e.map((e) => {
+		if (e.nm !== t) return e;
+		let i = n(e);
+		return r ||= i !== e, i;
+	}));
+	return r ? { aPage: i } : {};
+}
+function j(e, t) {
 	let n = e.foreIdx, r = 1 - n, i = e.aPage[n], a = e.aPage[r], o = (e) => t !== null && !t.includes(e), s = (e, t) => e.map((e) => o(e.nm) ? t.find((t) => t.nm === e.nm) ?? e : e), c = [[], []];
 	return c[r] = s(a, i), c[n] = s(i, a), c[n] = c[n].map((e) => o(e.nm) ? e : structuredClone(c[r].find((t) => t.nm === e.nm) ?? e)), {
 		aPage: c,
@@ -179,7 +187,7 @@ function A(e, t) {
 		trans: null
 	};
 }
-function j(e, t) {
+function M(e, t) {
 	let n = (e) => {
 		let t = /* @__PURE__ */ new Map();
 		for (let n of e.split(";")) {
@@ -193,13 +201,13 @@ function j(e, t) {
 	for (let [e, i] of n(t)) r.set(e, i);
 	return [...r].map(([e, t]) => `${e}: ${t};`).join(" ");
 }
-function M(e, t, n) {
+function N(e, t, n) {
 	let r = e.find((e) => e.nm === t);
 	if (!r) throw `存在しないレイヤ ${t} です`;
 	if (r.cls !== n) throw `${t} は${n === "grp" ? "画像" : "文字"}レイヤではありません`;
 	return r;
 }
-var N = S()((e, t) => ({
+var P = S()((e, t) => ({
 	txt: "",
 	addTxt: (t) => e((e) => ({ txt: e.txt + t })),
 	clearTxt: () => e(() => ({ txt: "" })),
@@ -231,7 +239,7 @@ var N = S()((e, t) => ({
 		return { aPage: [[...e.aPage[0], structuredClone(t)], [...e.aPage[1], structuredClone(t)]] };
 	}),
 	addBtn: ({ layerNm: t, page: n, nm: r, text: i, label: a, call: o, fn: s, arg: c, url: l, sty: u }) => (e((e) => {
-		let { idx: d, aLay: f } = E(e, n), p = M(f, t, "txt");
+		let { idx: d, aLay: f } = E(e, n), p = N(f, t, "txt");
 		if (r === void 0) r = `${a || s || "btn"}#${String(p.aBtn.length)}`;
 		else if (p.aBtn.some((e) => e.nm === r)) throw `ボタン名 ${r} はレイヤ ${t} 内で既に使用されています`;
 		return p.aBtn = [...p.aBtn, {
@@ -245,28 +253,20 @@ var N = S()((e, t) => ({
 			...u === void 0 ? {} : { sty: u }
 		}], D(e, d, f);
 	}), r),
-	chgBtnPic: ({ layerNm: t, page: n, nm: r, src: i, b_src: a }) => e((e) => {
-		let { idx: o, aLay: s } = E(e, n), c = M(s, t, "txt").aBtn.find((e) => e.nm === r);
-		return c?.sty ? (c.sty = {
-			...c.sty,
-			...i === void 0 ? {} : { src: i },
-			...a === void 0 ? {} : { b_src: a }
-		}, D(e, o, s)) : {};
-	}),
 	chgPic: ({ nm: t, page: n, fn: r, src: i, isSheet: a, isMovie: o, aFace: s }) => e((e) => {
-		let { idx: c, aLay: l } = E(e, n), u = M(l, t, "grp");
+		let { idx: c, aLay: l } = E(e, n), u = N(l, t, "grp");
 		return u.fn = r, u.src = i, u.isSheet = a, u.isMovie = o, s !== void 0 && (u.aFace = s), D(e, c, l);
 	}),
 	chgBAlpha: ({ nm: t, page: n, b_alpha: r, isFixed: i }) => e((e) => {
-		let { idx: a, aLay: o } = E(e, n), s = M(o, t, "txt");
+		let { idx: a, aLay: o } = E(e, n), s = N(o, t, "txt");
 		return r !== void 0 && (s.b_alpha = r), i !== void 0 && (s.b_alpha_isfixed = i), D(e, a, o);
 	}),
 	chgBPic: ({ nm: t, page: n, fn: r, src: i }) => e((e) => {
-		let { idx: a, aLay: o } = E(e, n), s = M(o, t, "txt");
+		let { idx: a, aLay: o } = E(e, n), s = N(o, t, "txt");
 		return s.b_pic = r, s.b_src = i, D(e, a, o);
 	}),
 	chgBackClear: ({ nm: t, page: n }) => e((e) => {
-		let { idx: r, aLay: i } = E(e, n), a = M(i, t, "txt");
+		let { idx: r, aLay: i } = E(e, n), a = N(i, t, "txt");
 		return delete a.b_color, a.b_alpha = 0, a.b_alpha_isfixed = !1, delete a.b_pic, delete a.b_src, D(e, r, i);
 	}),
 	chgLay: ({ nm: t, page: n, sty: i, reposition: a }) => e((e) => {
@@ -276,7 +276,7 @@ var N = S()((e, t) => ({
 		r(c) && (i.kinsoku_eol !== void 0 || i.kinsoku_dns !== void 0 || i.kinsoku_bura !== void 0) && m(i.kinsoku_eol ?? c.kinsoku_eol ?? d.eol, i.kinsoku_dns ?? c.kinsoku_dns ?? d.dns, i.kinsoku_bura ?? c.kinsoku_bura ?? d.bura), (a === "x" || a === "xy") && delete c.align_x, (a === "y" || a === "xy") && delete c.align_y;
 		let l = r(c) && i.style !== void 0 ? {
 			...i,
-			style: i.style ? j(c.style, i.style) : ""
+			style: i.style ? M(c.style, i.style) : ""
 		} : i;
 		return Object.assign(c, l), D(e, o, s);
 	}),
@@ -298,7 +298,7 @@ var N = S()((e, t) => ({
 	getPagesJson: () => {
 		let e = t(), { aPage: n, foreIdx: r } = e.trans ? {
 			...e,
-			...A(e, e.trans.aLayNm)
+			...j(e, e.trans.aLayNm)
 		} : e;
 		return JSON.stringify({
 			aPage: n,
@@ -306,10 +306,10 @@ var N = S()((e, t) => ({
 		});
 	},
 	enableEvent: ({ nm: t, enabled: n }) => e((e) => O(e, "both", (e) => {
-		M(e, t, "txt").enabled = n;
+		N(e, t, "txt").enabled = n;
 	})),
 	clearTxtLay: ({ nm: t, page: n, clearFilter: r }) => e((e) => O(e, n, (e) => {
-		let n = M(e, t, "txt");
+		let n = N(e, t, "txt");
 		n.aBtn.length > 0 && (n.aBtn = []);
 		for (let e of w) delete n[e];
 		r && delete n.aFlt;
@@ -430,6 +430,46 @@ var N = S()((e, t) => ({
 		};
 		return O(e, n, (e) => k(e, t, l));
 	}),
+	fillPic: ({ nm: t, fn: n, src: r, aFace: i }) => e((e) => A(e, t, (e) => {
+		if (!a(e)) return e;
+		let t = e.fn === n && !e.src && r !== "", o = (e) => e.src ? void 0 : i.find((t) => t.fn === e.fn && t.src);
+		return !t && !e.aFace?.some(o) ? e : {
+			...e,
+			...t ? { src: r } : {},
+			...e.aFace ? { aFace: e.aFace.map((e) => {
+				let t = o(e);
+				return t ? {
+					...e,
+					src: t.src
+				} : e;
+			}) } : {}
+		};
+	})),
+	fillBPic: ({ nm: t, fn: n, src: i }) => e((e) => A(e, t, (e) => r(e) && e.b_pic === n && !e.b_src && i ? {
+		...e,
+		b_src: i
+	} : e)),
+	fillBtnPic: ({ layerNm: t, nm: n, pic: i, src: a, b_pic: o, b_src: s }) => e((e) => A(e, t, (e) => {
+		if (!r(e)) return e;
+		let t = !1, c = e.aBtn.map((e) => {
+			if (e.nm !== n || !e.sty) return e;
+			let r = {
+				...a && e.sty.pic === i && !e.sty.src ? { src: a } : {},
+				...s && e.sty.b_pic === o && !e.sty.b_src ? { b_src: s } : {}
+			};
+			return Object.keys(r).length === 0 ? e : (t = !0, {
+				...e,
+				sty: {
+					...e.sty,
+					...r
+				}
+			});
+		});
+		return t ? {
+			...e,
+			aBtn: c
+		} : e;
+	})),
 	fillFxTex: (t, n) => e((e) => {
 		let r = (e) => e.tex === t && !e.texSrc;
 		return { aPage: e.aPage.map((e) => e.map((e) => a(e) && e.aFx?.some(r) ? {
@@ -441,11 +481,11 @@ var N = S()((e, t) => ({
 		} : e)) };
 	}),
 	chgStr: ({ nm: t, page: n, str: r, aCh: i, hard: a }) => e((e) => O(e, n, (e) => {
-		let n = M(e, t, "txt");
+		let n = N(e, t, "txt");
 		n.str = r, n.aCh = i, a && (n.clrGen = (n.clrGen ?? 0) + 1);
 	})),
 	trans: null,
-	startTrans: ({ aLayNm: t, time: n, ruleSrc: r, vague: i, glslSrc: a }) => e((e) => n <= 0 ? A(e, t) : { trans: {
+	startTrans: ({ aLayNm: t, time: n, ruleSrc: r, vague: i, glslSrc: a }) => e((e) => n <= 0 ? j(e, t) : { trans: {
 		seq: (e.trans?.seq ?? 0) + 1,
 		aLayNm: t,
 		time: n,
@@ -453,7 +493,7 @@ var N = S()((e, t) => ({
 		...i === void 0 ? {} : { vague: i },
 		...a === void 0 ? {} : { glslSrc: a }
 	} }),
-	finishTrans: () => e((e) => e.trans ? A(e, e.trans.aLayNm) : {}),
+	finishTrans: () => e((e) => e.trans ? j(e, e.trans.aLayNm) : {}),
 	quake: null,
 	startQuake: ({ hmax: t, vmax: n }) => e((e) => ({ quake: {
 		seq: (e.quake?.seq ?? 0) + 1,
@@ -484,10 +524,10 @@ var N = S()((e, t) => ({
 	setSkipping: (t) => e(() => ({ skipping: t })),
 	wait: null,
 	setWait: (t) => e(() => ({ wait: t }))
-})), P = N.getState();
-function F() {
-	N.setState(P, !0);
+})), F = P.getState();
+function I() {
+	P.setState(F, !0);
 }
-export { T as DEF_BTN_FONT, h as n, F as resetStore, C as t, N as useStore };
+export { T as DEF_BTN_FONT, h as n, I as resetStore, C as t, P as useStore };
 
 //# sourceMappingURL=store.js.map

@@ -1750,8 +1750,7 @@ export class ScriptMng {
 			? this.sys.cfg.searchPath(fn, SEARCH_PATH_ARG_EXT.SP_GSM)
 			: '';
 	}
-	// crypto時、復号完了が別の停止点に追い越されていないかの見張り（#picReqSeqと同じ役目。
-	// setWait(null)でもクリアする）
+	// crypto時、復号完了が別の停止点に追い越されていないかの見張り（setWait(null)でもクリアする）
 	#waitBreakNm: string | undefined;
 
 	// 画像のパス解決（path.json）。見つからなければ知らせて空を返す。
@@ -1814,23 +1813,6 @@ export class ScriptMng {
 	//	**storeのtrans.ruleSrcは差し替えない**：差し替えるとStage側の演出が最初からやり直しになる。
 	//	使う側（Stage）がここで解決する
 	resolveRuleSrc(url: string): Promise<string> {return this.#decryptPic(url)}
-	// chgPicの非同期解決が追い越されたとき、古い方でstoreを上書きしないための世代カウンタ
-	//	（key: `${nm}:${page}`）
-	readonly #picReqSeq = new Map<string, number>();
-	// chgBPic（文字レイヤ枠画像）版の#picReqSeq。chgPicと同じ`${nm}:${page}`キーを使い回すと
-	//	同一レイヤへ[lay fn=]と[lay b_pic=]が連続で来た時に互いを誤って「追い越された」と
-	//	判定しかねないので別マップにする
-	readonly #bPicReqSeq = new Map<string, number>();
-	// chgPic/chgBPic/chgFxはpage（'fore'|'back'という論理名）をstore側のpickPage()がその場のforeIdxで
-	//	都度解決する。crypto:true構成の復号待ち（Promise.then）の間に[trans]が挟まりforeIdxが反転すると、
-	//	開始時点で意図した物理面と逆へ書き込んでしまう（例：裏面へ仕込んだはずの画像が、反転後は新しい表面
-	//	＝画面に見えない側に書かれ、見えている新しい表面には反映されないまま＝真っ暗になる）。
-	//	#pageIdx()で開始時点の物理面（wantIdx）を固定し、.then()側は完了時点のforeIdxからその物理面に
-	//	対応する論理名を引き直すことで、間に挟まった[trans]の有無によらず狙った面へ書き込めるようにする
-	#fixPage(page: T_PAGE): ()=> T_PAGE {
-		const wantIdx = this.#pageIdx(page);
-		return ()=> wantIdx === this.$fncs.getForeIdx() ? 'fore' : 'back';
-	}
 	// 画像の先読み（本家SpritesMngのロード済みキャッシュ相当。todo.md参照）。crypto:true構成は
 	//	fetch→復号→Blob URL化に時間がかかり、[lay fn=]を跨いで一瞬空白が出ていた
 	//	（chgPicケースの#decryptPic呼び出し箇所のコメント参照）。次の停止点までに出てきそうな
@@ -1899,21 +1881,17 @@ export class ScriptMng {
 			// crypto時：復号にfetchを挟むため同期では返せない。まず空で確定させ、
 			//	Blob URL化でき次第差し替える（#preloadUpcomingPics()が事前に温めていれば、
 			//	ここでは新規fetchせず解決済み・解決中のPromiseを使い回すだけで済み、空白が縮む）。
-			//	連続して同じレイヤへ[lay fn=]が来た場合、後発を追い越して古い方が
-			//	上書きしないよう世代カウンタで捨てる
-			const key = `${act.nm}:${act.page}`;
-			const seq = (this.#picReqSeq.get(key) ?? 0) + 1;
-			this.#picReqSeq.set(key, seq);
+			//	差し込みは面を指さず、同じ画像名を待っている所を埋める（store fillPic）。
+			//	後から別の[lay fn=]が来た面は名前が違うので、古い方で上書きされない
 			this.$fncs.chgPic({nm: act.nm, page: act.page, fn: act.fn, src: '', isSheet, isMovie,
 				...(aFace && {aFace: aFace.map(f=> ({...f, src: ''}))})});
-			const resolvePage = this.#fixPage(act.page);
 			const dec = (fn: string, u: string)=> this.#decryptOr('lay', fn, this.#decryptPic(u));
 			const gen = this.#pageGen;
 			void Promise.all([dec(act.fn, src), ...(aFace?.map(f=> dec(f.fn, f.src)) ?? [])])
 			.then(([dSrc = '', ...aFaceSrc])=> {
-				if (gen !== this.#pageGen || this.#picReqSeq.get(key) !== seq) return;	// 追い越された
-				this.$fncs.chgPic({nm: act.nm, page: resolvePage(), fn: act.fn, src: dSrc, isSheet, isMovie,
-					...(aFace && {aFace: aFace.map((f, i)=> ({...f, src: aFaceSrc[i] ?? ''}))})});
+				if (gen !== this.#pageGen) return;	// ページが差し替わった
+				this.$fncs.fillPic({nm: act.nm, fn: act.fn, src: dSrc,
+					aFace: aFace?.map((f, i)=> ({fn: f.fn, src: aFaceSrc[i] ?? ''})) ?? []});
 			});
 			break;
 		}
@@ -1938,15 +1916,11 @@ export class ScriptMng {
 			// crypto時：chgPicケースと同じく、まず空で確定させてから#decryptPic()で差し替える
 			//	（#resolveSPages()は復号済みで確定させるが、ライブ経路は#decryptPic()を
 			//	通していなかった＝非対称だった不具合。世代カウンタで追い越しに備えるのもchgPicと同じ）
-			const key = `${act.nm}:${act.page}`;
-			const seq = (this.#bPicReqSeq.get(key) ?? 0) + 1;
-			this.#bPicReqSeq.set(key, seq);
 			this.$fncs.chgBPic({nm: act.nm, page: act.page, fn: act.fn, src: ''});
-			const resolveBPage = this.#fixPage(act.page);
 			const gen = this.#pageGen;
 			void this.#decryptOr('lay b_pic', act.fn, this.#decryptPic(src)).then(dSrc=> {
-				if (gen !== this.#pageGen || this.#bPicReqSeq.get(key) !== seq) return;	// 追い越された
-				this.$fncs.chgBPic({nm: act.nm, page: resolveBPage(), fn: act.fn, src: dSrc});
+				if (gen !== this.#pageGen) return;	// ページが差し替わった
+				this.$fncs.fillBPic({nm: act.nm, fn: act.fn, src: dSrc});
 			});
 			break;
 		}
@@ -2015,15 +1989,15 @@ export class ScriptMng {
 			const resolvedNm = this.$fncs.addBtn({layerNm: act.layerNm, page: act.page, ...(act.nm !== undefined ? {nm: act.nm} : {}), text: act.text, label: act.label, ...(act.call !== undefined ? {call: act.call} : {}), ...(act.fn !== undefined ? {fn: act.fn} : {}), ...(act.arg !== undefined ? {arg: act.arg} : {}), ...(act.url !== undefined ? {url: act.url} : {}), ...(sty !== undefined ? {sty} : {})});
 
 			if (needDecrypt) {
-				const resolvePage = this.#fixPage(act.page);
 				const gen = this.#pageGen;
 				void Promise.all([
 					picPath !== undefined ? this.#decryptOr('button pic', act.sty?.pic ?? '', this.#decryptPic(picPath)) : undefined,
 					bPicPath !== undefined ? this.#decryptOr('button b_pic', act.sty?.b_pic ?? '', this.#decryptPic(bPicPath)) : undefined,
 				]).then(([src, b_src])=> {
 					if (gen !== this.#pageGen) return;	// ページが差し替わった
-					this.$fncs.chgBtnPic({layerNm: act.layerNm, page: resolvePage(), nm: resolvedNm,
-						...(src !== undefined ? {src} : {}), ...(b_src !== undefined ? {b_src} : {})});
+					this.$fncs.fillBtnPic({layerNm: act.layerNm, nm: resolvedNm,
+						...(act.sty?.pic !== undefined && src !== undefined ? {pic: act.sty.pic, src} : {}),
+						...(act.sty?.b_pic !== undefined && b_src !== undefined ? {b_pic: act.sty.b_pic, b_src} : {})});
 				});
 			}
 			break;

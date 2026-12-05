@@ -55,9 +55,15 @@ type T_STATE = {
 	chgStr	: (arg: T_CHGSTR)=> void,
 	// 戻り値は確定したボタン名（[button nm=…]省略時はここで通し番号を振るため、
 	//	呼び出し側は実際に使われた名前を知りようが無い。crypto:true構成でpic/b_picの
-	//	復号完了後、chgBtnPic()で対象ボタンを引き直すのに使う）
+	//	復号完了後、fillBtnPic()で対象ボタンを引き直すのに使う）
 	addBtn	: (arg: T_ADDBTN)=> string,
-	chgBtnPic: (arg: T_CHGBTNPIC)=> void,
+	// crypto:true構成の復号が済んだ画像を、**同じ画像を待っている所すべて**（表裏とも）へ入れる。
+	//	面（fore/back・物理添字）を覚えて書き戻すと、待ちの間の[trans]で行き先がずれる：
+	//	別レイヤの[trans]は対象外レイヤの表裏を入れ替えるので物理添字が対応せず、
+	//	対象レイヤの[trans]は復号前の写しを新しい裏に作る
+	fillPic		: (arg: T_FILLPIC)=> void,
+	fillBPic	: (arg: T_FILLBPIC)=> void,
+	fillBtnPic	: (arg: T_FILLBTNPIC)=> void,
 
 	// 文字出現・消去演出の定義表（[ch_in_style]/[ch_out_style]）。本家は TxtStage の
 	//	staticな連想配列で、CSSの`@keyframes`をスタイルシートへ挿す。こちらはWeb Animations APIで
@@ -319,21 +325,31 @@ export type T_ADDBTN = {
 	url?	: string;	// [button url=...]指定時：ラベルへ飛ばず別タブでURLを開く（fn・labelより優先。本家 Main.ts:179）
 	sty?	: T_BTN_STY;	// 配置・寸法・変形（書かれた属性だけ）
 }
-// crypto:true構成での[button pic=/b_pic=]復号待ち専用（addBtnのfire-and-forget差し替え。
-//	[lay fn=]のchgPic/chgBPicと同じ「まず空で確定、Blob URL化でき次第差し替える」流儀）。
-//	対象がclear_lay等で既に消えていたら何もしない（ScriptMng.ts参照）
-export type T_CHGBTNPIC = {
-	layerNm	: string;
-	page	: T_PAGE;
+// crypto:true構成の復号待ちを埋める引数（fillPic/fillBPic/fillBtnPic）。fnは待っている論理名
+export type T_FILLPIC = {
 	nm		: string;
+	fn		: string;
+	src		: string;
+	aFace	: {fn: string; src: string}[];
+};
+export type T_FILLBPIC = {
+	nm		: string;
+	fn		: string;
+	src		: string;
+};
+export type T_FILLBTNPIC = {
+	layerNm	: string;
+	nm		: string;
+	pic?	: string;
 	src?	: string;
+	b_pic?	: string;
 	b_src?	: string;
-}
+};
 
 // [button]の既定フォント（本家 CmnInterface.ts:349 の sn.button.fontFamily と同じHiragino系スタック）
 export const DEF_BTN_FONT = `'Hiragino Sans', 'Hiragino Kaku Gothic ProN', '游ゴシック Medium', meiryo, sans-serif`;
 
-export type T_INIT_FNCS = Readonly<Pick<T_STATE, 'addLayer'|'chgPic'|'chgBAlpha'|'chgBPic'|'chgBackClear'|'setBackAlpha'|'setBtnFont'|'chgStr'|'chgLay'|'defChStyle'|'setChWait'|'setAutowc'|'getLaySty'|'getForeIdx'|'getPages'|'getPagesJson'|'replace'|'clearLay'|'clearTxtLay'|'moveLay'|'chgFilter'|'chgFx'|'fillFxTex'|'enableEvent'|'addBtn'|'chgBtnPic'|'addTitle'|'toggleFullScr'|'setWait'|'requestSkip'|'setSkipping'|'startTrans'|'finishTrans'|'startQuake'|'finishQuake'|'setReadBack'|'setStyPaging'|'setNextChHint'>
+export type T_INIT_FNCS = Readonly<Pick<T_STATE, 'addLayer'|'chgPic'|'chgBAlpha'|'chgBPic'|'chgBackClear'|'setBackAlpha'|'setBtnFont'|'chgStr'|'chgLay'|'defChStyle'|'setChWait'|'setAutowc'|'getLaySty'|'getForeIdx'|'getPages'|'getPagesJson'|'replace'|'clearLay'|'clearTxtLay'|'moveLay'|'chgFilter'|'chgFx'|'fillFxTex'|'enableEvent'|'addBtn'|'fillPic'|'fillBPic'|'fillBtnPic'|'addTitle'|'toggleFullScr'|'setWait'|'requestSkip'|'setSkipping'|'startTrans'|'finishTrans'|'startQuake'|'finishQuake'|'setReadBack'|'setStyPaging'|'setNextChHint'>
 	// 文字送り演出（Web Animations API）実行中かの最新値。オート読み・既読スキップの待ち時間カウント開始を
 	//	演出完了まで遅らせるため（ScriptMng#scheduleResume）。isTypingはstateの値そのものだと
 	//	attachTsx時点のスナップショットで固まってしまうので、関数越しに読む
@@ -370,6 +386,17 @@ function eachTargetLay(aLay: T_LAY[], aLayNm: readonly string[] | null | undefin
 		if (! e) throw `存在しないレイヤ ${nm} です`;
 		fn1(e);
 	}
+}
+// 表裏両面の、指定名のレイヤを差し替える（fillPic系）。fncが同じ物を返せば変化なし
+function fillLays(s: T_STATE, nm: string, fnc: (e: T_LAY)=> T_LAY): Partial<T_STATE> {
+	let hit = false;
+	const aPage = s.aPage.map(a=> a.map(e=> {
+		if (e.nm !== nm) return e;
+		const e2 = fnc(e);
+		hit ||= e2 !== e;
+		return e2;
+	})) as [T_LAY[], T_LAY[]];
+	return hit ? {aPage} : {};
 }
 // [trans]の完了処理（本家 LayerMng.ts:612 comp()）。呼ぶのは finishTrans と、
 //	演出なし（time<=0）の startTrans。foreIdxの反転とレイヤの入れ替え・複製をまとめてやる
@@ -480,16 +507,6 @@ export const useStore = create<T_STATE>()((set, get)=> ({	// わざとカーリ�
 		});
 		return nm!;	// set()の中で確定させた値（未指定時の通し番号込み）をそのまま返す
 	},
-	// crypto:true構成で[button pic=/b_pic=]の復号が遅れて届いたときの差し替え専用（ScriptMng.ts参照）。
-	//	対象ボタンが[clear_lay]等で既に消えていたら何もしない
-	chgBtnPic: ({layerNm, page, nm, src, b_src}: T_CHGBTNPIC)=> set(s=> {
-		const {idx, aLay} = pickPage(s, page);
-		const e = findLay(aLay, layerNm, 'txt');
-		const btn = e.aBtn.find(b=> b.nm === nm);
-		if (! btn?.sty) return {};
-		btn.sty = {...btn.sty, ...(src !== undefined ? {src} : {}), ...(b_src !== undefined ? {b_src} : {})};
-		return putPage(s, idx, aLay);
-	}),
 	chgPic	: ({nm, page, fn, src, isSheet, isMovie, aFace}: T_CHGPIC)=> set(s=> {
 		const {idx, aLay} = pickPage(s, page);
 		const e = findLay(aLay, nm, 'grp');
@@ -760,6 +777,35 @@ export const useStore = create<T_STATE>()((set, get)=> ({	// わざとカーリ�
 		};
 		return mutatePages(s, page, aLay=> eachTargetLay(aLay, aLayNm, chg1));
 	}),
+	fillPic: ({nm, fn, src, aFace}: T_FILLPIC)=> set(s=> fillLays(s, nm, e=> {
+		if (! isGrpLay(e)) return e;
+
+		const base = e.fn === fn && ! e.src && src !== '';
+		const face = (f: {fn: string; src: string})=> f.src ? undefined : aFace.find(g=> g.fn === f.fn && g.src);
+		if (! base && ! e.aFace?.some(face)) return e;
+
+		return {...e, ...base ? {src} : {},
+			...e.aFace ? {aFace: e.aFace.map(f=> {const g = face(f); return g ? {...f, src: g.src} : f})} : {}};
+	})),
+	fillBPic: ({nm, fn, src}: T_FILLBPIC)=> set(s=> fillLays(s, nm, e=>
+		isTxtLay(e) && e.b_pic === fn && ! e.b_src && src ? {...e, b_src: src} : e)),
+	// 対象ボタンが[clear_lay]等で既に消えていたら何もしない
+	fillBtnPic: ({layerNm, nm, pic, src, b_pic, b_src}: T_FILLBTNPIC)=> set(s=> fillLays(s, layerNm, e=> {
+		if (! isTxtLay(e)) return e;
+
+		let hit = false;
+		const aBtn = e.aBtn.map(b=> {
+			if (b.nm !== nm || ! b.sty) return b;
+			const add = {
+				...src && b.sty.pic === pic && ! b.sty.src ? {src} : {},
+				...b_src && b.sty.b_pic === b_pic && ! b.sty.b_src ? {b_src} : {},
+			};
+			if (Object.keys(add).length === 0) return b;
+			hit = true;
+			return {...b, sty: {...b.sty, ...add}};
+		});
+		return hit ? {...e, aBtn} : e;
+	})),
 	fillFxTex: (tex: string, texSrc: string)=> set(s=> {
 		const wait = (f: T_FX)=> f.tex === tex && ! f.texSrc;
 		return {aPage: s.aPage.map(a=> a.map(e=> isGrpLay(e) && e.aFx?.some(wait)

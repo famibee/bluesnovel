@@ -85,6 +85,8 @@ const SN = `; 暗号化アセット（sys.arg.crypto）のリソース検査用�
 [event global=true key=u label=*rule2]
 [event global=true key=x label=*fxw]
 [event global=true key=z label=*tex2]
+[event global=true key=v label=*swap]
+[event global=true key=b label=*copy]
 はじめ。[p]
 
 ; 暗号化画像 → ts/Crypto.ts の decryptPicUrl が fetch→decAB→Blob URL 化する
@@ -192,6 +194,26 @@ const SN = `; 暗号化アセット（sys.arg.crypto）のリソース検査用�
 [def_fx name=tex2only glsl="uniform sampler2D uTex2; void main() {gl_FragColor = texture2D(uTex2, vTextureCoord);}"]
 [add_fx layer=bg fx=tex2only tex=slow]
 てくす。[s]
+
+; vキー：裏ページへ置いた画像の復号待ちに、別のレイヤの[trans]（foreIdxだけが反転する）が挟まる
+*swap
+[er]
+[add_lay layer=ovl class=grp]
+[lay layer=bg page=back fn=slow]
+[lay layer=mes page=back b_pic=slow]
+[button layer=mes page=back nm=b3 pic=slow label=*swap]
+[trans layer=ovl time=0]
+まち。[l]
+[trans layer=bg,mes time=0]
+でた。[s]
+
+; bキー：復号待ちのまま、そのレイヤ自身を[trans]する（新しい裏には復号前の写しができる）
+*copy
+[er]
+[lay layer=bg page=back fn=slow]
+[lay layer=mes page=back b_pic=slow]
+[trans layer=bg,mes time=0]
+うつし。[s]
 
 ; uキー：同じルール画像を2度使う
 *rule2
