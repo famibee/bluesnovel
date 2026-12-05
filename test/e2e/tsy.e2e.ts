@@ -229,3 +229,19 @@ test('[tsy chain=]の後続は、path=の区間をまたいでも始まり、開
 	await expect.poll(async ()=> mesStr(page), {timeout: 5_000}).toBe('ていし');
 	expect(await layNum(page, 'c2', 'left')).toBe(77);
 });
+
+test('[wait_tsy]中の[event]ジャンプ先の停止点を、元のトゥイーンの終了が越えない', async ({page})=> {
+	await toSueoki(page);
+	for (const s of ['かたづけ', 'けし', 'れんさ', 'ていし']) {
+		await page.keyboard.press('Space');
+		await expect.poll(async ()=> mesStr(page), {timeout: 5_000}).toBe(s);
+		await waitIdle(page);
+	}
+	await page.keyboard.press('Space');	// [tsy time=1500]→[wait_tsy canskip=false]
+	await expect.poll(async ()=> mesStr(page)).toBe('');
+	await page.keyboard.press('j');
+	await expect.poll(async ()=> mesStr(page), {timeout: 1_000}).toBe('とびさき');
+	await expect.poll(async ()=> layNum(page, 'j1', 'left'), {timeout: 5_000}).toBe(100);
+	await page.waitForTimeout(300);
+	expect(await mesStr(page)).toBe('とびさき');
+});

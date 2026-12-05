@@ -730,6 +730,9 @@ export class ScriptMng {
 			this.myTrace(`[button]/[event] ジャンプ先エラー fn:${fn || engine.fn} ${String(e)}`, 'ET');
 			return;
 		}
+		// 割り込まれた[wait_tsy]/[wait_fx]の待ちは下ろす。残すと、飛び先の停止点をトゥイーン終了が
+		//	勝手に越える。callは[return]で待ちタグを再実行するので、そこで待ち直す
+		if (this.#curWait?.bypassOnCall) this.#curWait = undefined;
 		this.#goSafe(true);
 	}
 
@@ -1429,20 +1432,11 @@ export class ScriptMng {
 	// tries：直前の[lay fn=…]が同じstep()内でストアを更新しただけの場合、Reactの描画コミット
 	//	（GrpLayerが実際に<video>をマウントする。特にStage.tsx初回マウント直後は
 	//	lazy()チャンク読込待ちで遅れうる）がまだ済んでいないことがある。
-	//	見つからない間はrAFで数フレームだけ待ち直し、それでも見つからなければ
+	//	見つからない間はrAFで30フレームまで待ち直し、それでも見つからなければ
 	//	「そのfnは置かれていない」とみなして待たない（本家 tag.htmlの「無ければ待たない」通り）
-	#waitVideoPlay(fn: string, canskip: boolean, stop: boolean, tries = 30) {
+	#waitVideoPlay(fn: string, canskip: boolean, stop: boolean) {
 		const ve = this.#findVideo(fn);
-		if (! ve) {
-			if (tries > 0) {
-				const gen = this.#pageGen;	// 待ち直す間に[load]/[page]したら、この[wv]は終わり
-				requestAnimationFrame(()=> {if (gen === this.#pageGen) this.#waitVideoPlay(fn, canskip, stop, tries - 1)});
-				return;
-			}
-			this.#goSafe();
-			return;
-		}
-		if (ve.loop || ve.ended) {
+		if (ve && (ve.loop || ve.ended)) {
 			if (ve.ended && stop) this.#stopVideo(ve);
 			this.#goSafe();
 			return;
@@ -1450,7 +1444,7 @@ export class ScriptMng {
 		// GrpLayer は不可視 back ページの <video> を pause する（backpage-perf.md）。[wv] は
 		//	「終わるまで待つ」タグなので、待ち対象が止まっていたら可視状態に関わらず前へ進める
 		//	（本家は pixi Sprite が要素を握り続け常に再生完了する。その挙動へ寄せる）
-		if (ve.paused) void ve.play().catch(()=> {});
+		if (ve?.paused) void ve.play().catch(()=> {});
 
 		// 'ended'イベント購読ではなくrAFでの毎フレームポーリングにする。理由：
 		//	[trans layer=]は対象外レイヤ（動画含む）をback側divにも複製表示する
@@ -1463,22 +1457,28 @@ export class ScriptMng {
 		//	`#findVideo()`を毎フレーム呼び直せば、要素が差し替わっても常に最新のものを見られる。
 		//	待機中のクリック打ち切りは skip クロージャ。#curWait を先に下ろすので、走り続ける poll は
 		//	次フレームの kind/key ガードで自然に止まる
-		this.#armWait({kind: 'video', key: fn, canskip, bypassOnCall: false, skip: ()=> {
+		// 要素がまだ無くても先に待ちに入る（待ち直す間のクリックで二重に進まないように）
+		const w: T_WAIT = {kind: 'video', key: fn, canskip, bypassOnCall: false, skip: ()=> {
 			this.#curWait = undefined;	// 先に下ろす（旧 #skipVideoWait が #videoWaiting=undefined を先に置いていたのと同じ）
 			if (stop) {
 				const ve = this.#findVideo(fn);
 				if (ve) this.#stopVideo(ve);
 			}
 			this.#goSafe();
-		}});
+		}};
+		this.#armWait(w);
+		let found = Boolean(ve);
+		let tries = 30;
 		const poll = ()=> {
-			if (this.#curWait?.kind !== 'video' || this.#curWait.key !== fn) return;	// クリック等で既に打ち切り済み
+			if (this.#curWait !== w) return;	// クリック等で既に打ち切り済み
 			const cur = this.#findVideo(fn);
+			if (! cur && ! found && tries > 0) {--tries; requestAnimationFrame(poll); return}
 			if (! cur || cur.loop || cur.ended) {
 				if (cur?.ended && stop) this.#stopVideo(cur);
 				this.#resumeWait('video', fn, false);
 				return;
 			}
+			found = true;
 			if (cur.paused) void cur.play().catch(()=> {});	// back ページ化で pause されても待ち中は進める
 			requestAnimationFrame(poll);
 		};

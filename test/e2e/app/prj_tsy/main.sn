@@ -98,4 +98,15 @@
 [lay layer=c2 left=77]
 [wait_tsy name=pa canskip=false]
 [wait_tsy name=pb canskip=false]
-ていし[s]
+ていし[p]
+
+; [wait_tsy]中の[event]ジャンプ。飛び先の[l]を、元のトゥイーンの終了が勝手に越えない
+[add_lay layer=j1 class=grp]
+[lay layer=j1 left=0]
+[event key=j label=*jmp]
+[tsy layer=j1 time=1500 left=100]
+[wait_tsy layer=j1 canskip=false]
+こえた[s]
+
+*jmp
+[er]とびさき[l]こえてはいけない[s]
