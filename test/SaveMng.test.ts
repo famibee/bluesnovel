@@ -472,3 +472,14 @@ it('importで画像を戻せなくても、保存データは元へ戻す', asyn
 	await expect(sm.importData({sys: {'const.sn.cfg.ns': 'prj'}, mark: {'3': mark('new')}, kidoku: {}, storage: {}})).rejects.toContain('EPERM');
 	expect(Object.keys(JSON.parse(disk) as object)).toEqual(['1']);
 });
+
+it('importは、中身の欠けたファイルでも落ちない', async ()=> {
+	const sm = new SaveMng({...fakeSys}, 'prj');
+	await sm.load();
+	await expect(sm.importData({} as never)).rejects.toContain('別のゲーム');
+	await expect(sm.importData(null as never)).rejects.toContain('別のゲーム');
+
+	const o = await sm.importData({sys: {'const.sn.cfg.ns': 'prj'}} as never);
+	expect(o.mark).toEqual({});
+	expect(sm.getMark(1)).toBeUndefined();
+});

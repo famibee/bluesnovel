@@ -334,11 +334,12 @@ export class SaveMng {
 	}
 	// ファイルを読んだ後の取り込み
 	async importData(o: T_DATA4VARI, onWrite?: ()=> Promise<void>): Promise<T_DATA4VARI> {
-		const ns = o.sys['const.sn.cfg.ns'];
+		const ns = (<Partial<T_DATA4VARI> | null>o)?.sys?.['const.sn.cfg.ns'];	// 中身の欠けたファイルもある
 		if (ns !== this.ns) throw `別のゲーム【プロジェクト名=${String(ns)}】のプレイデータです`;
 
 		if (this.#locked) throw 'セーブデータを読めなかったので、読み込んでも保存できません';
-		o.storage = normKeys(o.storage ?? {});	// 本家が書いた／storage導入前のデータには無い
+		o = {...creData(), ...o};	// 欠けた分は空に（本家が書いた／storage導入前のデータにはstorageが無い）
+		o.storage = normKeys(o.storage);
 		// 画像と保存データの両方を書けて初めて取り込んだことにする（片方だけだと食い違う）
 		await onWrite?.();
 		const {userFiles} = this.sys;
