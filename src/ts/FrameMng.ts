@@ -241,6 +241,10 @@ export class FrameMng {
 				altKey: e.altKey, ctrlKey: e.ctrlKey, metaKey: e.metaKey, shiftKey: e.shiftKey,
 			}));
 		});
+		// ウインドウ切替（Alt+Tab等）でフォーカスが外れた時の blur も同じ事情：フォーカスが
+		//	フレーム内にあると blur はフレーム側の window へ飛ぶだけで、親の window（Main.tsx が
+		//	押下状態 const.sn.key.* を倒す所）へは来ない。押したまま離れたキーが残るので、親へ投げ直す
+		doc.defaultView?.addEventListener('blur', ()=> {globalThis.dispatchEvent(new Event('blur'))});
 		// 右クリックも同じ事情で投げ直す（本家も resvFlameEvent() でフレームbodyへ張る）。
 		//	テンプレの枠（アルバム・設定・履歴）は[event key=rightclick]で自分を閉じるので、
 		//	これが無いと枠の上で右クリックしても閉じられない

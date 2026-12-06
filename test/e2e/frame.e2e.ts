@@ -247,6 +247,24 @@ test('フレーム内で離したキーのkeyupも親へ中継され、const.sn.
 	await expect.poll(async ()=> traceText(page)).toContain('ctrl:false');
 });
 
+test('フレーム内にフォーカスがある時にウインドウを離れても、押したままのキーの状態が残らない', async ({page})=> {
+	await seeText(page, 'よみこんだ');
+	await advance(page, 'ひょうじ');
+	await waitIdle(page);
+	await page.frameLocator('#yesno').locator('#chk1').focus();
+
+	const ctrl = ()=> page.evaluate(()=> (globalThis as any).__sn.getVal('const.sn.key.control'));
+	await page.keyboard.down('Control');
+	await expect.poll(ctrl).toBe(true);
+	// Alt+Tab等でウインドウを離れると、blurはフォーカスのあるフレームの window へ来る
+	//	（親の window へは来ない）。実OSのウインドウ切替の代わりに、そのblurだけを再現する
+	await page.evaluate(()=> {
+		(document.getElementById('yesno') as HTMLIFrameElement).contentWindow!.dispatchEvent(new Event('blur'));
+	});
+	await expect.poll(ctrl).toBe(false);
+	await page.keyboard.up('Control');
+});
+
 test('フォーカスを持つフレームを[frame visible=false]で隠すと、フォーカスは本体へ戻る', async ({page})=> {
 	await seeText(page, 'よみこんだ');
 	for (const t of ['ひょうじ', 'とれた', 'うごかした', 'ふぉーかす', 'ふぉーかすぱっど',

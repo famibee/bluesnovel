@@ -138,7 +138,9 @@ var le = class e {
 					shiftKey: t.shiftKey
 				}));
 			});
-			i.addEventListener("contextmenu", (e) => {
+			i.defaultView?.addEventListener("blur", () => {
+				globalThis.dispatchEvent(new Event("blur"));
+			}), i.addEventListener("contextmenu", (e) => {
 				let t = e.target;
 				T(t) || T(t?.closest?.("label")?.control ?? null) ? this.hook.onNative() : (e.preventDefault(), document.dispatchEvent(new MouseEvent("contextmenu", {
 					bubbles: !0,
