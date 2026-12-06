@@ -5,33 +5,33 @@ import { copyFileSync as u, cpSync as d, renameSync as f, rmSync as p } from "no
 import m from "adm-zip";
 import { createHash as h } from "node:crypto";
 import { cp as g, mkdir as _, readFile as v, readdir as y, rename as b, rm as x, rmdir as S, stat as C, writeFile as w } from "node:fs/promises";
-import { basename as T, dirname as E, extname as D, relative as O, resolve as k, sep as A } from "node:path";
-import { pathToFileURL as j } from "node:url";
+import { basename as T, dirname as E, extname as D, isAbsolute as O, relative as k, resolve as A, sep as j } from "node:path";
+import { pathToFileURL as M } from "node:url";
 // src/UserFiles.ts
-var M = {
+var N = {
 	".png": "image/png",
 	".jpg": "image/jpeg",
 	".jpeg": "image/jpeg",
 	".webp": "image/webp"
-}, N = (e) => /^data_?\.json(\..*)?$/i.test(e.replace(/[. ]+$/, "")), P = (e) => e === ".DS_Store" || e.startsWith("._");
-function F(e, t) {
-	return e.subarray(0, 4).toString("hex") === "89504e47" ? "image/png" : e.subarray(0, 3).toString("hex") === "ffd8ff" ? "image/jpeg" : e.subarray(8, 12).toString("latin1") === "WEBP" ? "image/webp" : M[D(t).toLowerCase()] ?? "application/octet-stream";
-}
-async function I(e, t) {
-	await _(E(e), { recursive: !0 }), await w(e, Buffer.from(t.slice(t.indexOf(",") + 1), "base64"));
+}, P = (e) => /^data_?\.json(\..*)?$/i.test(e.replace(/[. ]+$/, "")), F = (e) => e === ".DS_Store" || e.startsWith("._");
+function I(e, t) {
+	return e.subarray(0, 4).toString("hex") === "89504e47" ? "image/png" : e.subarray(0, 3).toString("hex") === "ffd8ff" ? "image/jpeg" : e.subarray(8, 12).toString("latin1") === "WEBP" ? "image/webp" : N[D(t).toLowerCase()] ?? "application/octet-stream";
 }
 async function L(e, t) {
+	await _(E(e), { recursive: !0 }), await w(e, Buffer.from(t.slice(t.indexOf(",") + 1), "base64"));
+}
+async function R(e, t) {
 	await _(E(t), { recursive: !0 }), await b(e, t);
 }
-var R = class {
+var z = class {
 	#e;
 	constructor(e) {
-		this.#e = k(e);
+		this.#e = A(e);
 	}
 	#t(e) {
-		let t = k(this.#e, e);
-		if (!t.startsWith(this.#e + A)) throw Error(`userdata:/ の外は指定できません fn:${e}`);
-		if (N(O(this.#e, t))) throw Error(`保存データと同じ名前は指定できません fn:${e}`);
+		let t = A(this.#e, e);
+		if (!t.startsWith(this.#e + j)) throw Error(`userdata:/ の外は指定できません fn:${e}`);
+		if (P(k(this.#e, t))) throw Error(`保存データと同じ名前は指定できません fn:${e}`);
 		return t;
 	}
 	#n(e) {
@@ -50,18 +50,18 @@ var R = class {
 		let e = await this.#n(!0);
 		this.#i = !1;
 		let t = {};
-		return await Promise.all(e.filter((e) => e.isFile() && !P(e.name)).map(async (e) => {
-			let n = k(e.parentPath, e.name), r = O(this.#e, n).split(A).join("/");
-			if (!N(r)) try {
+		return await Promise.all(e.filter((e) => e.isFile() && !F(e.name)).map(async (e) => {
+			let n = A(e.parentPath, e.name), r = k(this.#e, n).split(j).join("/");
+			if (!P(r)) try {
 				let e = await v(n);
-				t[r] = `data:${F(e, r)};base64,${e.toString("base64")}`;
+				t[r] = `data:${I(e, r)};base64,${e.toString("base64")}`;
 			} catch (e) {
 				this.#r.add(n), console.error(`userdata:/ を読めません fn:${r}`, e);
 			}
 		})), t;
 	}
 	async put(e, t) {
-		await I(this.#t(e), t);
+		await L(this.#t(e), t);
 	}
 	#a;
 	#o(e, t) {
@@ -71,27 +71,27 @@ var R = class {
 		let t = Object.entries(e).map(([e, t]) => [this.#t(e), t]);
 		if (this.#i) throw Error("userdata:/ の一覧を読めなかったので、入れ替えません");
 		let n = new Set([...this.#r].map((e) => e.toLowerCase())), r = t.find(([e]) => n.has(e.toLowerCase()));
-		if (r) throw Error(`読めなかったファイルと同じ名前があるので、入れ替えません fn:${O(this.#e, r[0])}`);
+		if (r) throw Error(`読めなかったファイルと同じ名前があるので、入れ替えません fn:${k(this.#e, r[0])}`);
 		let i = String(Date.now()), a = this.#o("import", i), o = this.#o("old", i), s = this.#a = {
 			id: i,
 			aOld: [],
 			aNew: []
-		}, c = (e, t) => k(e, O(this.#e, t));
+		}, c = (e, t) => A(e, k(this.#e, t));
 		try {
-			for (let [e, n] of t) await I(c(a, e), n);
+			for (let [e, n] of t) await L(c(a, e), n);
 			await w(this.#o("swap", i), JSON.stringify({
 				sig: await this.#c(),
-				aNew: t.map(([e]) => O(this.#e, e))
+				aNew: t.map(([e]) => k(this.#e, e))
 			}));
 			let e = [];
 			for (let t of await this.#n(!0)) {
-				let n = k(t.parentPath, t.name);
-				N(O(this.#e, n)) || (t.isDirectory() ? e.push(n) : this.#r.has(n) || (await L(n, c(o, n)), s.aOld.push(n)));
+				let n = A(t.parentPath, t.name);
+				P(k(this.#e, n)) || (t.isDirectory() ? e.push(n) : this.#r.has(n) || (await R(n, c(o, n)), s.aOld.push(n)));
 			}
 			for (let t of e.sort((e, t) => t.length - e.length)) await S(t).catch((e) => {
 				if (e.code !== "ENOTEMPTY") throw e;
 			});
-			for (let [e] of t) await L(c(a, e), e).then(() => {
+			for (let [e] of t) await R(c(a, e), e).then(() => {
 				s.aNew.push(e);
 			}, (e) => {
 				if (e.code !== "ENOENT") throw e;
@@ -119,7 +119,7 @@ var R = class {
 		for (let e of r) await x(e, { force: !0 }).catch(() => {
 			++a;
 		});
-		for (let e of n) await L(k(i, O(this.#e, e)), e).catch(() => {
+		for (let e of n) await R(A(i, k(this.#e, e)), e).catch(() => {
 			++a;
 		});
 		if (a === 0) {
@@ -137,7 +137,7 @@ var R = class {
 		return this.rmAfter(e).catch((t) => console.error(`作業用の物を消せません ${e}`, t));
 	}
 	async #c() {
-		return (await Promise.all(["data.json", "data_.json"].map((e) => v(k(this.#e, e)).then((e) => h("sha1").update(e).digest("hex"), () => "-")))).join(" ");
+		return (await Promise.all(["data.json", "data_.json"].map((e) => v(A(this.#e, e)).then((e) => h("sha1").update(e).digest("hex"), () => "-")))).join(" ");
 	}
 	async #l() {
 		let e = E(this.#e), t = T(this.#e), n = await y(e).catch(() => []);
@@ -145,29 +145,29 @@ var R = class {
 			if (!r.startsWith(`${t}.swap-`)) continue;
 			let n = r.slice(`${t}.swap-`.length), i = this.#o("old", n);
 			try {
-				let { sig: t, aNew: a } = JSON.parse(await v(k(e, r), "utf8"));
+				let { sig: t, aNew: a } = JSON.parse(await v(A(e, r), "utf8"));
 				t === await this.#c() ? await this.#u(n, a) : await this.#s(i);
 			} catch (e) {
 				console.error(`退けた画像を戻せません。前の中身は ${this.#o("kept", n)} にあります`, e), await b(i, this.#o("kept", n)).catch((e) => console.error(e));
 			}
 			await this.#s(this.#o("swap", n));
 		}
-		for (let r of n) (r.startsWith(`${t}.import-`) || r.startsWith(`${t}.done-`)) && await this.#s(k(e, r));
+		for (let r of n) (r.startsWith(`${t}.import-`) || r.startsWith(`${t}.done-`)) && await this.#s(A(e, r));
 	}
 	async #u(e, t) {
 		let n = this.#o("old", e), r = this.#o("import", e), i = (e) => C(e).then(() => !0, (e) => {
 			if (e.code === "ENOENT") return !1;
 			throw e;
 		});
-		for (let e of t) await i(k(r, e)) || await x(this.#t(e), { force: !0 });
+		for (let e of t) await i(A(r, e)) || await x(this.#t(e), { force: !0 });
 		if (await i(n)) {
 			for (let e of await y(n, {
 				recursive: !0,
 				withFileTypes: !0
 			})) {
 				if (e.isDirectory()) continue;
-				let t = k(e.parentPath, e.name);
-				await L(t, k(this.#e, O(n, t)));
+				let t = A(e.parentPath, e.name);
+				await R(t, A(this.#e, k(n, t)));
 			}
 			await this.#s(n);
 		}
@@ -184,7 +184,7 @@ var R = class {
 			force: !0
 		});
 	}
-}, { appendFile: z, copy: B, ensureFile: V, existsSync: H, outputFile: U, remove: W, writeFile: G, readFile: K, ensureDir: q } = c, J = class e {
+}, { appendFile: B, copy: V, ensureFile: H, existsSync: U, outputFile: W, remove: G, writeFile: K, readFile: q, ensureDir: J } = c, Y = class e {
 	bw;
 	version;
 	static init(t) {
@@ -222,7 +222,7 @@ var R = class {
 				ok: n.ok,
 				ab: await n.arrayBuffer()
 			};
-		}), a.handle("existsSync", (e, t) => H(t)), a.handle("copy", (e, t, n) => B(t, n)), a.handle("remove", (e, t) => W(t)), a.handle("ensureFile", (e, t) => V(t)), a.handle("readFile", (e, t, n) => K(t, n)), a.handle("writeFile", (e, t, n, r) => G(t, n, r)), a.handle("appendFile", (e, t, n) => z(t, n).catch((e) => console.error(e))), a.handle("outputFile", (e, t, n) => U(t, n).catch((e) => console.error(e))), a.handle("win_close", () => t.close()), a.handle("win_setTitle", (e, n) => t.setTitle(n)), a.handle("showMessageBox", (e, r) => n.showMessageBox(t, r)), a.handle("showOpenDialog", (e, r) => n.showOpenDialog(t, r)), a.handle("capturePage", async (e, n, r, i, a) => {
+		}), a.handle("existsSync", (e, t) => U(t)), a.handle("copy", (e, t, n) => V(t, n)), a.handle("remove", (e, t) => G(t)), a.handle("ensureFile", (e, t) => H(t)), a.handle("readFile", (e, t, n) => q(t, n)), a.handle("writeFile", (e, t, n, r) => K(t, n, r)), a.handle("appendFile", (e, t, n) => B(t, n).catch((e) => console.error(e))), a.handle("outputFile", (e, t, n) => W(t, n).catch((e) => console.error(e))), a.handle("win_close", () => t.close()), a.handle("win_setTitle", (e, n) => t.setTitle(n)), a.handle("showMessageBox", (e, r) => n.showMessageBox(t, r)), a.handle("showOpenDialog", (e, r) => n.showOpenDialog(t, r)), a.handle("capturePage", async (e, n, r, i, a) => {
 			let o = (await t.webContents.capturePage(n)).resize({
 				width: r,
 				height: i,
@@ -237,12 +237,12 @@ var R = class {
 				return e.size > 0 && !e.has("storage") && r(), e;
 			}, r = () => {
 				let e = `${t.cwd}.honke-${t.name}`;
-				H(e) || (p(`${e}.tmp`, {
+				U(e) || (p(`${e}.tmp`, {
 					recursive: !0,
 					force: !0
 				}), d(t.cwd, `${e}.tmp`, { recursive: !0 }), f(`${e}.tmp`, e));
 			}, i = (e) => {
-				o = e, c = new R(t.cwd);
+				o = e, c = new z(t.cwd);
 			};
 			try {
 				return i(n()), "";
@@ -261,7 +261,7 @@ var R = class {
 			r.addLocalFolder(t), await r.writeZipPromise(n);
 		}), a.handle("unzip", async (e, t, n) => {
 			let r = new m(t);
-			await W(n), await q(n), r.extractAllTo(n, !0);
+			await G(n), await J(n), r.extractAllTo(n, !0);
 		}), a.handle("isSimpleFullScreen", () => t.simpleFullScreen), this.#t ? (a.handle("setSimpleFullScreen", (e, n) => {
 			this.#p = () => {}, t.setSimpleFullScreen(n), n || (t.setPosition(this.#r, this.#i), t.setContentSize(this.#a, this.#o)), this.#p = () => this.#m();
 		}), t.on("enter-full-screen", () => {
@@ -324,7 +324,7 @@ var R = class {
 	sendShutdown() {}
 	sendSaveWinInf(e) {}
 	openDevTools = () => {};
-}, Y = class {
+}, X = class {
 	#e = [];
 	#t = [];
 	on(e, t) {
@@ -336,11 +336,11 @@ var R = class {
 	dispose() {
 		this.#e.forEach((e) => r.removeAllListeners(e)), this.#e = [], this.#t.forEach((e) => r.removeHandler(e)), this.#t = [];
 	}
-}, X = class {
+}, Z = class {
 	send(e, t, ...n) {
 		e.send(t, ...n);
 	}
-}, Z = class t extends J {
+}, Q = class t extends Y {
 	static registerScheme(e = "app") {
 		a.registerSchemesAsPrivileged([{
 			scheme: e,
@@ -354,14 +354,14 @@ var R = class {
 	}
 	static handleScheme(e, t = "app") {
 		a.handle(t, (t) => {
-			let { pathname: n } = new URL(t.url), r = k(e, decodeURIComponent(n).replace(/^\/+/, ""));
-			return r !== e && !r.startsWith(e + "/") ? new Response("Forbidden", { status: 403 }) : i.fetch(j(r).toString());
+			let { pathname: n } = new URL(t.url), r = A(e, decodeURIComponent(n).replace(/^\/+/, "")), a = k(A(e), r);
+			return a === ".." || a.startsWith(".." + j) || O(a) ? new Response("Forbidden", { status: 403 }) : i.fetch(M(r).toString());
 		});
 	}
 	static initRenderer(n, r, i = "") {
 		let a, o = () => {};
 		try {
-			J.init(new Y()), a = new e({
+			Y.init(new X()), a = new e({
 				show: !1,
 				minWidth: 300,
 				minHeight: 300,
@@ -379,7 +379,7 @@ var R = class {
 		}
 		return a;
 	}
-	#e = new X();
+	#e = new Z();
 	sendShutdown() {
 		this.#e.send(this.bw.webContents, "shutdown");
 	}
@@ -387,6 +387,6 @@ var R = class {
 		this.#e.send(this.bw.webContents, "save_win_inf", e);
 	}
 };
-export { Z as appMain };
+export { Q as appMain };
 
 //# sourceMappingURL=appMain.js.map
