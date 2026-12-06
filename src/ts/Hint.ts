@@ -88,6 +88,7 @@ const STY_DEF = `position: fixed; background-color: #3c3225; color: white;`
 
 class HintMng {
 	#el?: HTMLElement;
+	#trg?: Element;	// 今の吹き出しの対象（DOMから外れたか調べる用）
 
 	#box(): HTMLElement {
 		if (this.#el) return this.#el;
@@ -104,6 +105,7 @@ class HintMng {
 	show(trg: Element, text: string, style = '', opt?: string) {
 		if (! text) return;
 
+		this.#trg = trg;
 		const el = this.#box();
 		el.textContent = text;
 		el.style.cssText = STY_DEF + style;
@@ -121,6 +123,9 @@ class HintMng {
 	}
 
 	hide() {if (this.#el) this.#el.hidden = true}
+	// 対象がホバー中にDOMから消える（[er]・[clear_lay]等）とmouseleaveが来ず吹き出しが残るので、
+	//	消した側がこれを呼んで畳む
+	hideIfDetached() {if (this.#trg && ! this.#trg.isConnected) this.hide()}
 }
 
 export const hintMng = new HintMng;

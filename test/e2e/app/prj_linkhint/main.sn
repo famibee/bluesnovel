@@ -1,0 +1,11 @@
+;E2E用シナリオ（linkhint.e2e.ts が使用）。
+;	[link hint=]にホバーしたまま[er]で本文が消えても、吹き出しが残らないこと
+[add_lay layer=mes class=txt]
+[current layer=mes]
+[link label=*x hint="せつめい"]リンク[endlink][l]
+[er]
+あとのぶん[l]
+[s]
+
+*x
+[s]

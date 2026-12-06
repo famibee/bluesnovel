@@ -10170,14 +10170,16 @@ function Mu(e, t, n) {
 }
 var Nu = "position: fixed; background-color: #3c3225; color: white; padding: 4px 8px; border-radius: 4px; font-size: 1.2em; z-index: 10000; pointer-events: none; user-select: none; white-space: pre;", Pu = new class {
 	#e;
-	#t() {
+	#t;
+	#n() {
 		if (this.#e) return this.#e;
 		let e = this.#e = document.createElement("div");
 		return e.className = "sn_hint", e.setAttribute("role", "tooltip"), e.hidden = !0, document.body.appendChild(e), e;
 	}
 	show(e, t, n = "", r) {
 		if (!t) return;
-		let i = this.#t();
+		this.#t = e;
+		let i = this.#n();
 		i.textContent = t, i.style.cssText = Nu + n, i.hidden = !1;
 		let a = e.getBoundingClientRect(), o = i.getBoundingClientRect(), s = {
 			width: window.innerWidth,
@@ -10187,6 +10189,9 @@ var Nu = "position: fixed; background-color: #3c3225; color: white; padding: 4px
 	}
 	hide() {
 		this.#e && (this.#e.hidden = !0);
+	}
+	hideIfDetached() {
+		this.#t && !this.#t.isConnected && this.hide();
 	}
 }();
 A();
@@ -10458,7 +10463,7 @@ function Vu({ cmn: { styChild: e, isDesignMode: t }, sty: n, nm: i, isFore: a, s
 		if (e) {
 			Me.current = null;
 			for (let t of e.anims) t.cancel();
-			e.el.remove();
+			e.el.remove(), Pu.hideIfDetached();
 		}
 	}, []), Pe = (0, W.useCallback)((e, t, n) => {
 		let r = Se.current, i = Ce.current;
@@ -10538,6 +10543,7 @@ function Vu({ cmn: { styChild: e, isDesignMode: t }, sty: n, nm: i, isFore: a, s
 	]), (0, W.useLayoutEffect)(() => {
 		let e = Ce.current;
 		if (!e) return;
+		queueMicrotask(() => Pu.hideIfDetached());
 		let { chWait: t, autowc: n } = H.getState();
 		++ke.current;
 		for (let e of Oe.current) e.cancel();

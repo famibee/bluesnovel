@@ -245,6 +245,7 @@ export default function TxtLayer({cmn: {styChild, isDesignMode}, sty, nm, isFore
 		ghostRef.current = null;
 		for (const a of g.anims) a.cancel();
 		g.el.remove();
+		hintMng.hideIfDetached();	// ゴースト内の[link]にホバー中だった場合
 	}, []);
 	// charsRef の現在の中身（禁則<br>ごと）をゴーストspanへ move して消去アニメを流す。
 	//	oldSpans/oldCh/oldDelays は move 前に控えたスナップショット（呼び出し側でリセットされる前の値）
@@ -329,6 +330,10 @@ export default function TxtLayer({cmn: {styChild, isDesignMode}, sty, nm, isFore
 	useLayoutEffect(()=> {
 		const el = charsRef.current;
 		if (! el) return;
+
+		// 本文が消える・差し替わる時、ホバー中の[link]の吹き出しが残らないよう、DOMの組み替えが
+		//	済んだ後（マイクロタスク）に対象が外れていないか見る
+		queueMicrotask(()=> hintMng.hideIfDetached());
 
 		// 新規追加文字の出現ディレイ計算にだけ使う（下記 added ループ）。購読はしない（上のコメント）
 		const {chWait, autowc} = useStore.getState();
