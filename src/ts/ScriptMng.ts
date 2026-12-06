@@ -1441,6 +1441,10 @@ export class ScriptMng {
 		if (! ti) {this.#sndMng.setVol(buf, volume); return}
 
 		const {act} = ti;
+		// 止める前提のフェード（[fadeoutse]等）は目標が0＝音は消えていく途中。そこへ別の音量を
+		//	差し込むと、消えるはずの音が途中で戻って鳴り続けた末に止まる。消え行く音の音量変更は捨てる
+		if (act.stop) return;
+
 		const el = performance.now() - ti.t0;
 		this.#beginFadeSnd({...act, volume,
 			delay: Math.max(0, act.delay - el),
