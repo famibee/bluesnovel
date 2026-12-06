@@ -10,7 +10,8 @@ import type {SAVE_WIN_INF, T_IpcEvents, T_IpcRendererEvent} from './preload';
 
 import {BrowserWindow, net, protocol} from 'electron';	// ギャラリーでエラーになる【error TS2503: Cannot find namespace 'Electron'.】ので const ではなく import の形に
 import {pathToFileURL} from 'node:url';
-import {isAbsolute, relative, sep, resolve as resolvePath} from 'node:path';
+import {resolve as resolvePath} from 'node:path';
+import {isUnderDir} from './isUnderDir';
 import {IpcListener, IpcEmitter} from './IpcMain'
 
 
@@ -32,10 +33,7 @@ export class appMain extends appMain_cmn {
 		protocol.handle(scheme, req=> {
 			const {pathname} = new URL(req.url);
 			const p = resolvePath(dirRenderer, decodeURIComponent(pathname).replace(/^\/+/, ''));
-			// dirRenderer配下か。区切りを決め打ちした startsWith(dirRenderer + '/') は、Windowsの
-			//	path.resolve が `\` 区切りを返すため常に偽になり、全リクエストが403になっていた
-			const rel = relative(resolvePath(dirRenderer), p);
-			if (rel === '..' || rel.startsWith('..' + sep) || isAbsolute(rel)) return new Response('Forbidden', {status: 403});
+			if (! isUnderDir(dirRenderer, p)) return new Response('Forbidden', {status: 403});
 
 			return net.fetch(pathToFileURL(p).toString());
 		});
