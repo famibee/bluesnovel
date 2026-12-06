@@ -18,6 +18,12 @@ export type T_FRM_ORDER = {
 export type T_FRM_VALS = {
     [name: string]: string | number | boolean;
 };
+export declare function path4Frm(v: string, dir: string): string;
+export declare function nativeKeyOf(t: EventTarget | null, key: string): 'always' | 'unlessRsv' | undefined;
+export type T_FRM_HOOK = {
+    isRsvKey(key: string): boolean;
+    onNative(): void;
+};
 export declare class FrameMng {
     #private;
     private readonly searchPath;
@@ -26,7 +32,8 @@ export declare class FrameMng {
     private readonly decAB;
     private readonly crypto;
     private readonly getUserData;
-    constructor(searchPath: T_SEARCHPATH, fetch: (url: string, init?: RequestInit) => Promise<Response>, dec: (ext: string, tx: string) => Promise<string>, decAB: (ab: ArrayBuffer) => Promise<ArrayBuffer>, crypto: boolean, getUserData: (path: string) => string | undefined);
+    private readonly hook;
+    constructor(searchPath: T_SEARCHPATH, fetch: (url: string, init?: RequestInit) => Promise<Response>, dec: (ext: string, tx: string) => Promise<string>, decAB: (ab: ArrayBuffer) => Promise<ArrayBuffer>, crypto: boolean, getUserData: (path: string) => string | undefined, hook?: T_FRM_HOOK);
     attachBox(el: HTMLElement): void;
     getDisabled(id: string): boolean;
     getSty(id: string): T_FRM_STY;

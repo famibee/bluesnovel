@@ -5,7 +5,7 @@ import { t as w } from "./react.js";
 import { a as T, c as E, d as D, f as O, i as k, l as A, m as j, modKeyName as M, n as N, o as P, p as F, r as I, s as L, setDesignMode as R, suppressClick as z, u as ee } from "./Main.js";
 import { a as te, i as B, n as V, o as ne } from "./Sprite.js";
 import { n as re, useStore as H } from "./store.js";
-import { t as U } from "./FocusMng.js";
+import { n as U } from "./keyName.js";
 // node_modules/react-use/esm/useToggle.js
 var W = /* @__PURE__ */ e(w()), ie = function(e, t) {
 	return typeof t == "boolean" ? t : !e;

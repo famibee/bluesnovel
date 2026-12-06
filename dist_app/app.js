@@ -269,14 +269,16 @@ async function d(e, t, n, r) {
 		await m(t, a + "-" + e, i, r), await h(n, r);
 		return;
 	}
-	let s = "", c = RegExp("^" + r.platform + "_"), l = Object.entries(i).flatMap(([e, n]) => {
-		if (typeof n != "object" || !c.test(e)) return [];
-		let { path: i, cn: a } = n;
-		return s += "\n- " + i, [m(t, e + "-" + a, i, r)];
-	});
+	let s = "", c = RegExp("^" + r.platform + "_"), l = Object.entries(i).flatMap(([e, t]) => typeof t != "object" || !c.test(e) ? [] : (s += "\n- " + t.path, [{
+		nm: e,
+		...t
+	}]));
 	n.message = `CPU = ${r.arch}\nに対応するファイルが見つかりません。同じOSのファイルをすべてダウンロードしますか？`, n.detail = `${String(l.length)} 個ファイルがあります` + s;
 	let { response: u } = await r.showMessageBox(n);
-	u > 0 || (await Promise.allSettled(l), await h(n, r));
+	if (u > 0) return;
+	let d = (await Promise.allSettled(l.map(({ nm: e, cn: n, path: i }) => m(t, e + "-" + n, i, r)))).find((e) => e.status === "rejected");
+	if (d) throw d.reason;
+	await h(n, r);
 }
 async function f(e, t, n) {
 	let r = await n.fetchText(e + `latest${n.isMac ? "-mac" : ""}.yml`);
@@ -306,7 +308,8 @@ async function p(e, t, n) {
 }
 async function m(e, t, n, r) {
 	let i = await r.fetchAb(e + t);
-	i.ok && await r.writeFile(r.downloadsDir + "/" + n, new DataView(i.ab));
+	if (!i.ok) throw `[update_check] アプリファイルが見つかりません url=${e + t}`;
+	await r.writeFile(r.downloadsDir + "/" + n, new DataView(i.ab));
 }
 async function h(e, t) {
 	e.buttons.pop(), e.message = `アプリ【${t.bookTitle}】の更新パッケージを\nダウンロードしました`, await t.showMessageBox(e);

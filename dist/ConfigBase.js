@@ -93,7 +93,7 @@ var r = class {
 	}
 	searchPath(t, n = "") {
 		if (!t) throw "[searchPath] fnが空です";
-		if (t.startsWith("http://")) return t;
+		if (/^https?:\/\//.test(t)) return t;
 		let r = t.match(this.#n), i = r ? r[1] ?? "" : t, a = r ? r[2] : "";
 		if (this.userFnTail) {
 			let e = i + "@@" + this.userFnTail;

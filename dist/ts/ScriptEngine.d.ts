@@ -488,7 +488,14 @@ export declare class ScriptEngine {
     get clearOnResume(): boolean;
     set clearOnResume(b: boolean);
     resetVolMulTalking(): void;
+    get isDuckingBgm(): boolean;
     get chWait(): number;
+    nowAutowc(): {
+        enabled: boolean;
+        h: {
+            [ch: string]: number;
+        };
+    };
     static readonly REG_NG4MAC_NM: RegExp;
     static readonly RESERVED_TAGS: Set<string>;
     static registerPlgTag(name: string, fnc: TTag): void;

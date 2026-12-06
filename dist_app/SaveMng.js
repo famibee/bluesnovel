@@ -173,27 +173,30 @@ var c = (e) => Object.fromEntries(Object.entries(e).map(([e, t]) => [s(e), t])),
 		})();
 		return this.importData(r, e);
 	}
-	async importData(e, t) {
-		let n = e.sys["const.sn.cfg.ns"];
-		if (n !== this.ns) throw `別のゲーム【プロジェクト名=${String(n)}】のプレイデータです`;
+	async importData(e, n) {
+		let r = e?.sys?.["const.sn.cfg.ns"];
+		if (r !== this.ns) throw `別のゲーム【プロジェクト名=${String(r)}】のプレイデータです`;
 		if (this.#n) throw "セーブデータを読めなかったので、読み込んでも保存できません";
-		e.storage = c(e.storage ?? {}), await t?.();
-		let { userFiles: r } = this.sys, i;
+		e = {
+			...t(),
+			...e
+		}, e.storage = c(e.storage), await n?.();
+		let { userFiles: i } = this.sys, a;
 		if (this.#s = !0, this.#d(async () => {
 			try {
-				await r?.replace(e.storage);
+				await i?.replace(e.storage);
 				try {
-					await this.#u(e)(), await r?.commit();
+					await this.#u(e)(), await i?.commit();
 				} catch (e) {
 					let t = "";
-					throw await r?.revert().catch((e) => {
+					throw await i?.revert().catch((e) => {
 						t = ` ／ ${String(e)}`;
 					}), await this.#u(this.#e)().catch((e) => console.error(e)), `${String(e)}${t}`;
 				}
 			} catch (e) {
-				i = { e };
+				a = { e };
 			}
-		}), await this.#c, this.#s = !1, i) throw this.flush(), `プレイデータを書けないので、読み込みを中止しました ${String(i.e)}`;
+		}), await this.#c, this.#s = !1, a) throw this.flush(), `プレイデータを書けないので、読み込みを中止しました ${String(a.e)}`;
 		return this.#e = e, this.#l(), e;
 	}
 };

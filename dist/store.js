@@ -10,7 +10,7 @@ var u = "、。，．）］｝〉」』】〕”〟ぁぃぅぇぉっゃゅょ�
 }, f = /* @__PURE__ */ new Map();
 function p(e) {
 	let t = f.get(e);
-	return t || (t = RegExp(`[${e}]`), f.set(e, t)), t;
+	return t || (t = RegExp(`[${e.replaceAll(/[\\\]^-]/g, "\\$&")}]`), f.set(e, t)), t;
 }
 function m(e, t, n) {
 	for (let t of n) if (e.includes(t)) throw `禁則の競合があります。文字 ${t} がぶら下げ と 行末禁則 の両方に含まれます`;
