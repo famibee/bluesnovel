@@ -3906,7 +3906,12 @@ function Rc(e) {
 		isMovie: Lc.test(e)
 	};
 }
-var zc = class _ {
+function zc(e) {
+	let t = Object.create(null);
+	for (let n of JSON.parse(e).aPage[0]) t[n.nm] = n.cls;
+	return t;
+}
+var Bc = class _ {
 	sys;
 	#e;
 	constructor(e) {
@@ -4083,7 +4088,10 @@ var zc = class _ {
 				this.#v = !0, this.#y();
 				let r = this.sys.crypto ? await this.#ct(n.mark.sPages, "page", !0) : n.mark.sPages;
 				if (this.#P) return;
-				t.restoreMarkPart(n.mark), this.$fncs.setAutowc(t.nowAutowc()), t.clearOnResume = n.clearOnResume, this.#ut(r), this.#L.setPageState(this.$fncs.getForeIdx(), !1), this.#L.playback(n.mark.hPlgLay, []), this.#G = !1, this.#g = void 0, t.switchScript(await this.#j(n.fn), "", n.idx);
+				t.restoreMarkPart({
+					...n.mark,
+					hLayCls: zc(r)
+				}), this.$fncs.setAutowc(t.nowAutowc()), t.clearOnResume = n.clearOnResume, this.#ut(r), this.#L.setPageState(this.$fncs.getForeIdx(), !1), this.#L.playback(n.mark.hPlgLay, []), this.#G = !1, this.#g = void 0, t.switchScript(await this.#j(n.fn), "", n.idx);
 			} catch (e) {
 				this.#v = !1, this.#Q(), this.myTrace(`[page] ${String(e)}`, "ET");
 				return;
@@ -4874,7 +4882,10 @@ var zc = class _ {
 				}
 				let r = this.sys.crypto ? await this.#ct(n.sPages, "load") : n.sPages;
 				if (this.#P) return;
-				if (t.restoreMarkPart(n), this.$fncs.setAutowc(t.nowAutowc()), this.#We(t), this.#ut(r), this.#L.setPageState(this.$fncs.getForeIdx(), !1), this.#L.playback(n.hPlgLay, []), this.#h.clear(), this.#g = void 0, this.#G = !1, e.t === "load" && e.doRec !== !1 && (this.#A = {
+				if (t.restoreMarkPart({
+					...n,
+					hLayCls: zc(r)
+				}), this.$fncs.setAutowc(t.nowAutowc()), this.#We(t), this.#ut(r), this.#L.setPageState(this.$fncs.getForeIdx(), !1), this.#L.playback(n.hPlgLay, []), this.#h.clear(), this.#g = void 0, this.#G = !1, e.t === "load" && e.doRec !== !1 && (this.#A = {
 					...n,
 					sPages: r
 				}), e.t === "load" && e.index !== void 0) {
@@ -5641,6 +5652,6 @@ var zc = class _ {
 		console.info("%c " + r, n);
 	};
 };
-export { zc as ScriptMng };
+export { Bc as ScriptMng };
 
 //# sourceMappingURL=ScriptMng.js.map

@@ -11392,35 +11392,39 @@ function id({ arg: { heStage: e, sys: t, scrMng: n }, onClick: i, prev: l, next:
 	`, be = (0, W.useRef)(null);
 	fe(() => {
 		n.attachFrameBox(be.current), n.attachStageBox(ue.current);
-	}), fe(() => {
+	});
+	let xe = (0, W.useRef)(u);
+	xe.current = u;
+	let Se = (0, W.useRef)(l);
+	Se.current = l, fe(() => {
 		let e = ue.current;
 		e.addEventListener("mousedown", () => m());
 		let t = (e) => {
-			e.preventDefault(), e.deltaY < 0 ? u() : l();
+			e.preventDefault(), e.deltaY < 0 ? xe.current() : Se.current();
 		};
 		return e.addEventListener("wheel", t, { passive: !1 }), () => e.removeEventListener("wheel", t);
 	});
-	let [xe, Se] = ae(!1);
+	let [Ce, we] = ae(!1);
 	de((e) => {
-		e.stopPropagation(), z(), y() || (Se(), R(!xe));
+		e.stopPropagation(), z(), y() || (we(), R(!Ce));
 	}, {
 		isPreventDefault: !0,
 		delay: 300
 	});
-	let Ce = (0, W.useRef)(null);
-	function we(e) {
-		Ce.current = {
+	let Te = (0, W.useRef)(null);
+	function Ee(e) {
+		Te.current = {
 			x: e.clientX,
 			y: e.clientY
 		};
 	}
-	function Te(e) {
-		let t = Ce.current;
-		if (Ce.current = null, !t || xe) return;
+	function De(e) {
+		let t = Te.current;
+		if (Te.current = null, !t || Ce) return;
 		let r = ue.current.getBoundingClientRect(), i = ed(e.clientX - t.x, e.clientY - t.y, r.width, r.height);
 		i && (z(), n.fireEvent((e.pointerType === "mouse" ? M(e.nativeEvent) : "") + i));
 	}
-	let { aMat: Ee, aBlur: De, aNoise: Oe } = (0, W.useMemo)(() => {
+	let { aMat: Oe, aBlur: ke, aNoise: Ae } = (0, W.useMemo)(() => {
 		let e = /* @__PURE__ */ new Map(), t = /* @__PURE__ */ new Map(), n = /* @__PURE__ */ new Map();
 		for (let r of f) for (let i of r) if (i.aFlt) {
 			for (let t of x(i.aFlt)) e.set(s(t), t);
@@ -11432,23 +11436,23 @@ function id({ arg: { heStage: e, sys: t, scrMng: n }, onClick: i, prev: l, next:
 			aBlur: [...t.values()],
 			aNoise: [...n.values()]
 		};
-	}, [f]), ke = (0, W.useMemo)(() => ({
+	}, [f]), je = (0, W.useMemo)(() => ({
 		sys: t,
 		styChild: td,
-		isDesignMode: xe,
-		sty4Moveable: xe ? {
+		isDesignMode: Ce,
+		sty4Moveable: Ce ? {
 			maxWidth: "auto",
 			maxHeight: "auto",
 			minWidth: "auto",
 			minHeight: "auto",
 			transform: "translate(0px, 0px) rotate(0deg)"
 		} : {}
-	}), [t, xe]);
+	}), [t, Ce]);
 	return /* @__PURE__ */ k("div", {
 		css: ge,
 		onClick: i,
-		onPointerDown: we,
-		onPointerUp: Te,
+		onPointerDown: Ee,
+		onPointerUp: De,
 		ref: ue,
 		children: [
 			h?.ruleSrc && !h.glslSrc && /* @__PURE__ */ I("svg", {
@@ -11490,12 +11494,12 @@ function id({ arg: { heStage: e, sys: t, scrMng: n }, onClick: i, prev: l, next:
 					})
 				})] })
 			}),
-			Ee.length > 0 && /* @__PURE__ */ I("svg", {
+			Oe.length > 0 && /* @__PURE__ */ I("svg", {
 				width: "0",
 				height: "0",
 				style: { position: "absolute" },
 				"aria-hidden": !0,
-				children: /* @__PURE__ */ I("defs", { children: Ee.map((e) => /* @__PURE__ */ I("filter", {
+				children: /* @__PURE__ */ I("defs", { children: Oe.map((e) => /* @__PURE__ */ I("filter", {
 					id: s(e),
 					colorInterpolationFilters: "sRGB",
 					x: "0",
@@ -11508,22 +11512,22 @@ function id({ arg: { heStage: e, sys: t, scrMng: n }, onClick: i, prev: l, next:
 					})
 				}, s(e))) })
 			}),
-			De.length > 0 && /* @__PURE__ */ I("svg", {
+			ke.length > 0 && /* @__PURE__ */ I("svg", {
 				width: "0",
 				height: "0",
 				style: { position: "absolute" },
 				"aria-hidden": !0,
-				children: /* @__PURE__ */ I("defs", { children: De.map((e) => /* @__PURE__ */ I("filter", {
+				children: /* @__PURE__ */ I("defs", { children: ke.map((e) => /* @__PURE__ */ I("filter", {
 					id: C(e),
 					children: /* @__PURE__ */ I("feGaussianBlur", { stdDeviation: d(e) })
 				}, C(e))) })
 			}),
-			Oe.length > 0 && /* @__PURE__ */ I("svg", {
+			Ae.length > 0 && /* @__PURE__ */ I("svg", {
 				width: "0",
 				height: "0",
 				style: { position: "absolute" },
 				"aria-hidden": !0,
-				children: /* @__PURE__ */ I("defs", { children: Oe.map((e) => {
+				children: /* @__PURE__ */ I("defs", { children: Ae.map((e) => {
 					let [t] = e, n = .5 - t / 2, r = `${String(t)} 0 0 0 ${String(n)}`;
 					return /* @__PURE__ */ k("filter", {
 						id: c(e),
@@ -11566,7 +11570,7 @@ function id({ arg: { heStage: e, sys: t, scrMng: n }, onClick: i, prev: l, next:
 					}, c(e));
 				}) })
 			}),
-			xe && /* @__PURE__ */ k(N, { children: [
+			Ce && /* @__PURE__ */ k(N, { children: [
 				/* @__PURE__ */ I("button", {
 					onClick: () => he(),
 					css: ye,
@@ -11591,7 +11595,7 @@ function id({ arg: { heStage: e, sys: t, scrMng: n }, onClick: i, prev: l, next:
 					trans: h,
 					masked: t === p && !!h?.ruleSrc && !h.glslSrc && F === h,
 					aLay: r,
-					cmn: ke,
+					cmn: je,
 					scrMng: n,
 					pgRef: b[t]
 				}, t);

@@ -924,8 +924,15 @@ export class ScriptEngine {
 	}
 	// [load]／[reload_script]での復元（本家 loadFromMark()）。
 	//	コールスタックとマクロ引数は捨てる＝しおりは常に最上位の位置を指しているため
-	restoreMarkPart(o: {hSave: {[k: string]: T_VAL_D}; aIfStk: number[]; hTxt?: {[nm: string]: string}; hTxtBk?: {[nm: string]: string}}) {
+	//	hLayCls＝しおりのページにあるレイヤ名→cls（ScriptMngがsPagesから作って渡す）。
+	//	#hLayClsは[add_lay]が実行された時にしか埋まらないので、起動し直してから読むと空のまま＝
+	//	プラグインレイヤーが'txt'扱いになり[lay]の待ち合わせが効かない。古いしおり等で渡されなければ触らない
+	restoreMarkPart(o: {hSave: {[k: string]: T_VAL_D}; aIfStk: number[]; hTxt?: {[nm: string]: string}; hTxtBk?: {[nm: string]: string}; hLayCls?: {[nm: string]: string}}) {
 		this.#val.setNs('game', o.hSave);
+		if (o.hLayCls) {
+			for (const k of Object.keys(this.#hLayCls)) delete this.#hLayCls[k];	// eslint-disable-line @typescript-eslint/no-dynamic-delete
+			Object.assign(this.#hLayCls, o.hLayCls);
+		}
 		this.#hTxt = {...o.hTxt};	// 古いしおり（hTxt導入前）は空＝次の本文から積み直しになる
 		this.#hTxtBk = {...o.hTxtBk};	// 更に古いしおり（hTxtBk導入前）も同様
 		this.#aTransPending = undefined;	// 復元前の[trans]は復元後の本文へ掛けない

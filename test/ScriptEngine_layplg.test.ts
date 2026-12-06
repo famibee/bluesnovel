@@ -89,3 +89,28 @@ it('lay_pluginLayer_txtOnlyAttrsIgnoredNotThrown', ()=> {
 	expect(aChgLay).toHaveLength(2);	// [add_lay]の表裏ぶんのみ
 	expect(aChgLay.every(v=> ! ('b_color' in v.sty))).toBe(true);
 });
+
+it('restoreMarkPart_hLayClsを渡すと[add_lay]を通らなくてもプラグインレイヤーとして扱う', ()=> {
+	// 起動し直してから、途中で[add_lay]したレイヤのあるしおりを[load]する場面。#hLayClsは
+	//	[add_lay]の実行でしか埋まらないので、渡さないと未登録＝'txt'扱いになり、
+	//	grp専用のchgPicが積まれ（storeで例外）[lay]の待ち合わせ（'stop'）もしない
+	const src = '[lay layer=x foo=1 fn=model.gltf][s]';
+
+	const se0 = new ScriptEngine('t1', src);
+	se0.restoreMarkPart({hSave: {}, aIfStk: []});
+	expect(se0.step().some(v=> v.t === 'layPlg')).toBe(false);
+
+	const se = new ScriptEngine('t1', src);
+	se.restoreMarkPart({hSave: {}, aIfStk: [], hLayCls: {x: 'dmy'}});
+	const a = se.step();
+	expect(a.some(v=> v.t === 'layPlg')).toBe(true);
+	expect(a.some(v=> v.t === 'chgPic')).toBe(false);
+});
+
+it('restoreMarkPart_hLayClsは復元前のレイヤ種別を捨てて置き換える', ()=> {
+	const se = new ScriptEngine('t1', '[add_lay layer=x class=dmy][s][lay layer=x fn=a][s]');
+	se.step();	// [add_lay]（プラグインレイヤーは'stop'で打ち切る）
+	se.step();	// [s]
+	se.restoreMarkPart({hSave: {}, aIfStk: [], hLayCls: {}});	// しおりにxは居ない
+	expect(se.step().some(v=> v.t === 'layPlg')).toBe(false);
+});

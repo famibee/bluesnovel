@@ -439,13 +439,21 @@ export default function Stage({
 		scrMng.attachStageBox(stageRef.current);	// [snapshot]の撮影対象（等倍の内箱）
 	});
 
+	// next/prev は描画のたびに作り直され、isTyping・isReadBack を描画時の値で読む（Main.tsx）。
+	//	下の useMount は初回の1回しか走らないので、ref 越しに最新を呼ぶ（直接握ると初回の
+	//	isTyping=false/isReadBack=false のまま固まり、文字送り中のホイールが瞬時表示にならず、
+	//	読み戻り中のホイールがページ送りにならない）
+	const nextRef = useRef(next);
+	nextRef.current = next;
+	const prevRef = useRef(prev);
+	prevRef.current = prev;
 	useMount(()=> {
 		const div = stageRef.current!;
 		div.addEventListener('mousedown', ()=> clearDrag());
 
 		const fnc = (e: WheelEvent)=> {
 			e.preventDefault();
-			if (e.deltaY < 0) next(); else prev();
+			if (e.deltaY < 0) nextRef.current(); else prevRef.current();
 		}
 		div.addEventListener('wheel', fnc, {passive: false});
 		return ()=> div.removeEventListener('wheel', fnc);

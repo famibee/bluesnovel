@@ -70,6 +70,15 @@ type T_WAIT = {
 };
 
 
+// しおりのページ（sPages）にあるレイヤ名→cls。ScriptEngine.restoreMarkPart()へ渡し、
+//	[add_lay]を通らずに復元されたレイヤの種別（プラグインレイヤーかどうか）をエンジンへ戻す。
+//	表裏は同じ並び・同じ名前（store.addLayer）なので片面だけ見ればよい
+function layClsOf(sPages: string): {[nm: string]: string} {
+	const h: {[nm: string]: string} = Object.create(null);
+	for (const l of (JSON.parse(sPages) as {aPage: [T_LAY[], T_LAY[]]}).aPage[0]) h[l.nm] = l.cls;
+	return h;
+}
+
 export class ScriptMng {
 	readonly	#spnDbg	: HTMLSpanElement;
 
@@ -404,7 +413,7 @@ export class ScriptMng {
 				? await this.#resolveSPages(ent.mark.sPages, 'page', true)
 				: ent.mark.sPages;
 			if (this.#destroyed) return;	// 復号を待つ間に畳まれた
-			engine.restoreMarkPart(ent.mark);
+			engine.restoreMarkPart({...ent.mark, hLayCls: layClsOf(sPages)});
 			this.$fncs.setAutowc(engine.nowAutowc());
 			engine.clearOnResume = ent.clearOnResume;
 			this.#replacePages(sPages);
@@ -1703,7 +1712,7 @@ export class ScriptMng {
 			//	**差し替える前に済ませる**：無効なURLや空の画面を一瞬も出さない
 			const sPages = this.sys.crypto ? await this.#resolveSPages(mark.sPages, 'load') : mark.sPages;
 			if (this.#destroyed) return;	// 復号を待つ間に畳まれた
-			engine.restoreMarkPart(mark);
+			engine.restoreMarkPart({...mark, hLayCls: layClsOf(sPages)});
 			this.$fncs.setAutowc(engine.nowAutowc());
 			this.#restoreLoopSnd(engine);		// BGM等の復元（本家 SoundMng.playLoopFromSaveObj()）
 			this.#replacePages(sPages);			// 表裏ページを丸ごと戻す
