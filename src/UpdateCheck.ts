@@ -61,10 +61,23 @@ type T_UpdIdxJson = {
 	name			: string;
 };
 
-// sha512（_index.json／.ymlどちらにもある）は本家SysApp.tsも取得はするがどこにも渡しておらず、
-//	実際には改竄検査を行っていない（コメントアウトされた分岐の痕跡のみ）。bluesnovelも本家の
-//	実装のまま（未検証）で移植する。ダウンロード実行ファイル自体の署名検証はOS側（Gatekeeper／
-//	Windows SmartScreen）の領分という判断は本家から変えていない
+// sha512（_index.json／.ymlどちらにもある）は、保存の前にダウンロードした中身と照合する
+//	（本家 v2.5.0 chkSha512.ts と同じ。それ以前の本家は取得だけで照合しておらず、v2.4まで
+//	移植元のまま未検証だった）。実行ファイル自体の署名検証はOS側（Gatekeeper／
+//	Windows SmartScreen）の領分という判断は変えていない
+
+// ダウンロードしたファイルが、配布側のsha512（base64。electron-builderの形式）と一致するか。
+//	不一致なら例外（何を比べたかを含める）。壊れた・すり替えられたファイルを保存しないために、保存の前に呼ぶ
+export async function chkSha512(data: ArrayBuffer, expected: string, nm: string) {
+	// ymlの値は引用符で囲まれることがある。base64は大文字小文字を区別するので、そのまま比べる
+	const exp = expected.trim().replace(/^(['"])(.*)\1$/, '$2');
+
+	const buf = await crypto.subtle.digest('SHA-512', data);
+	let bin = '';
+	for (const b of new Uint8Array(buf)) bin += String.fromCharCode(b);
+
+	if (btoa(bin) !== exp) throw `[update_check] ダウンロードしたファイルが壊れているか、配布元の指定と一致しません（sha512） file=${nm}`;
+}
 
 export async function updateCheck(urlArg: string, deps: T_UpdateCheckDeps): Promise<void> {
 	const url = await resolveUpdUrl(urlArg, deps);
@@ -151,8 +164,8 @@ async function idxjsFound(txt: string, url: string, mbo: T_MessageBoxOptions, de
 	const key = deps.platform +'_'+ deps.arch;
 	const k = oIdx[key];
 	if (k && typeof k === 'object') {
-		const {cn, path} = k;
-		await dlApp(url, key +'-'+ cn, path, deps);
+		const {cn, path, sha512} = k;
+		await dlApp(url, key +'-'+ cn, path, deps, sha512);
 		await dlComp(mbo, deps);
 		return;
 	}
@@ -171,7 +184,7 @@ async function idxjsFound(txt: string, url: string, mbo: T_MessageBoxOptions, de
 	if (response > 0) return;
 
 	// ダウンロードは了解を得てから（本家 4c56634）
-	const aRes = await Promise.allSettled(a.map(({nm, cn, path})=> dlApp(url, nm +'-'+ cn, path, deps)));
+	const aRes = await Promise.allSettled(a.map(({nm, cn, path, sha512})=> dlApp(url, nm +'-'+ cn, path, deps, sha512)));
 	const ng = aRes.find(r=> r.status === 'rejected');
 	if (ng) throw ng.reason;
 	await dlComp(mbo, deps);
@@ -192,10 +205,12 @@ async function idxjsNotFound(url: string, mbo: T_MessageBoxOptions, deps: T_Upda
 	if (! mp) throw '[update_check] path が見つかりません';
 	const [,path] = mp;
 	if (! path) throw '[update_check] path が見つかりません.';
+	const sha = /sha512: (.+)/.exec(sYml)?.[1];
+	if (! sha) throw '[update_check] sha512 が見つかりません';
 
 	// (id)-1.0.0-arm64.dmg
 	const [,id, ext] = /(.+)(\.\w+)/.exec(path) ?? ['', '', ''];
-	await dlApp(url, id +'-'+ deps.arch + ext, path, deps);
+	await dlApp(url, id +'-'+ deps.arch + ext, path, deps, sha);
 	await dlComp(mbo, deps);
 }
 
@@ -207,9 +222,13 @@ async function dlStart(netver: string, mbo: T_MessageBoxOptions, deps: T_UpdateC
 	return response === 0;
 }
 
-async function dlApp(url: string, urlApp: string, fn: string, deps: T_UpdateCheckDeps) {
+// sha：配布側が書いたsha512（base64）。あれば、保存の前に照合する
+async function dlApp(url: string, urlApp: string, fn: string, deps: T_UpdateCheckDeps, sha?: string) {
 	const o = await deps.fetchAb(url + urlApp);
 	if (! o.ok) throw `[update_check] アプリファイルが見つかりません url=${url + urlApp}`;	// 完了と表示しない
+
+	if (sha) await chkSha512(o.ab, sha, fn);
+	else console.warn(`[update_check] 配布元にsha512の指定が無く、照合できません file=${fn}`);
 
 	await deps.writeFile(deps.downloadsDir +'/'+ fn, new DataView(o.ab));
 }

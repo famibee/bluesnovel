@@ -14,6 +14,9 @@ import {afterEach, expect, it, mock, spyOn} from 'bun:test';
 
 // 異常系テストでは UpdateCheck.ts が本番向けに console.error を出す。テスト出力が実エラーと
 //	紛らわしいので握り潰し、代わりに「出たこと」を expect で確かめる
+// 既定のfetchAbが返す4バイトの0のsha512（base64）
+const SHA4 = '7C1XaR2bLUAYKsVlAyBUt9eEupaxi8tb4LtOcOP7BB7/WCyK9m7lAlZTnyGB1/nlNifAGJ2n51pNXvEOqTsgsw==';
+
 function muteErr() {return spyOn(console, 'error').mockImplementation(()=> {})}
 afterEach(()=> {mock.restore()});
 
@@ -67,7 +70,7 @@ function mkDeps(over: Partial<T_UpdateCheckDeps> = {}): T_UpdateCheckDeps & {
 const IDX_JSON_MATCH = JSON.stringify({
 	version	: '2.0.0',
 	name	: 'test',
-	darwin_arm64	: {path: 'app-2.0.0-arm64.dmg', size: 123, sha512: 'abc', cn: 'CN=abc'},
+	darwin_arm64	: {path: 'app-2.0.0-arm64.dmg', size: 123, sha512: SHA4, cn: 'CN=abc'},
 });
 
 it('_index.jsonが取れて自機種向けファイルがあれば、確認→ダウンロード→完了の順に進む', async ()=> {
@@ -83,6 +86,23 @@ it('_index.jsonが取れて自機種向けファイルがあれば、確認→�
 	expect(deps.aMbo.length).toBe(2);
 	expect(deps.aMbo[0]?.buttons).toEqual(['OK', 'Cancel']);
 	expect(deps.aMbo[1]?.buttons).toEqual(['OK']);
+});
+
+it('ダウンロードした中身がsha512と違えば、保存せず例外にし、完了とも表示しない', async ()=> {
+	const bad = IDX_JSON_MATCH.replace(SHA4, SHA4.slice(0, -4) +'AAAA');
+	const deps = mkDeps({fetchText: async _u=> ({ok: true, txt: bad})});
+	await expect(updateCheck('https://example.com/upd/', deps)).rejects.toMatch(/sha512.*file=app-2\.0\.0-arm64\.dmg/);
+
+	expect(deps.aWriteFile).toEqual([]);
+	expect(deps.aMbo.length).toBe(1);	// 更新確認だけ。完了ダイアログは出ない
+});
+
+it('.ymlにsha512が無ければ、ダウンロードせず例外にする', async ()=> {
+	const deps = mkDeps({
+		fetchText: async u=> u.endsWith('_index.json') ? {ok: false, txt: ''} : {ok: true, txt: 'version: 3.0.0\npath: app-3.0.0-arm64.dmg\n'},
+	});
+	await expect(updateCheck('https://example.com/upd/', deps)).rejects.toMatch(/sha512/);
+	expect(deps.aFetchAb).toEqual([]);
 });
 
 it('バージョンが同じなら何もしない', async ()=> {
@@ -112,8 +132,8 @@ it('自機種向けファイルが無ければ同OSの全ファイルをまと�
 	const idx = JSON.stringify({
 		version	: '2.0.0',
 		name	: 'test',
-		darwin_x64	: {path: 'app-2.0.0-x64.dmg', size: 1, sha512: 'a', cn: 'CN=a'},
-		win32_x64	: {path: 'app-2.0.0-win.exe', size: 1, sha512: 'b', cn: 'CN=b'},
+		darwin_x64	: {path: 'app-2.0.0-x64.dmg', size: 1, sha512: SHA4, cn: 'CN=a'},
+		win32_x64	: {path: 'app-2.0.0-win.exe', size: 1, sha512: SHA4, cn: 'CN=b'},
 	});
 	const deps = mkDeps({
 		fetchText: async _u=> ({ok: true, txt: idx}),
@@ -128,7 +148,7 @@ it('自機種向けファイルが無ければ同OSの全ファイルをまと�
 });
 
 it('_index.jsonが無ければ.ymlへフォールバックする（Mac版はlatest-mac.yml）', async ()=> {
-	const yml = 'version: 3.0.0\npath: app-3.0.0-arm64.dmg\nsha512: xyz\n';
+	const yml = `version: 3.0.0\npath: app-3.0.0-arm64.dmg\nsha512: ${SHA4}\n`;
 	const deps = mkDeps({
 		fetchText: async u=> u.endsWith('_index.json')
 			? {ok: false, txt: ''}
@@ -144,7 +164,7 @@ it('_index.jsonが無ければ.ymlへフォールバックする（Mac版はlate
 });
 
 it('.ymlもMac以外ならlatest.ymlを見る', async ()=> {
-	const yml = 'version: 3.0.0\npath: app-3.0.0.exe\nsha512: xyz\n';
+	const yml = `version: 3.0.0\npath: app-3.0.0.exe\nsha512: ${SHA4}\n`;
 	const deps = mkDeps({
 		isMac		: false,
 		platform	: 'win32',
@@ -292,7 +312,7 @@ it('ダウンロードに失敗したら完了と表示しない（機種不一�
 	const idx = JSON.stringify({
 		version	: '2.0.0',
 		name	: 'test',
-		darwin_x64	: {path: 'app-2.0.0-x64.dmg', size: 1, sha512: 'a', cn: 'CN=a'},
+		darwin_x64	: {path: 'app-2.0.0-x64.dmg', size: 1, sha512: SHA4, cn: 'CN=a'},
 	});
 	const deps = mkDeps({
 		platform	: 'darwin',
@@ -311,7 +331,7 @@ it('同OSの一覧確認でCancelされたら1つもダウンロードしない'
 	const idx = JSON.stringify({
 		version	: '2.0.0',
 		name	: 'test',
-		darwin_x64	: {path: 'app-2.0.0-x64.dmg', size: 1, sha512: 'a', cn: 'CN=a'},
+		darwin_x64	: {path: 'app-2.0.0-x64.dmg', size: 1, sha512: SHA4, cn: 'CN=a'},
 	});
 	const deps = mkDeps({
 		fetchText	: async _u=> ({ok: true, txt: idx}),
