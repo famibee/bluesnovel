@@ -17,7 +17,7 @@ import {focusMng} from '../ts/FocusMng';
 import BtnLayer from './BtnLayer';
 
 import {css} from '@emotion/react';
-import {type CSSProperties, type KeyboardEvent, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState} from 'react';
+import {type CSSProperties, type KeyboardEvent, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState} from 'react';
 import Moveable from 'react-moveable';
 
 
@@ -141,6 +141,11 @@ export type T_TXTLAY_DATA = T_LAY_IDX & {cls: 'txt'; str: string; aCh: T_CH[]; c
 export type T_TXTLAY = T_TXTLAY_DATA & T_LAY_CMN;
 
 
+// 文字送り演出中のTxtLayer（useIdで見分ける）。ストアのisTypingは画面に1つだが、TxtLayerは
+//	表裏2ページ×複数レイヤで同時に居るので、各自が自分の真偽を直接書くと、別レイヤの短い演出の終わりが
+//	まだ続いている演出の最中にfalseを書いてしまう。各自は自分の分だけ出し入れし、1つでも居ればtrue
+const typingIds = new Set<string>();
+
 export default function TxtLayer({cmn: {styChild, isDesignMode}, sty, nm, isFore, str, aCh, clrGen, ffs, noffs, bura,
 	kinsoku_sol, kinsoku_eol, kinsoku_dns, kinsoku_bura,
 	r_align, break_fixed, break_fixed_left, break_fixed_top, b_color, b_alpha, b_alpha_isfixed, b_src, styTxt: sCss, pl, pr, pt, pb, enabled, aBtn, in_style, out_style, onActivate, onNavigate, onSe, onHoverCall}: T_TXTARG) {
@@ -148,7 +153,19 @@ export default function TxtLayer({cmn: {styChild, isDesignMode}, sty, nm, isFore
 	const isReadBack = useStore(s=> s.isReadBack);
 	const styPaging = useStore(s=> s.styPaging);	// [page style=…]（読み戻り中の本文の見た目）
 	const isTyping = useStore(s=> s.isTyping);
-	const setIsTyping = useStore(s=> s.setIsTyping);
+	const setIsTypingAll = useStore(s=> s.setIsTyping);
+	const tid = useId();
+	// 数えるのは**見えている表ページの分だけ**。裏ページの本文も文字送りを走らせるが、見えない演出を
+	//	待たせるとクリックが「瞬時表示」に化けたり、オート読み・既読スキップが遅れたりする
+	const isForeRef = useRef(isFore);
+	isForeRef.current = isFore;
+	const setIsTyping = useCallback((b: boolean)=> {
+		if (b && isForeRef.current) typingIds.add(tid); else typingIds.delete(tid);
+		setIsTypingAll(typingIds.size > 0);
+	}, [tid, setIsTypingAll]);
+	// 裏へ回った（[trans]で入れ替わった）ら、その分はもう数えない。アンマウントも同じ
+	useEffect(()=> {if (! isFore) setIsTyping(false)}, [isFore, setIsTyping]);
+	useEffect(()=> ()=> setIsTyping(false), [setIsTyping]);
 	const skipReq = useStore(s=> s.skipReq);
 	const skipping = useStore(s=> s.skipping);	// 既読スキップ中は文字送り演出を省いて瞬時表示する
 	const wait = useStore(s=> s.wait);
@@ -231,6 +248,11 @@ export default function TxtLayer({cmn: {styChild, isDesignMode}, sty, nm, isFore
 	const genRef = useRef(0);
 	// 直近に見た消去世代（clrGen）。本文 effect でこれと違えば「消えて出直した」と判断する
 	const clrGenRef = useRef(clrGen);
+	// 前回の本文 effect が読み戻り中だったか。読み戻りの演じ直し（ScriptMng #procPage）は、最後の停止点で
+	//	isReadBack を false へ戻す更新が本文の追加と同じ描画にまとまる＝この effect からは
+	//	「isReadBack=false のまま文字が増えた」ように見え、既読の本文が文字送りをやり直してしまう。
+	//	読み戻り中から続けて来た描画で増えた分は、演じ直しの結果なので瞬時に出す
+	const wasReadBackRef = useRef(isReadBack);
 	// 各spanの「出現時の累積ディレイ（ms）」。spansRef と並走。消去演出の join:true で
 	//	本家 #clearText と同じ順送りにするために控える（本家はタイプ時に付けた inline
 	//	animation-delay をそのまま消去アニメへ流用する。TxtLayer.ts:748）
@@ -338,6 +360,9 @@ export default function TxtLayer({cmn: {styChild, isDesignMode}, sty, nm, isFore
 		// 新規追加文字の出現ディレイ計算にだけ使う（下記 added ループ）。購読はしない（上のコメント）
 		const {chWait, autowc} = useStore.getState();
 
+		const wasReadBack = wasReadBackRef.current;
+		wasReadBackRef.current = isReadBack;
+
 		++genRef.current;
 		for (const a of animsRef.current) a.cancel();
 		animsRef.current = [];
@@ -436,8 +461,8 @@ export default function TxtLayer({cmn: {styChild, isDesignMode}, sty, nm, isFore
 		applyKinsoku(el, cache, chRef.current, kin, bura ?? false, isTategaki(),
 			useStore.getState().nextChHint ?? ' ');
 
-		if (isReadBack || skipping) {
-			// 読み戻り中／既読スキップ中：新規spanは最初から素の表示状態（＝演出の終端と同じ）
+		if (isReadBack || skipping || wasReadBack) {
+			// 読み戻り中／既読スキップ中（と、読み戻りの演じ直しが済んだ描画）：新規spanは最初から素の表示状態（＝演出の終端と同じ）
 			//	なので、staggerを使わず瞬時に見せるのにAnimationを作る必要すら無い
 			setIsTyping(false);
 			return;

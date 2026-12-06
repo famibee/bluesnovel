@@ -14,7 +14,7 @@
 //	test/ConfigBase_crypto.test.tsで別途検証済み
 
 import {expect, test, type Page} from '@playwright/test';
-import {gainNodeCount, gotoSn, mesStr, pressKey, pressKeyToWaitMark, traceText, waitWaitMark} from './snPage';
+import {gainNodeCount, gotoSn, mesStr, pressKey, pressKeyToWaitMark, traceText, waitIdle, waitWaitMark} from './snPage';
 
 test.beforeEach(async ({page})=> {await gotoSn(page, 'crypto')});
 
@@ -329,6 +329,7 @@ test('[reload_script]を繰り返しても、同じ画像のBlob URLは作り直
 	const src = ()=> page.evaluate(()=> document.querySelector('#skynovel [data-page="fore"] [data-lay="bg"] img')?.getAttribute('src') ?? '');
 	await expect.poll(src).toContain('blob:');	// ストアへ入ってからDOMへ出るまでに間がある
 	const org = await src();
+	await waitIdle(page);	// 文字送り中のSpaceは「瞬時完了」で消費されるので、終わるまで待つ
 	await pressKey(page, 'Space');	// [s]
 	await expect.poll(()=> page.evaluate(()=> (globalThis as any).__sn.store.getState().wait)).toBeNull();
 	await page.keyboard.press('t');

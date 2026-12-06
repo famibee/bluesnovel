@@ -120,8 +120,10 @@ test('端まで来たら動かない', async ({page})=> {
 test('飛ばせない[wt]の最中に読み戻っても、読み進められる', async ({page})=> {
 	await page.keyboard.press('w');
 	await expect.poll(()=> mesStr(page)).toBe('まえ');
+	await waitIdle(page);	// 文字送り中のSpaceは「瞬時完了」で消費されるので、終わるまで待つ
 	await pressKey(page, 'Space');
 	await expect.poll(()=> mesStr(page)).toBe('なか');
+	await waitIdle(page);
 	await page.keyboard.press('Space');	// [wt canskip=false]へ
 	await page.waitForTimeout(200);
 	await page.keyboard.press('PageUp');

@@ -77,6 +77,22 @@ test('PageDownで最新へ戻った直後、既読部分は瞬時表示される
 	expect((await snap(page)).isReadBack).toBe(false);
 });
 
+test('PageDownで最新へ戻っても、本文の文字にアニメは走らない（isTypingでなく実際のアニメを見る）', async ({page})=> {
+	// 上のテストはisTypingが下りるのを待つだけで、実際にアニメが走っているかは見ていない。
+	//	演じ直しの最後にisReadBackをfalseへ戻す更新が本文の追加と同じ描画にまとまると、
+	//	既読の本文が文字送りをやり直す（isTypingは別レイヤの書き込みに上書きされて隠れていた）
+	await readToEnd(page);
+	await pressKey(page, 'PageUp');
+	await pressKey(page, 'PageUp');
+	await pressKey(page, 'PageDown');
+	await pressKey(page, 'PageDown');	// 最新へ復帰
+
+	const nAnim = await page.evaluate(()=> document.getAnimations().filter(a=>
+		a.playState === 'running' && (a.effect as KeyframeEffect | null)?.target?.closest('[data-lay-txt]')).length);
+	expect(nAnim).toBe(0);
+	expect(await mesStr(page)).toBe('二ページ目のいち。おしまい。');
+});
+
 test('先頭より前へは戻れない', async ({page})=> {
 	// 最初の停止点にいる状態でPageUpしても何も起きない
 	const before = await mesStr(page);

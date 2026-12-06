@@ -10430,16 +10430,25 @@ function Bu({ text: e, label: t, call: n, fn: r, arg: a, url: o, sty: s, enabled
 	});
 }
 // src/components/TxtLayer.tsx
-function Vu({ cmn: { styChild: e, isDesignMode: t }, sty: n, nm: r, isFore: a, str: o, aCh: s, clrGen: c, ffs: l, noffs: d, bura: p, kinsoku_sol: m, kinsoku_eol: g, kinsoku_dns: _, kinsoku_bura: y, r_align: x, break_fixed: S, break_fixed_left: C, break_fixed_top: w, b_color: T, b_alpha: E, b_alpha_isfixed: D, b_src: O, styTxt: A, pl: j, pr: M, pt: P, pb: F, enabled: L, aBtn: R, in_style: z, out_style: ee, onActivate: te, onNavigate: ne, onSe: ie, onHoverCall: ae }) {
-	let oe = H((e) => e.isReadBack), se = H((e) => e.styPaging), ce = H((e) => e.isTyping), le = H((e) => e.setIsTyping), ue = H((e) => e.skipReq), de = H((e) => e.skipping), fe = H((e) => e.wait), pe = H((e) => e.hChIn), me = H((e) => e.hChOut), he = (e) => pe[e ?? z ?? "default"] ?? u, ge = (e) => me[e ?? ee ?? "default"] ?? v, [_e, ve] = (0, W.useState)(null);
+var Vu = /* @__PURE__ */ new Set();
+function Hu({ cmn: { styChild: e, isDesignMode: t }, sty: n, nm: r, isFore: a, str: o, aCh: s, clrGen: c, ffs: l, noffs: d, bura: p, kinsoku_sol: m, kinsoku_eol: g, kinsoku_dns: _, kinsoku_bura: y, r_align: x, break_fixed: S, break_fixed_left: C, break_fixed_top: w, b_color: T, b_alpha: E, b_alpha_isfixed: D, b_src: O, styTxt: A, pl: j, pr: M, pt: P, pb: F, enabled: L, aBtn: R, in_style: z, out_style: ee, onActivate: te, onNavigate: ne, onSe: ie, onHoverCall: ae }) {
+	let oe = H((e) => e.isReadBack), se = H((e) => e.styPaging), ce = H((e) => e.isTyping), le = H((e) => e.setIsTyping), ue = (0, W.useId)(), de = (0, W.useRef)(a);
+	de.current = a;
+	let fe = (0, W.useCallback)((e) => {
+		e && de.current ? Vu.add(ue) : Vu.delete(ue), le(Vu.size > 0);
+	}, [ue, le]);
+	(0, W.useEffect)(() => {
+		a || fe(!1);
+	}, [a, fe]), (0, W.useEffect)(() => () => fe(!1), [fe]);
+	let pe = H((e) => e.skipReq), me = H((e) => e.skipping), he = H((e) => e.wait), ge = H((e) => e.hChIn), _e = H((e) => e.hChOut), ve = (e) => ge[e ?? z ?? "default"] ?? u, ye = (e) => _e[e ?? ee ?? "default"] ?? v, [be, xe] = (0, W.useState)(null);
 	(0, W.useEffect)(() => {
 		if (!O) {
-			ve(null);
+			xe(null);
 			return;
 		}
 		let e = !0, t = new Image();
 		return t.onload = () => {
-			e && ve({
+			e && xe({
 				w: t.naturalWidth,
 				h: t.naturalHeight
 			});
@@ -10447,28 +10456,28 @@ function Vu({ cmn: { styChild: e, isDesignMode: t }, sty: n, nm: r, isFore: a, s
 			e = !1;
 		};
 	}, [O]);
-	let ye = _e && (!("width" in n) || !("height" in n)) ? {
+	let Se = be && (!("width" in n) || !("height" in n)) ? {
 		...n,
-		..."width" in n ? {} : { width: `${String(_e.w)}px` },
-		..."height" in n ? {} : { height: `${String(_e.h)}px` }
-	} : n, be = {
+		..."width" in n ? {} : { width: `${String(be.w)}px` },
+		..."height" in n ? {} : { height: `${String(be.h)}px` }
+	} : n, Ce = {
 		...j === void 0 ? {} : { paddingLeft: `${String(j)}px` },
 		...M === void 0 ? {} : { paddingRight: `${String(M)}px` },
 		...P === void 0 ? {} : { paddingTop: `${String(P)}px` },
 		...F === void 0 ? {} : { paddingBottom: `${String(F)}px` }
-	}, xe = (0, W.useRef)(null), Se = (0, W.useRef)(null), Ce = (0, W.useRef)(null), we = (0, W.useRef)(null), Te = (e) => {
+	}, we = (0, W.useRef)(null), Te = (0, W.useRef)(null), Ee = (0, W.useRef)(null), De = (0, W.useRef)(null), Oe = (e) => {
 		e.url ? ne(e.url) : te(e.label, e.call, e.fn, e.arg);
-	}, Ee = (0, W.useRef)([]), De = (0, W.useRef)([]), Oe = (0, W.useRef)([]), ke = (0, W.useRef)(0), Ae = (0, W.useRef)(c), je = (0, W.useRef)([]), Me = (0, W.useRef)(null), Ne = (0, W.useCallback)(() => {
-		let e = Me.current;
+	}, ke = (0, W.useRef)([]), Ae = (0, W.useRef)([]), je = (0, W.useRef)([]), Me = (0, W.useRef)(0), Ne = (0, W.useRef)(c), Pe = (0, W.useRef)(oe), Fe = (0, W.useRef)([]), Ie = (0, W.useRef)(null), Le = (0, W.useCallback)(() => {
+		let e = Ie.current;
 		if (e) {
-			Me.current = null;
+			Ie.current = null;
 			for (let t of e.anims) t.cancel();
 			e.el.remove(), Pu.hideIfDetached();
 		}
-	}, []), Pe = (0, W.useCallback)((e, t, n) => {
-		let r = Se.current, i = Ce.current;
+	}, []), Re = (0, W.useCallback)((e, t, n) => {
+		let r = Te.current, i = Ee.current;
 		if (!r || !i || e.length === 0) return;
-		Ne();
+		Le();
 		let a = document.createElement("span");
 		a.dataset.erase = "1", a.style.position = "absolute";
 		let o = globalThis.getComputedStyle(r);
@@ -10476,7 +10485,7 @@ function Vu({ cmn: { styChild: e, isDesignMode: t }, sty: n, nm: r, isFore: a, s
 		r.appendChild(a);
 		let s = [];
 		e.forEach((e, r) => {
-			let i = ge(t[r]?.cos);
+			let i = ye(t[r]?.cos);
 			if (i.wait <= 0) {
 				e.style.display = "none";
 				return;
@@ -10486,19 +10495,19 @@ function Vu({ cmn: { styChild: e, isDesignMode: t }, sty: n, nm: r, isFore: a, s
 				...o,
 				delay: i.join ? n[r] ?? 0 : 0
 			}));
-		}), s.length === 0 ? a.remove() : (Me.current = {
+		}), s.length === 0 ? a.remove() : (Ie.current = {
 			el: a,
 			anims: s
 		}, Promise.allSettled(s.map((e) => e.finished)).then(() => {
-			Me.current?.el === a && Ne();
+			Ie.current?.el === a && Le();
 		}));
 	}, [
-		me,
+		_e,
 		ee,
-		Ne
+		Le
 	]);
-	(0, W.useEffect)(() => Ne, [Ne]);
-	let Fe = (0, W.useMemo)(() => RegExp(`[　${d ?? ""}]`), [d]), Ie = (0, W.useCallback)((e) => l ? Fe.test(e) ? "" : l : "", [l, Fe]), Le = (0, W.useMemo)(() => new re({
+	(0, W.useEffect)(() => Le, [Le]);
+	let ze = (0, W.useMemo)(() => RegExp(`[　${d ?? ""}]`), [d]), Be = (0, W.useCallback)((e) => l ? ze.test(e) ? "" : l : "", [l, ze]), Ve = (0, W.useMemo)(() => new re({
 		sol: m,
 		eol: g,
 		dns: _,
@@ -10508,10 +10517,10 @@ function Vu({ cmn: { styChild: e, isDesignMode: t }, sty: n, nm: r, isFore: a, s
 		g,
 		_,
 		y
-	]), Re = () => !!Se.current && globalThis.getComputedStyle(Se.current).writingMode.startsWith("vertical");
+	]), He = () => !!Te.current && globalThis.getComputedStyle(Te.current).writingMode.startsWith("vertical");
 	(0, W.useLayoutEffect)(() => {
 		if (!i.masume) return;
-		let e = Se.current, t = we.current;
+		let e = Te.current, t = De.current;
 		if (!e || !t) return;
 		let n = globalThis.getComputedStyle(e);
 		t.style.inset = `${n.paddingTop} ${n.paddingRight} ${n.paddingBottom} ${n.paddingLeft}`;
@@ -10522,16 +10531,16 @@ function Vu({ cmn: { styChild: e, isDesignMode: t }, sty: n, nm: r, isFore: a, s
 		F,
 		A
 	]);
-	let [ze, Be] = (0, W.useState)({
+	let [Ue, We] = (0, W.useState)({
 		l: 16,
 		t: 16
 	});
 	(0, W.useLayoutEffect)(() => {
 		if (!S) return;
-		let e = Se.current;
+		let e = Te.current;
 		if (!e) return;
 		let t = globalThis.getComputedStyle(e), n = parseFloat(t.paddingLeft) || 0, r = parseFloat(t.paddingTop) || 0;
-		Be((e) => e.l === n && e.t === r ? e : {
+		We((e) => e.l === n && e.t === r ? e : {
 			l: n,
 			t: r
 		});
@@ -10541,87 +10550,87 @@ function Vu({ cmn: { styChild: e, isDesignMode: t }, sty: n, nm: r, isFore: a, s
 		P,
 		A
 	]), (0, W.useLayoutEffect)(() => {
-		let e = Ce.current;
+		let e = Ee.current;
 		if (!e) return;
 		queueMicrotask(() => Pu.hideIfDetached());
-		let { chWait: t, autowc: n } = H.getState();
-		++ke.current;
-		for (let e of Oe.current) e.cancel();
-		Oe.current = [];
-		let r = Ae.current !== c;
-		Ae.current = c;
-		let a = De.current, o = Math.min(a.length, s.length), l = 0;
-		if (!r) for (; l < o && a[l].c === s[l].c && a[l].r === s[l].r && a[l].s === s[l].s && a[l].rs === s[l].rs;) ++l;
-		Ee.current.length > 0 && l < Ee.current.length && !oe && !de && (Pe(Ee.current, De.current, je.current), Ee.current = [], De.current = [], je.current = [], e.textContent = ""), l < o && (Ee.current = [], De.current = [], je.current = [], e.textContent = ""), e.querySelectorAll(":scope > br").forEach((e) => e.remove());
-		let u = Ee.current, d = Math.min(s.length, u.length);
-		for (; e.childNodes.length > d;) e.removeChild(e.lastChild);
-		for (; e.childNodes.length < d;) e.appendChild(u[e.childNodes.length]);
-		if (s.length <= u.length) {
-			Uu(e, u, De.current, Le, p ?? !1, Re(), H.getState().nextChHint ?? " "), le(!1);
+		let { chWait: t, autowc: n } = H.getState(), r = Pe.current;
+		Pe.current = oe, ++Me.current;
+		for (let e of je.current) e.cancel();
+		je.current = [];
+		let a = Ne.current !== c;
+		Ne.current = c;
+		let o = Ae.current, l = Math.min(o.length, s.length), u = 0;
+		if (!a) for (; u < l && o[u].c === s[u].c && o[u].r === s[u].r && o[u].s === s[u].s && o[u].rs === s[u].rs;) ++u;
+		ke.current.length > 0 && u < ke.current.length && !oe && !me && (Re(ke.current, Ae.current, Fe.current), ke.current = [], Ae.current = [], Fe.current = [], e.textContent = ""), u < l && (ke.current = [], Ae.current = [], Fe.current = [], e.textContent = ""), e.querySelectorAll(":scope > br").forEach((e) => e.remove());
+		let d = ke.current, f = Math.min(s.length, d.length);
+		for (; e.childNodes.length > f;) e.removeChild(e.lastChild);
+		for (; e.childNodes.length < f;) e.appendChild(d[e.childNodes.length]);
+		if (s.length <= d.length) {
+			Wu(e, d, Ae.current, Ve, p ?? !1, He(), H.getState().nextChHint ?? " "), fe(!1);
 			return;
 		}
-		let f = s.slice(u.length), m = document.createDocumentFragment(), h = f.map((e) => {
+		let m = s.slice(d.length), h = document.createDocumentFragment(), g = m.map((e) => {
 			let t = document.createElement("span");
-			return t.style.display = e.c === "\n" ? "inline" : "inline-block", i.masume && (t.style.outline = "1px solid rgb(255, 51, 0)", t.style.backgroundColor = "rgba(102, 204, 255, 0.5)"), t.appendChild(Gu(e, x, Te, Ie, ie, ae)), m.appendChild(t), t;
+			return t.style.display = e.c === "\n" ? "inline" : "inline-block", i.masume && (t.style.outline = "1px solid rgb(255, 51, 0)", t.style.backgroundColor = "rgba(102, 204, 255, 0.5)"), t.appendChild(Ku(e, x, Oe, Be, ie, ae)), h.appendChild(t), t;
 		});
-		De.current = [...De.current, ...f], u.push(...h), e.appendChild(m);
+		Ae.current = [...Ae.current, ...m], d.push(...g), e.appendChild(h);
 		{
 			let e = 0;
-			for (let r of f) {
-				let i = he(r.cis), a = r.w ?? (n.enabled ? n.h[r.c.at(0) ?? ""] ?? 0 : t);
-				i.join && (e += a), je.current.push(i.join ? e : 0);
+			for (let r of m) {
+				let i = ve(r.cis), a = r.w ?? (n.enabled ? n.h[r.c.at(0) ?? ""] ?? 0 : t);
+				i.join && (e += a), Fe.current.push(i.join ? e : 0);
 			}
 		}
-		if (Uu(e, u, De.current, Le, p ?? !1, Re(), H.getState().nextChHint ?? " "), oe || de) {
-			le(!1);
+		if (Wu(e, d, Ae.current, Ve, p ?? !1, He(), H.getState().nextChHint ?? " "), oe || me || r) {
+			fe(!1);
 			return;
 		}
-		let g = ke.current, _ = 0, v = [];
-		h.forEach((e, r) => {
-			let i = f[r], a = he(i.cis), o = i.w ?? (n.enabled ? n.h[i.c.at(0) ?? ""] ?? 0 : t);
-			if (a.join && (_ += o / 1e3), a.wait <= 0) return;
+		let _ = Me.current, v = 0, y = [];
+		g.forEach((e, r) => {
+			let i = m[r], a = ve(i.cis), o = i.w ?? (n.enabled ? n.h[i.c.at(0) ?? ""] ?? 0 : t);
+			if (a.join && (v += o / 1e3), a.wait <= 0) return;
 			let { keyframes: s, options: c } = b(a);
-			v.push(e.animate(s, {
+			y.push(e.animate(s, {
 				...c,
-				delay: (a.join ? _ : 0) * 1e3
+				delay: (a.join ? v : 0) * 1e3
 			}));
-		}), v.length === 0 ? le(!1) : (Oe.current = v, le(!0), Promise.allSettled(v.map((e) => e.finished)).then(() => {
-			ke.current === g && le(!1);
+		}), y.length === 0 ? fe(!1) : (je.current = y, fe(!0), Promise.allSettled(y.map((e) => e.finished)).then(() => {
+			Me.current === _ && fe(!1);
 		}));
 	}, [
 		s,
 		c,
 		oe,
-		Ie,
+		Be,
 		z,
-		pe,
+		ge,
 		p,
-		Le,
+		Ve,
 		x
 	]), (0, W.useEffect)(() => {
-		for (let e of Oe.current) e.playState !== "finished" && e.finish();
-		let e = Me.current;
+		for (let e of je.current) e.playState !== "finished" && e.finish();
+		let e = Ie.current;
 		if (e) for (let t of e.anims) t.playState !== "finished" && t.finish();
-	}, [ue]);
-	let Ve = fe?.src ?? "", He = Ve.endsWith(".json"), [Ue, We] = (0, W.useState)(void 0);
+	}, [pe]);
+	let Ge = he?.src ?? "", Ke = Ge.endsWith(".json"), [qe, Je] = (0, W.useState)(void 0);
 	(0, W.useEffect)(() => {
-		if (!He) {
-			We(void 0);
+		if (!Ke) {
+			Je(void 0);
 			return;
 		}
 		let e = !0;
-		return B(Ve).then((t) => {
-			e && We(t);
+		return B(Ge).then((t) => {
+			e && Je(t);
 		}), () => {
 			e = !1;
 		};
-	}, [Ve, He]);
-	let Ge = a && !oe && !ce && fe !== null && fe.nm === r, Ke = Ge && fe.kind !== "waitclick" && !fe.noMark, qe = Ke && (!!Ue || !!Ve && !He), Je = Ge && L, [Ye, Xe] = (0, W.useState)(!1);
+	}, [Ge, Ke]);
+	let Ye = a && !oe && !ce && he !== null && he.nm === r, Xe = Ye && he.kind !== "waitclick" && !he.noMark, Ze = Xe && (!!qe || !!Ge && !Ke), Qe = Ye && L, [$e, et] = (0, W.useState)(!1);
 	(0, W.useLayoutEffect)(() => {
-		let e = Se.current;
-		Xe(!!e && globalThis.getComputedStyle(e).writingMode.startsWith("vertical"));
+		let e = Te.current;
+		et(!!e && globalThis.getComputedStyle(e).writingMode.startsWith("vertical"));
 	}, [A, n]);
-	let Ze = Iu`
+	let tt = Iu`
 		display: inline-block;
 		/* **論理プロパティで書く**。縦書き（writing-mode: vertical-rl）では margin-left が
 			「次の行の方向」＝横へのずらしになってしまい、マークだけ本文から離れて隣の列へ寄る。
@@ -10638,12 +10647,12 @@ function Vu({ cmn: { styChild: e, isDesignMode: t }, sty: n, nm: r, isFore: a, s
 			あるが、実機検証で回転していないことを確認済み（inline-blockの中身は横書きのまま描画
 			される。orthogonal flowが効くのは子要素自身がwriting-modeを持つ場合で、この要素は
 			継承しているだけなので該当しない）。2026-08-26 復元 */
-		${Ye ? "rotate: -90deg;" : ""}
+		${$e ? "rotate: -90deg;" : ""}
 		/* [waitclick]用プロキシ、および[l]/[p]でbreakline/breakpage未指定のときは中身が空
 			（マーカーなし、本家準拠）。中身が無いinline-blockは0x0になりFocusMng.#canFocus()の
 			getClientRects()判定に落ちてフォーカスできなくなるため、widthやheightが明示されて
 			いない時だけ最小の当たり判定を確保する（見た目には出さない） */
-		${!qe && fe?.width === void 0 && fe?.height === void 0 ? "min-inline-size: 1em; min-block-size: 1em;" : ""}
+		${!Ze && he?.width === void 0 && he?.height === void 0 ? "min-inline-size: 1em; min-block-size: 1em;" : ""}
 		/* マウスクリックのネイティブなtabIndexフォーカスではブラウザ既定の矩形を出さない
 			（todo.md「格好悪い」対応）。ゲームパッド／矢印キーでの移動は分かりやすさのため出したい
 			ので、キー操作由来のときだけ立つdata-focus-ring（FocusMng.ts）がある時に限り出す */
@@ -10652,32 +10661,32 @@ function Vu({ cmn: { styChild: e, isDesignMode: t }, sty: n, nm: r, isFore: a, s
 			outline: 2px solid Highlight;
 			outline-offset: 2px;
 		}
-	`, Qe = (0, W.useRef)(null), $e = (0, W.useRef)(!1);
+	`, nt = (0, W.useRef)(null), rt = (0, W.useRef)(!1);
 	(0, W.useEffect)(() => {
-		let e = Qe.current;
-		if (e && Je) return U.add(e), $e.current && ($e.current = !1, e.focus()), () => {
-			$e.current = U.isFocus(e), U.remove(e);
+		let e = nt.current;
+		if (e && Qe) return U.add(e), rt.current && (rt.current = !1, e.focus()), () => {
+			rt.current = U.isFocus(e), U.remove(e);
 		};
-	}, [Je]);
-	let et = (e) => {
-		(e.key === "Enter" || e.key === " ") && (e.stopPropagation(), e.preventDefault(), Qe.current?.dispatchEvent(new MouseEvent("click", { bubbles: !0 })));
-	}, tt = {
-		...fe?.width === void 0 ? {} : { width: `${String(fe.width)}px` },
-		...fe?.height === void 0 ? {} : { height: `${String(fe.height)}px` },
+	}, [Qe]);
+	let it = (e) => {
+		(e.key === "Enter" || e.key === " ") && (e.stopPropagation(), e.preventDefault(), nt.current?.dispatchEvent(new MouseEvent("click", { bubbles: !0 })));
+	}, at = {
+		...he?.width === void 0 ? {} : { width: `${String(he.width)}px` },
+		...he?.height === void 0 ? {} : { height: `${String(he.height)}px` },
 		...S ? {
 			position: "absolute",
-			left: `${String(ze.l + (C ?? 0))}px`,
-			top: `${String(ze.t + (w ?? 0))}px`
+			left: `${String(Ue.l + (C ?? 0))}px`,
+			top: `${String(Ue.t + (w ?? 0))}px`
 		} : {},
-		...fe?.x !== void 0 || fe?.y !== void 0 ? { translate: `${String(fe?.x ?? 0)}px ${String(fe?.y ?? 0)}px` } : {}
-	}, nt = Iu`
+		...he?.x !== void 0 || he?.y !== void 0 ? { translate: `${String(he?.x ?? 0)}px ${String(he?.y ?? 0)}px` } : {}
+	}, ot = Iu`
 		display: flex;
 		flex-wrap: wrap;
 		top: ${String(i.stageH * .7)}px;
 		${L ? "pointer-events: auto;" : ""}
-	`, rt = (e) => e.sty?.left !== void 0 || e.sty?.top !== void 0, it = R.filter((e) => !rt(e)), at = R.filter(rt), ot = Iu`
+	`, st = (e) => e.sty?.left !== void 0 || e.sty?.top !== void 0, ct = R.filter((e) => !st(e)), lt = R.filter(st), ut = Iu`
 		${L ? "pointer-events: auto;" : ""}
-	`, { r: st, g: ct, b: lt } = Yu(T), ut = H((e) => e.backAlpha), dt = E * (D ? 1 : ut), ft = dt === 0 || T === void 0, pt = Iu`
+	`, { r: dt, g: ft, b: pt } = Xu(T), mt = H((e) => e.backAlpha), ht = E * (D ? 1 : mt), gt = ht === 0 || T === void 0, _t = Iu`
 		isolation: isolate;
 		pointer-events: none;
 		/* 既定サイズはステージいっぱい（本家 TxtLayer.ts:272 のコンストラクタ既定）。
@@ -10691,7 +10700,7 @@ function Vu({ cmn: { styChild: e, isDesignMode: t }, sty: n, nm: r, isFore: a, s
 			（画像レイヤは中の<img>が幅を作るため無事） */
 		right: 0;
 		bottom: 0;
-	`, mt = Iu`
+	`, vt = Iu`
 		/* レイヤベースの内寸いっぱい（本家のTextクラス相当）。ベース自身の位置・変形は
 			styBase/sty（styBoxBase）が持つので、ここはベース基準の絶対配置で完結する */
 		position: absolute;
@@ -10720,7 +10729,7 @@ function Vu({ cmn: { styChild: e, isDesignMode: t }, sty: n, nm: r, isFore: a, s
 			枠画像は左上を原点にそのままの大きさで置く（本家もレイヤ左上に等倍で置き、
 			文字表示領域のサイズを画像に合わせる）。b_alphaは画像・単色どちらにも効かせたいので、
 			画像のときは要素のopacityではなく擬似要素で敷いて透過させる */
-		background-color: ${ft || O ? "transparent" : `rgba(${st}, ${ct}, ${lt}, ${dt})`};
+		background-color: ${gt || O ? "transparent" : `rgba(${dt}, ${ft}, ${pt}, ${ht})`};
 		border: none;
 		${O ? `
 		&::before {
@@ -10730,7 +10739,7 @@ function Vu({ cmn: { styChild: e, isDesignMode: t }, sty: n, nm: r, isFore: a, s
 			background-image: url(${JSON.stringify(O)});
 			background-repeat: no-repeat;
 			background-position: left top;
-			opacity: ${dt};
+			opacity: ${ht};
 			pointer-events: none;
 			z-index: -1;
 		}` : ""}
@@ -10764,7 +10773,7 @@ function Vu({ cmn: { styChild: e, isDesignMode: t }, sty: n, nm: r, isFore: a, s
 			**[lay style=…]よりさらに後**に置く：本家は読み戻り中だけ全文字レイヤへこのCSSを
 			当て直す（setAllStyle2TxtLay）ので、レイヤ自身が色を書いていても勝つ必要がある */
 		${oe ? se : ""}
-	`, ht = Iu`
+	`, yt = Iu`
 		position: absolute;
 		z-index: 1;
 		display: inline-block;
@@ -10819,26 +10828,26 @@ function Vu({ cmn: { styChild: e, isDesignMode: t }, sty: n, nm: r, isFore: a, s
 				border-color: #ff9900;
 			}
 		}
-	`, [gt, _t] = (0, W.useState)("");
-	(0, W.useEffect)(() => _t(o), [o]);
-	let vt = (0, W.useRef)(null), yt = (e, t) => {
+	`, [bt, xt] = (0, W.useState)("");
+	(0, W.useEffect)(() => xt(o), [o]);
+	let St = (0, W.useRef)(null), Ct = (e, t) => {
 		h(), e.transform = t;
 	};
 	return /* @__PURE__ */ k(N, { children: [
 		/* @__PURE__ */ k("span", {
-			css: [e, pt],
-			ref: xe,
+			css: [e, _t],
+			ref: we,
 			"data-lay": r,
-			style: ye,
+			style: Se,
 			children: [
 				/* @__PURE__ */ k("span", {
-					css: mt,
-					ref: Se,
+					css: vt,
+					ref: Te,
 					"data-lay-txt": r,
-					style: be,
+					style: Ce,
 					children: [
 						/* @__PURE__ */ I("span", {
-							ref: Ce,
+							ref: Ee,
 							style: { pointerEvents: L ? "auto" : "none" }
 						}),
 						i.masume && /* @__PURE__ */ k(N, { children: [/* @__PURE__ */ I("span", { style: {
@@ -10849,7 +10858,7 @@ function Vu({ cmn: { styChild: e, isDesignMode: t }, sty: n, nm: r, isFore: a, s
 							border: "1px solid rgb(51, 255, 0)",
 							pointerEvents: "none"
 						} }), /* @__PURE__ */ I("span", {
-							ref: we,
+							ref: De,
 							style: {
 								position: "absolute",
 								boxSizing: "border-box",
@@ -10858,20 +10867,20 @@ function Vu({ cmn: { styChild: e, isDesignMode: t }, sty: n, nm: r, isFore: a, s
 								pointerEvents: "none"
 							}
 						})] }),
-						Ge && /* @__PURE__ */ I("span", {
-							ref: Qe,
-							css: Ze,
-							style: tt,
-							...Je ? {
+						Ye && /* @__PURE__ */ I("span", {
+							ref: nt,
+							css: tt,
+							style: at,
+							...Qe ? {
 								tabIndex: 0,
-								onKeyDown: et,
+								onKeyDown: it,
 								"data-wait-focus": !0
 							} : {},
-							children: Ke ? Ue ? /* @__PURE__ */ I("span", { className: V(Ue) }) : Ve && !He ? /* @__PURE__ */ I("img", {
-								src: Ve,
+							children: Xe ? qe ? /* @__PURE__ */ I("span", { className: V(qe) }) : Ge && !Ke ? /* @__PURE__ */ I("img", {
+								src: Ge,
 								style: {
 									verticalAlign: "text-bottom",
-									...fe.width !== void 0 || fe.height !== void 0 ? {
+									...he.width !== void 0 || he.height !== void 0 ? {
 										width: "100%",
 										height: "100%"
 									} : {}
@@ -10880,9 +10889,9 @@ function Vu({ cmn: { styChild: e, isDesignMode: t }, sty: n, nm: r, isFore: a, s
 						})
 					]
 				}),
-				it.length > 0 && /* @__PURE__ */ I("span", {
-					css: [e, nt],
-					children: it.map((e) => /* @__PURE__ */ I(Bu, {
+				ct.length > 0 && /* @__PURE__ */ I("span", {
+					css: [e, ot],
+					children: ct.map((e) => /* @__PURE__ */ I(Bu, {
 						text: e.text,
 						label: e.label,
 						call: e.call ?? !1,
@@ -10897,9 +10906,9 @@ function Vu({ cmn: { styChild: e, isDesignMode: t }, sty: n, nm: r, isFore: a, s
 						onHoverCall: ae
 					}, e.nm))
 				}),
-				at.length > 0 && /* @__PURE__ */ I("span", {
-					css: [e, ot],
-					children: at.map((e) => /* @__PURE__ */ I(Bu, {
+				lt.length > 0 && /* @__PURE__ */ I("span", {
+					css: [e, ut],
+					children: lt.map((e) => /* @__PURE__ */ I(Bu, {
 						text: e.text,
 						label: e.label,
 						call: e.call ?? !1,
@@ -10917,45 +10926,45 @@ function Vu({ cmn: { styChild: e, isDesignMode: t }, sty: n, nm: r, isFore: a, s
 			]
 		}),
 		t && /* @__PURE__ */ I(mu, {
-			target: xe,
+			target: we,
 			draggable: !0,
 			throttleDrag: 1,
-			onDrag: ({ target: { style: e }, transform: t }) => yt(e, t),
+			onDrag: ({ target: { style: e }, transform: t }) => Ct(e, t),
 			resizable: !0,
 			keepRatio: !1,
 			onResize: ({ target: { style: e }, width: t, height: n, drag: { transform: r } }) => {
-				yt(e, r), e.width = `${t}px`, e.height = `${n}px`;
+				Ct(e, r), e.width = `${t}px`, e.height = `${n}px`;
 			},
 			rotatable: !0,
 			throttleRotate: 0,
 			startDragRotate: 0,
 			throttleDragRotate: 0,
 			rotationPosition: "top",
-			onRotate: ({ target: { style: e }, drag: { transform: t } }) => yt(e, t),
+			onRotate: ({ target: { style: e }, drag: { transform: t } }) => Ct(e, t),
 			originDraggable: !0,
 			onDragOrigin: ({ target: { style: e }, transformOrigin: t, drag: { transform: n } }) => {
-				yt(e, n), e.transformOrigin = t;
+				Ct(e, n), e.transformOrigin = t;
 			}
 		}),
 		t && /* @__PURE__ */ k(N, { children: [/* @__PURE__ */ k("label", {
-			css: ht,
-			ref: vt,
+			css: yt,
+			ref: St,
 			children: ["テキスト入力", /* @__PURE__ */ I("textarea", {
 				rows: 3,
-				value: gt,
-				onChange: (e) => _t(e.target.value)
+				value: bt,
+				onChange: (e) => xt(e.target.value)
 			})]
 		}), /* @__PURE__ */ I(mu, {
-			target: vt,
+			target: St,
 			origin: !1,
 			draggable: !0,
 			throttleDrag: 1,
-			onDrag: ({ target: { style: e }, transform: t }) => yt(e, t),
+			onDrag: ({ target: { style: e }, transform: t }) => Ct(e, t),
 			preventDefault: !1
 		})] })
 	] });
 }
-function Hu(e) {
+function Uu(e) {
 	let t = [], n = [], r = [];
 	return e.forEach((i, a) => {
 		let o = a > 0 && e[a - 1].c === "\n", s = Array.from(i.c);
@@ -10974,8 +10983,8 @@ function Hu(e) {
 		sub: r
 	};
 }
-function Uu(e, t, n, r, i, a, o) {
-	let { kc: s, idx: c, sub: l } = Hu(n);
+function Wu(e, t, n, r, i, a, o) {
+	let { kc: s, idx: c, sub: l } = Uu(n);
 	if (s.length < 2) return;
 	let u = document.createElement("span");
 	u.style.display = "inline-block", u.textContent = o, e.appendChild(u);
@@ -10998,7 +11007,7 @@ function Uu(e, t, n, r, i, a, o) {
 		n && (t.style.marginBlockStart = `${String(a ? n.offsetWidth : n.offsetHeight)}px`);
 	});
 }
-function Wu(e, t, n) {
+function Gu(e, t, n) {
 	let r = e.length * 2;
 	if (r - t.length < 0) return `text-align: ${n};`;
 	if (i.isFirefox) switch (n) {
@@ -11020,7 +11029,7 @@ function Wu(e, t, n) {
 		default: return `text-align: ${n};`;
 	}
 }
-function Gu({ c: e, r: t, ra: n, s: r, rs: i, tcy: a, lnk: o, src: s, gw: c, gh: l, gx: u, gy: d }, f, p, m, h, g) {
+function Ku({ c: e, r: t, ra: n, s: r, rs: i, tcy: a, lnk: o, src: s, gw: c, gh: l, gx: u, gy: d }, f, p, m, h, g) {
 	let _ = (e) => document.createTextNode(e === " " ? "\xA0" : e), v = m(e);
 	if (t === void 0 && !r && !a && !o && !v && !s) return _(e);
 	let y = document.createElement(t === void 0 ? "span" : "ruby");
@@ -11033,7 +11042,7 @@ function Gu({ c: e, r: t, ra: n, s: r, rs: i, tcy: a, lnk: o, src: s, gw: c, gh:
 		t.appendChild(_(e)), b.appendChild(t);
 	}
 	else b.appendChild(_(e));
-	s && (Ku(b, s, {
+	s && (qu(b, s, {
 		...c === void 0 ? {} : { gw: c },
 		...l === void 0 ? {} : { gh: l },
 		...u === void 0 ? {} : { gx: u },
@@ -11043,11 +11052,11 @@ function Gu({ c: e, r: t, ra: n, s: r, rs: i, tcy: a, lnk: o, src: s, gw: c, gh:
 	if (t !== void 0) {
 		S = document.createElement("rt");
 		let r = n ?? f;
-		S.style.cssText = (r ? Wu(e, t, r) : "") + (i ?? ""), S.textContent = t, y.appendChild(S);
+		S.style.cssText = (r ? Gu(e, t, r) : "") + (i ?? ""), S.textContent = t, y.appendChild(S);
 	}
-	return o && Ju(y, o, r ?? "", S, i ?? "", p, h, g), y;
+	return o && Yu(y, o, r ?? "", S, i ?? "", p, h, g), y;
 }
-function Ku(e, t, n) {
+function qu(e, t, n) {
 	(n.gw !== void 0 || n.gh !== void 0) && (e.style.display = "inline-block", e.style.verticalAlign = "text-bottom", n.gw !== void 0 && (e.style.width = `${String(n.gw)}px`), n.gh !== void 0 && (e.style.height = `${String(n.gh)}px`)), (n.gx !== void 0 || n.gy !== void 0) && (e.style.translate = `${String(n.gx ?? 0)}px ${String(n.gy ?? 0)}px`), t.endsWith(".json") ? B(t).then((t) => {
 		if (t) {
 			if (n.gw === void 0 && n.gh === void 0) {
@@ -11063,16 +11072,16 @@ function Ku(e, t, n) {
 		e.style.backgroundImage = `url(${JSON.stringify(t)})`;
 	}));
 }
-var qu = /* @__PURE__ */ new WeakMap();
-function Ju(e, t, n, r, i, a, o, s) {
+var Ju = /* @__PURE__ */ new WeakMap();
+function Yu(e, t, n, r, i, a, o, s) {
 	e.style.cursor = "pointer", e.addEventListener("click", (e) => {
 		e.stopPropagation(), Pu.hide(), t.clickse && o(t.clickse, t.clicksebuf ?? "SYS"), a(t);
 	});
-	let c = qu.get(t);
+	let c = Ju.get(t);
 	c || (c = {
 		members: [],
 		hoverCnt: 0
-	}, qu.set(t, c));
+	}, Ju.set(t, c));
 	let l = c;
 	if (l.members.push({
 		el: e,
@@ -11101,7 +11110,7 @@ function Ju(e, t, n, r, i, a, o, s) {
 		e.addEventListener("mouseup", n), e.addEventListener("mouseleave", () => queueMicrotask(n));
 	}
 }
-function Yu(e) {
+function Xu(e) {
 	return e === void 0 ? {
 		r: 127,
 		g: 255,
@@ -11113,7 +11122,7 @@ function Yu(e) {
 	};
 }
 // src/components/PlgLayer.tsx
-function Xu({ cmn: { styChild: e, isDesignMode: t }, sty: n, nm: r, attach: i }) {
+function Zu({ cmn: { styChild: e, isDesignMode: t }, sty: n, nm: r, attach: i }) {
 	return /* @__PURE__ */ I(hu, {
 		styChild: e,
 		isDesignMode: t,
@@ -11132,32 +11141,32 @@ function Xu({ cmn: { styChild: e, isDesignMode: t }, sty: n, nm: r, attach: i })
 	});
 }
 // src/ts/Trans.ts
-var Zu = .04, Qu = 1e6;
-function $u(e, t = Zu) {
-	let n = t > 0 ? Math.min(1 / (2 * t), Qu) : Qu;
+var Qu = .04, $u = 1e6;
+function ed(e, t = Qu) {
+	let n = t > 0 ? Math.min(1 / (2 * t), $u) : $u;
 	return {
 		slope: n,
 		intercept: .5 - n * e
 	};
 }
 // src/ts/Swipe.ts
-function ed(e, t, n, r) {
+function td(e, t, n, r) {
 	let i = Math.abs(e), a = Math.abs(t), o = Math.max(25, Math.floor(.15 * n)), s = Math.max(25, Math.floor(.15 * r));
 	if (i > o && i >= a) return e < 0 ? "swipeleft" : "swiperight";
 	if (a > s && a > i) return t < 0 ? "swipeup" : "swipedown";
 }
 // src/components/Stage.tsx
-var td = Iu`position: absolute; top: 0; left: 0;`, nd = Iu`
+var nd = Iu`position: absolute; top: 0; left: 0;`, rd = Iu`
 	position: absolute; top: 0; left: 0;
 	width: 100%;
 	height: 100%;
 	overflow: hidden;
-`, rd = (0, W.memo)(function({ idx: e, isFore: t, trans: n, masked: r, aLay: a, cmn: o, scrMng: s, pgRef: c }) {
+`, id = (0, W.memo)(function({ idx: e, isFore: t, trans: n, masked: r, aLay: a, cmn: o, scrMng: s, pgRef: c }) {
 	let u = t || !!n;
 	return /* @__PURE__ */ I("div", {
 		ref: c,
 		"data-page": t ? "fore" : "back",
-		css: nd,
+		css: rd,
 		style: {
 			backgroundColor: i.bgColor,
 			zIndex: +!!t,
@@ -11184,7 +11193,7 @@ var td = Iu`position: absolute; top: 0; left: 0;`, nd = Iu`
 				fxActive: u,
 				getVideoVol: () => s.getMovieVolume(),
 				needClick2Play: () => s.needClick2Play()
-			}, n.nm) : g(n) ? /* @__PURE__ */ I(Vu, {
+			}, n.nm) : g(n) ? /* @__PURE__ */ I(Hu, {
 				cmn: o,
 				sty: r,
 				nm: n.nm,
@@ -11220,7 +11229,7 @@ var td = Iu`position: absolute; top: 0; left: 0;`, nd = Iu`
 				onNavigate: (e) => s.navigateTo(e),
 				onSe: (e, t) => s.playButtonSe(e, t),
 				onHoverCall: (e, t) => s.hoverCall(e, t)
-			}, n.nm) : /* @__PURE__ */ I(Xu, {
+			}, n.nm) : /* @__PURE__ */ I(Zu, {
 				cmn: o,
 				sty: r,
 				nm: n.nm,
@@ -11231,7 +11240,7 @@ var td = Iu`position: absolute; top: 0; left: 0;`, nd = Iu`
 		})
 	});
 });
-function id({ arg: { heStage: e, sys: t, scrMng: n }, onClick: r, prev: l, next: u }) {
+function ad({ arg: { heStage: e, sys: t, scrMng: n }, onClick: r, prev: l, next: u }) {
 	let f = H((e) => e.aPage), p = H((e) => e.foreIdx), h = H((e) => e.trans), g = (0, W.useRef)(null), v = (0, W.useRef)(null), b = [g, v], w = (0, W.useRef)(null), T = (0, W.useRef)(null), E = (0, W.useRef)(null), [D, O] = (0, W.useState)(null);
 	(0, W.useEffect)(() => {
 		if (!h?.ruleSrc || h.glslSrc) return;
@@ -11297,7 +11306,7 @@ function id({ arg: { heStage: e, sys: t, scrMng: n }, onClick: r, prev: l, next:
 		let t = (e) => {
 			let t = E.current;
 			if (!t) return;
-			let { slope: n, intercept: r } = $u(e, h.vague);
+			let { slope: n, intercept: r } = ed(e, h.vague);
 			t.setAttribute("slope", String(n)), t.setAttribute("intercept", String(r));
 		};
 		t(0);
@@ -11327,14 +11336,14 @@ function id({ arg: { heStage: e, sys: t, scrMng: n }, onClick: r, prev: l, next:
 		let e = () => ne(!!document.fullscreenElement);
 		return document.addEventListener("fullscreenchange", e), () => document.removeEventListener("fullscreenchange", e);
 	}, []);
-	let re = B && !V, [U, ie] = (0, W.useState)(() => od(e, re));
+	let re = B && !V, [U, ie] = (0, W.useState)(() => sd(e, re));
 	(0, W.useEffect)(() => {
 		function t() {
-			ie(od(e, re));
+			ie(sd(e, re));
 		}
 		return t(), globalThis.addEventListener("resize", t), () => globalThis.removeEventListener("resize", t);
 	}, [re]);
-	let { cvsScale: oe } = ad(U, re), { stageW: se, stageH: le } = i, ue = (0, W.useRef)(null), pe = H((e) => e.fullScr), me = H((e) => e.setFullScr), he = H((e) => e.toggleFullScr);
+	let { cvsScale: oe } = od(U, re), { stageW: se, stageH: le } = i, ue = (0, W.useRef)(null), pe = H((e) => e.fullScr), me = H((e) => e.setFullScr), he = H((e) => e.toggleFullScr);
 	ce((0, W.useRef)(e), pe, { onClose: () => me(!1) }), (0, W.useEffect)(() => {
 		n.setFullScr(V);
 	}, [V]), (0, W.useLayoutEffect)(() => {
@@ -11431,7 +11440,7 @@ function id({ arg: { heStage: e, sys: t, scrMng: n }, onClick: r, prev: l, next:
 	function De(e) {
 		let t = Te.current;
 		if (Te.current = null, !t || Ce) return;
-		let r = ue.current.getBoundingClientRect(), i = ed(e.clientX - t.x, e.clientY - t.y, r.width, r.height);
+		let r = ue.current.getBoundingClientRect(), i = td(e.clientX - t.x, e.clientY - t.y, r.width, r.height);
 		i && (z(), n.fireEvent((e.pointerType === "mouse" ? M(e.nativeEvent) : "") + i));
 	}
 	let { aMat: Oe, aBlur: ke, aNoise: Ae } = (0, W.useMemo)(() => {
@@ -11448,7 +11457,7 @@ function id({ arg: { heStage: e, sys: t, scrMng: n }, onClick: r, prev: l, next:
 		};
 	}, [f]), je = (0, W.useMemo)(() => ({
 		sys: t,
-		styChild: td,
+		styChild: nd,
 		isDesignMode: Ce,
 		sty4Moveable: Ce ? {
 			maxWidth: "auto",
@@ -11599,7 +11608,7 @@ function id({ arg: { heStage: e, sys: t, scrMng: n }, onClick: r, prev: l, next:
 			] }),
 			f.map((e, t) => {
 				let r = h?.aLayNm && t !== p ? e.map((e) => h.aLayNm.includes(e.nm) ? e : f[p].find((t) => t.nm === e.nm) ?? e) : e;
-				return /* @__PURE__ */ I(rd, {
+				return /* @__PURE__ */ I(id, {
 					idx: t,
 					isFore: t === p,
 					trans: h,
@@ -11621,7 +11630,7 @@ function id({ arg: { heStage: e, sys: t, scrMng: n }, onClick: r, prev: l, next:
 		]
 	});
 }
-function ad({ width: e, height: t }, a) {
+function od({ width: e, height: t }, a) {
 	let o = 0, s = 0, c = 1;
 	return a ? (o = Math.min(e, i.stageW), s = n(i.stageH / i.stageW * o), c = o / i.stageW) : r(i.hDip, "expanding", !0) || i.stageW > e || i.stageH > t ? (i.stageW / i.stageH <= e / t ? (s = t, o = n(i.stageW / i.stageH * t)) : (o = e, s = n(i.stageH / i.stageW * e)), c = o / i.stageW) : (o = i.stageW, s = i.stageH, c = 1), {
 		cvsScale: c,
@@ -11629,7 +11638,7 @@ function ad({ width: e, height: t }, a) {
 		cvsHeight: s
 	};
 }
-function od(e, t) {
+function sd(e, t) {
 	if (t && e.parentElement) return {
 		width: e.parentElement.clientWidth,
 		height: 0
@@ -11640,6 +11649,6 @@ function od(e, t) {
 		height: r
 	};
 }
-export { id as default };
+export { ad as default };
 
 //# sourceMappingURL=Stage.js.map
