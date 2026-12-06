@@ -30,7 +30,9 @@ export default defineConfig({
 	outputDir	: fileURLToPath(new URL('./test-results/', import.meta.url)),
 
 	// Windows は vite dev サーバーの初回の読込に約2分かかり、最初のテストが時間切れになる
-	...process.platform === 'win32' ? {timeout: 180_000} : {},
+	//	並列数の既定も下げる（16論理CPUの既定8並列では、180秒でも足りず大量に落ちた。2並列なら通る）。
+	//	--workers=N で上書きできる
+	...process.platform === 'win32' ? {timeout: 180_000, workers: 2} : {},
 
 	fullyParallel	: true,
 	forbidOnly		: Boolean(process.env.CI),
