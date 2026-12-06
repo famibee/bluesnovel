@@ -92,9 +92,7 @@ SysWeb (web.ts) ─▶ SysBase.loaded ─▶ ScriptMng.load(fn)
 
 ## 規約
 
-- コメントとコミットメッセージは**日本語**。周囲のコメント密度に合わせる（このコードベースは特に本家との相違について厚く書く）。
-- git add / git commit はユーザーが行う。作業完了時は最後にコミットメッセージ案を提示。
-  - 実際のcommitは実行しない。ユーザーがそのまま使うか手直しするか判断。
+- コメントは**日本語**。周囲のコメント密度に合わせる（このコードベースは特に本家との相違について厚く書く）。コミットメッセージの書式はグローバルの規約どおり。
 - **TODO は `.ts`/`.tsx` で `//TODO: ` の形で**（`//` の前に空白なし、コロンの後に 1 個）。
   - VSCode 拡張 *Todo+* がこの prefix しか拾わない。
 - **`src/docs/TODO.md`** が作業計画（*Todo+* のチェックボックス形式、ほぼ優先度順）。
@@ -132,13 +130,11 @@ SysWeb (web.ts) ─▶ SysBase.loaded ─▶ ScriptMng.load(fn)
 
 ## mac↔Windows の2環境（Syncthing）
 
-開発機の mac と Windows 実機で、別々の Claude セッションが使う。作業ツリーは
-Syncthing で同期し、`.git` は各側で別に持つ。**共通の決まりと手順はグローバルの
-CLAUDE.md と skill（`win-ping`・`win-task-dispatch` など）。** 既定ブランチは `main`。
+共通の決まりは skill: `win-mac-env`。このリポジトリの分だけ：既定ブランチは `main`。
 
 ## 公開しない情報
 
-このリポジトリは Public。非公開の指示・機器固有の情報は、git 管理外の
-`src/docs/CLAUDE.private.md`（下で読み込む）、経緯の記録は `src/docs/TODO.private.md`。
+このリポジトリは Public。非公開の指示・機器固有の情報・経緯は、git 管理外の
+`src/docs/CLAUDE.private.md`（下で読み込む）と `src/docs/TODO.private.md`。
 
 @src/docs/CLAUDE.private.md
