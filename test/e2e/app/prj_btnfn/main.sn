@@ -1,0 +1,9 @@
+;E2E用シナリオ（btnfn.e2e.ts が使用）。
+;	[button fn=…]の飛び先ファイルを読み込んでいる間に、元の待ち（[wait]）が終わっても
+;	読み進まないこと。飛び先の読み込みはテスト側で遅らせる
+[add_lay layer=mes class=txt]
+[current layer=mes]
+[button page=fore nm=btn text="とぶ" fn=sub label=*go call=true]
+[wait time=600]
+あとで[l]
+[s]

@@ -51,10 +51,13 @@ function freezeRaf() {
 //	いないか（＝新しいSndBufを作っていないか）」をブラウザの外から確認する手段になる。
 //	src/側は一切変更せず、ブラウザAPIそのものを計装して覗く方式
 let gainNodeCount = 0;
+const aGain: GainNode[] = [];	// sndvol.e2e.ts用：作られたGainNodeの現在値を読む
 const origCreateGain = AudioContext.prototype.createGain;
 AudioContext.prototype.createGain = function(this: AudioContext) {
 	++gainNodeCount;
-	return origCreateGain.call(this);
+	const gn = origCreateGain.call(this);
+	aGain.push(gn);
+	return gn;
 };
 
 // dump_script.e2e.ts用：[dump_script]がglobalThis上のコールバックを本当に呼ぶか、
@@ -73,7 +76,7 @@ const sys = new SysWeb(hPlg, {cur: `/test/e2e/app/prj_${prj}/`, crypto: isCrypto
 
 // isAutoPending: オート読み・既読スキップが次の停止点へ本当に落ち着いたか（waitIdle参照）。
 //	scrMngはloaded()完了後にしか生えないので都度sys.scrMngを引き直す（キャッシュしない）
-(globalThis as any).__sn = {store: useStore, freezeRaf, gainNodeCount: ()=> gainNodeCount,
+(globalThis as any).__sn = {store: useStore, freezeRaf, gainNodeCount: ()=> gainNodeCount, gainValues: ()=> aGain.map(g=> g.gain.value),
 	isAutoPending: ()=> sys.scrMng?.isAutoPending ?? false,
 	getVal: (nm: string)=> sys.scrMng?.getVal(nm, undefined),
 	stop: ()=> sys.stop(),	// プロジェクトを畳む（切り替え相当）

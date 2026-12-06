@@ -50,7 +50,7 @@ export type T_SNAP = {
 	title		: string;
 };
 
-export type T_PRJ = 'anime' | 'argdef' | 'autoskip' | 'autostory' | 'basic' | 'btnhover' | 'btnpic' | 'button' | 'chstyle' | 'choutstyle' | 'crypto' | 'derive' | 'dumpscript' | 'env' | 'event' | 'expr' | 'filter' | 'frame' | 'fx' | 'grp' | 'kinsoku' | 'kinperf' | 'lay' | 'log' | 'movie' | 'mulev' | 'multi' | 'nrec' | 'page' | 'pic' | 'plg' | 'quake' | 'resize' | 'ruby' | 'save' | 'snap' | 'snd' | 'sys' | 'trans' | 'transflash' | 'tsy' | 'txtbox' | 'uc' | 'wait';
+export type T_PRJ = 'anime' | 'argdef' | 'autoskip' | 'autostory' | 'basic' | 'btnfn' | 'btnhover' | 'btnpic' | 'button' | 'chstyle' | 'choutstyle' | 'crypto' | 'derive' | 'dumpscript' | 'env' | 'event' | 'expr' | 'filter' | 'frame' | 'fx' | 'grp' | 'kinsoku' | 'kinperf' | 'lay' | 'log' | 'movie' | 'mulev' | 'multi' | 'nrec' | 'page' | 'pic' | 'plg' | 'quake' | 'resize' | 'ruby' | 'save' | 'snap' | 'snd' | 'sndvol' | 'sys' | 'trans' | 'transflash' | 'tsy' | 'txtbox' | 'uc' | 'wait';
 
 // 表ページのコンテナ配下だけを見るためのセレクタ。
 //	ページは表裏2枚とも常にDOMにあるので（Stage.tsx）、単に「#skynovel span」で拾うと
@@ -223,6 +223,9 @@ export async function layNum(page: Page, nm: string, prop: 'alpha'|'left'|'top'|
 // これまでに作られたGainNodeの総数（snd.e2e.ts用。test/e2e/app/main.tsがAudioContext.createGain()を
 //	計装して数えている）。SndBuf生成のたびに必ず1つ増えるので、「同じファイルの重複再生要求で
 //	頭から鳴り直していないか」を、音を実際に聴かずに確認できる
+export async function gainValues(page: Page): Promise<number[]> {
+	return page.evaluate(()=> (globalThis as any).__sn.gainValues());
+}
 export async function gainNodeCount(page: Page): Promise<number> {
 	return page.evaluate(()=> (globalThis as any).__sn.gainNodeCount());
 }

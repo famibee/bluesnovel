@@ -1,0 +1,12 @@
+;E2E用シナリオ（sndvol.e2e.ts が使用）。
+;	フェード中の[volume]がフェードの書き込みに上書きされず、目標音量（save:の目標×sys:の基準）へ
+;	追随すること。目標0.05のフェード（1.5秒）の途中で基準を0.5へ変えると、終わった後の音量は
+;	0.05*0.5=0.025になる（上書きされると0.05へ戻る）
+[add_lay layer=mes class=txt]
+[current layer=mes]
+[playbgm fn=bgm loop=true]
+[fadebgm volume=0.05 time=1500]
+[wait time=300]
+[volume buf=BGM volume=0.5]
+[wb]
+おわり[p]

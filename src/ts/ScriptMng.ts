@@ -190,7 +190,7 @@ export class ScriptMng {
 			//	（[playse]系が書く）との掛け算なので、[volume]タグと同じ計算をここでも行う
 			engine.defSetTriggerSoundVol((buf, v)=> {
 				const savevol = Number(engine.getVal(`save:const.sn.sound.${buf}.volume`) ?? 1);
-				this.#sndMng.setVol(buf, savevol * Number(v));
+				this.#setSndVol(buf, savevol * Number(v));
 			});
 			engine.defSetTrigger('sys:sn.sound.movie_volume', ()=> this.#applyMovieVolume());
 			// ユーザー別ファイル差替タグ（本家 Variable.ts:693-697）。[let]から直接反映
@@ -576,6 +576,8 @@ export class ScriptMng {
 		// しおりの復元中（復号や読み込みを待つ間、画面は旧いまま）。受けるとエンジンの位置を
 		//	動かしてしまい、復元の再開位置と競り合う
 		if (this.#restoring || this.#importing) return;
+		// 別ファイルの飛び先を読み込んでいる最中の2回目は捨てる（位置を2度動かさない）
+		if (this.#jumping) return;
 		this.#engine?.setValNochk('tmp:sn.eventArg', arg ?? '');
 		this.#engine?.setValNochk('tmp:sn.eventLabel', label);
 		void this.#jumpToLabelAndGo(label, call, fn).catch(this.#catchErr);
@@ -597,7 +599,7 @@ export class ScriptMng {
 	hoverCall(label: string, fn = '') {
 		const engine = this.#engine;
 		if (! engine || ! label) return;
-		if (this.#hovering || this.#busy || this.#procing || this.#importing) return;
+		if (this.#hovering || this.#busy || this.#procing || this.#importing || this.#jumping) return;
 		if (this.#curWait && ! this.#curWait.bypassOnCall) return;	// bypassOnCall（[wait_tsy]/[wait_fx]）だけ #goSafe(viaCall) が素通しできる
 
 		this.#hovering = true;
@@ -721,6 +723,7 @@ export class ScriptMng {
 		return true;
 	}
 
+	#jumping = false;	// 別ファイルの飛び先を読み込み中か（[button fn=]/[event fn=]）
 	async #jumpToLabelAndGo(label: string, call: boolean, fn: string) {
 		const engine = this.#engine;
 		if (! engine) return;
@@ -730,7 +733,12 @@ export class ScriptMng {
 			// label省略（＝そのファイルの先頭へ）の場合は、同一ファイルでもロード経由で切り替える
 			//	（jumpToLabel('')はラベル未定義でthrowになるため）
 			if (fn && (fn !== engine.fn || ! label)) {
-				const scr = await this.#getScript(fn);
+				// 読み込みを待つ間、エンジンの位置はまだ動いていない。その間に元の待ち（[wait]等）が
+				//	終わって読み進むと、読み込み後のcallToScript()が「進んだ先」を戻り先に積んでしまう。
+				//	飛び先が決まれば元の位置は要らないので、読み込み中は進行を止める（#goSafe）
+				this.#jumping = true;
+				let scr: Script;
+				try {scr = await this.#getScript(fn)} finally {this.#jumping = false}
 				if (call) engine.callToScript(scr, label);
 				else engine.switchScript(scr, label);
 			}
@@ -763,6 +771,8 @@ export class ScriptMng {
 	#goSafe(viaCall = false) {
 		// 捨てると、終わった待ちの続きが回らず止まる。済んでから1回だけ回す
 		if (this.#importing) {this.#goPending = this.#goPending === true || viaCall; return}
+		// 飛び先の読み込み中は進めない（捨ててよい：読み込み後に#jumpToLabelAndGo()自身が#goSafe(true)する）
+		if (this.#jumping) return;
 		// [s]で停止中は、クリック・キーでは進まない（進めるのは[event]/[button]の予約だけ）。
 		//	本家 ReadingState_wait4Tag も、タグ名が's'のときだけonUserActを付けずに待つ。
 		//	[waitclick]は同じ停止でもクリックで進む（＝ここを通らない）
@@ -1157,6 +1167,12 @@ export class ScriptMng {
 			this.#dropTsy(tw_nm);
 		}
 	}
+	// [tsy_frame]のトゥイーン（レイヤに紐付かない＝nm無し）を全部畳む。しおりの復元・ページの演じ直しで
+	//	画面を差し替える時に、#stopTsyByLayer()が読み飛ばす分も止める（止めないと、戻した画面の上でiframeを
+	//	動かし続ける）。FrameMng側の見た目は[add_frame]系が持ち、しおりには載らないのでそのまま残す
+	#stopTsyFrame() {
+		for (const [tw_nm, ti] of Object.entries(this.#hTw)) if (ti.nm === undefined) this.#dropTsy(tw_nm);
+	}
 	// 黙って畳む。開始待ちの後続は始まらなくなるので、帳簿に残さず一緒に消す
 	#dropTsy(tw_nm: string) {
 		const ti = this.#hTw[tw_nm];
@@ -1390,7 +1406,8 @@ export class ScriptMng {
 	// [fadese]/[fadebgm]/[fadeoutse]/[fadeoutbgm]の本体（TwでGainNode.gainを動かす。
 	//	本家 SndBuf.ts の StPlaying.fade()/StFade と同じ役割だが、状態機械ではなくバッファ名ごとの
 	//	レジストリにした。#hTwとは別枠にしてあるのは、[stop_tsy]等の名前空間と混ざらないようにするため）
-	readonly #hSndTw: {[buf: string]: {tw: Tw; end: ()=> void}} = Object.create(null);
+	//	act・t0は、フェード中の[volume]で残り時間を出して目標だけ差し替える（#setSndVol）ために持つ
+	readonly #hSndTw: {[buf: string]: {tw: Tw; end: ()=> void; act: Extract<T_ENGINE_ACTION, {t: 'fadeSnd'}>; t0: number}} = Object.create(null);
 	#beginFadeSnd(act: Extract<T_ENGINE_ACTION, {t: 'fadeSnd'}>) {
 		// 同じバッファへの再フェードは、前のフェードを畳んでから始める（本家は黙って無視するだけだが、
 		//	それは指摘済みの不備＝ロード中・フェード中の音量変更が消える。こちらは追随させる）
@@ -1414,7 +1431,20 @@ export class ScriptMng {
 		// 既定easeは等速（Twの既定＝GSAP時代のpower1.outから変更）。本家（howlerのfade()）も
 		//	線形なので、こちらを本家に揃える形で正とする
 		const tw = new Tw(gn.gain).to({value: act.volume}, act.msec).delay(act.delay).onComplete(onComplete).start();
-		this.#hSndTw[act.buf] = {tw, end};
+		this.#hSndTw[act.buf] = {tw, end, act, t0: performance.now()};
+	}
+	// [volume]・音量スライダ等でバッファの音量を直接変える。フェード中にGainNodeへ書くと、次のフレームで
+	//	フェードの書き込みに上書きされて消える。フェード中は**目標だけを新しい値へ差し替え**、今の音量から
+	//	残り時間で続ける（[wf]/[wb]の待ちはそのフェードの完了で解ける）
+	#setSndVol(buf: string, volume: number) {
+		const ti = this.#hSndTw[buf];
+		if (! ti) {this.#sndMng.setVol(buf, volume); return}
+
+		const {act} = ti;
+		const el = performance.now() - ti.t0;
+		this.#beginFadeSnd({...act, volume,
+			delay: Math.max(0, act.delay - el),
+			msec: Math.max(0, act.msec - Math.max(0, el - act.delay))});
 	}
 	#onSndFadeEnd(buf: string) {
 		// eslint-disable-next-line @typescript-eslint/no-dynamic-delete
@@ -1826,6 +1856,7 @@ export class ScriptMng {
 		this.#quakeTimer = undefined;
 		this.#quakeRunning = false;
 		this.#stopTsyByLayer(null, 'both');
+		this.#stopTsyFrame();
 		this.#dropFxTimers(()=> true);
 		this.$fncs.replace(sPages);
 	}
@@ -2309,7 +2340,7 @@ export class ScriptMng {
 			this.#sndMng.setVol('BGM', act.volume);
 			break;
 		case 'volumeSnd':
-			this.#sndMng.setVol(act.buf, act.volume);
+			this.#setSndVol(act.buf, act.volume);
 			break;
 		case 'fadeSnd':
 			this.#beginFadeSnd(act);
