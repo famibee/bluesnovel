@@ -695,6 +695,67 @@
     持ち越し。詳細はtodo.md引き継ぎ参照
 
 
+## [0.19.0](https://github.com/famibee/bluesnovel/compare/v0.18.1...v0.19.0) (2026-12-06)
+
+
+### ⚠ BREAKING CHANGES
+
+* アプリ版の保存場所と、本家と違っていた設定・組み込み変数・イベントを揃え、本家データを引き継ぐ
+* engines.node を >=26.13.0 に変更。motion を 15、electron-store を 12 へ更新。
+
+### Features
+
+* **app:** [update_check]でダウンロードしたファイルを、配布元のsha512と照合する ([39257a3](https://github.com/famibee/bluesnovel/commit/39257a3f4b43e350d90262e5bbf201dde1176091))
+* Node.js の要件を 26.13 以上へ上げ、アプリ版の保存と撮影の不具合を修正 ([2801a9b](https://github.com/famibee/bluesnovel/commit/2801a9b9987864d9f07ecb81dfe6051306e6d089))
+
+
+### Bug Fixes
+
+* **app:** [update_check]が了解の前にダウンロードを始め、失敗しても完了と表示する件を修正 ([d16da7a](https://github.com/famibee/bluesnovel/commit/d16da7a35c47f97d00669b5bb6eb4a6a5da5c9b2))
+* **app:** unzipが壊れたzipで展開先を消してしまう件を修正 ([0a776c6](https://github.com/famibee/bluesnovel/commit/0a776c632edd4aa8ac38445bc55e580ab8ad13f1))
+* **app:** Windowsでアプリ版の全リクエストが403になる件を修正 ([507ed52](https://github.com/famibee/bluesnovel/commit/507ed524f4b1c1f0a13600a6d0fd86784a344818))
+* **app:** アプリ版で const.sn.isApp が false のままになる不具合を修正 ([2801a9b](https://github.com/famibee/bluesnovel/commit/2801a9b9987864d9f07ecb81dfe6051306e6d089))
+* **build:** ビルドに失敗しても終了コードが0になり、Windowsでは型定義が出ない件を修正 ([5f0e0ad](https://github.com/famibee/bluesnovel/commit/5f0e0adf33891415a233366515130d50029a9eac))
+* **config:** https:// で始まる指定がサーチパス扱いになる件を修正 ([bb75398](https://github.com/famibee/bluesnovel/commit/bb753985e83eaadb12761bc4f5b56918a3c02a99))
+* **crypto:** [reload_script]後に画像が空になる件と、画像1枚の復号失敗で[load]全体が止まる件を修正 ([ee8e4b8](https://github.com/famibee/bluesnovel/commit/ee8e4b8af8cc44957d8b621c7c4b94c0441a5a05))
+* **crypto:** 暗号化構成で、撮影した画面や文字枠などの画像が抜ける件を修正 ([2b7b431](https://github.com/famibee/bluesnovel/commit/2b7b4315e3b3ce3f1eade101a8909bb2bf3a697e))
+* **crypto:** 暗号化構成で[graph]のインライン画像と[load]後の画像ボタンが表示されない件を修正 ([3823e82](https://github.com/famibee/bluesnovel/commit/3823e8252951aa2533fade4a185bf000e2aff911))
+* **focus:** チェックボックス・ラジオ群・select の操作と、ゲームパッドの離し・十字キーを修正 ([82f4268](https://github.com/famibee/bluesnovel/commit/82f4268fd3e872deb2d1f965ea956f4feae3c967))
+* **FrameMng:** フレーム内のkeyupを中継し、非表示フレームのフォーカスを外す ([e1f2ba5](https://github.com/famibee/bluesnovel/commit/e1f2ba50e76136941fee9e03e2387242a404782f))
+* **frame:** フレームの相対パス・ページ遷移・入力欄の操作の不具合を修正 ([b76c01e](https://github.com/famibee/bluesnovel/commit/b76c01e16776e765c462decac79cebc81714f580))
+* **kinsoku:** 禁則文字に正規表現の記号を指定すると壊れる件を修正 ([84e3f60](https://github.com/famibee/bluesnovel/commit/84e3f605108881531c8264bc18e9142b1f444edd))
+* **ruby:** %を含むルビで例外になる件を修正 ([4f21dab](https://github.com/famibee/bluesnovel/commit/4f21dab3f4888036590b03d670314dc25ec5ba24))
+* **save:** [record_place]を通らない[save]のしおりが[load]できない不具合を修正 ([da302cf](https://github.com/famibee/bluesnovel/commit/da302cfe7bce008a8d719c984a00b25560a9f618))
+* **save:** [record_place]直後の本文と変数が[load]で二重になる不具合を修正 ([df2c053](https://github.com/famibee/bluesnovel/commit/df2c0530d2ba49bfc41520a6951cbac99ead73ac))
+* **save:** しおりの読込で[autowc]の文字ごとの待ちが戻らない件を修正 ([9fc4b00](https://github.com/famibee/bluesnovel/commit/9fc4b00c83bccfc2d42cc84608f06b04d9f35558))
+* **save:** 中身の欠けたプレイデータを[import]すると落ちる件を修正 ([a00a895](https://github.com/famibee/bluesnovel/commit/a00a895f405b91e9d31720c0bcf9312ab44093fa))
+* **save:** 演出中のしおりの復元と、暗号化画像の復号待ち・失敗の不具合を修正 ([27c5dba](https://github.com/famibee/bluesnovel/commit/27c5dbabfc5589f1ec1cd2584ea06aa6d109749c))
+* **save:** 起動時の読み込み前の書き出しで、保存データが消える不具合を修正 ([2801a9b](https://github.com/famibee/bluesnovel/commit/2801a9b9987864d9f07ecb81dfe6051306e6d089))
+* **script:** [jump]でifの分岐から抜けたときの枠残りと、label省略の自己ジャンプを修正 ([0cd8b07](https://github.com/famibee/bluesnovel/commit/0cd8b07b26a5c1d0c852946172e4ff1cf5a4618d))
+* **script:** しおり復元後の本文表がObject.prototypeを継承していた件を修正 ([7c57297](https://github.com/famibee/bluesnovel/commit/7c572971713564a03e60bdcb5ff0d8c583e0f812))
+* **script:** フェード中の[volume]・[button fn=]の読み込み中の進行・しおり読込後の[tsy_frame]を修正 ([dcfeb6a](https://github.com/famibee/bluesnovel/commit/dcfeb6a2b87c06cb801be836b2c80b59294b93ee))
+* **script:** 消えていくフェード（[fadeoutse]等）の最中の[volume]で、音が途中で戻る件を修正 ([a161de7](https://github.com/famibee/bluesnovel/commit/a161de737314cf76d8ae4d5c6e69f3494426844c))
+* **snapshot:** b_color=が下地に隠れる件と、web版の画像にフォントが使われない件を修正 ([af16eba](https://github.com/famibee/bluesnovel/commit/af16ebab3bca05e09debaad3fb26f1560328519a))
+* **snd:** [xchgbuf]の再生中フラグと、絞っていないVOICE終了でBGM音量を上書きする件を修正 ([2b1b7c9](https://github.com/famibee/bluesnovel/commit/2b1b7c92f0bafc617904333fbc68af35cd99f89a))
+* **snd:** SafariでMP3の尺が伸び、ループに切れ目が出る件を修正 ([a2f09ee](https://github.com/famibee/bluesnovel/commit/a2f09ee170a2457660ff5fb97033165cbbec5168))
+* **snd:** 同じバッファで鳴らし直すと、古いフェードで止まる・再生中フラグが倒れる・BGMの絞りが戻る件を修正 ([718c2e8](https://github.com/famibee/bluesnovel/commit/718c2e8ee2daf8d8c083c3bf5b4ede4beb1a6002))
+* **trans:** [trans rule=]の開始直後に裏ページが一瞬出る件と、暗号化構成のルール画像を直す ([3094e30](https://github.com/famibee/bluesnovel/commit/3094e30f589aea990401385030e8bfa75c9d1925))
+* **trans:** [trans time=0]・[finish_trans]直後の場面混入と、[trans glsl= rule=]のルール画像取得失敗を修正 ([4c41057](https://github.com/famibee/bluesnovel/commit/4c41057df6f3ac2d6e343da715b7de8e7646b73b))
+* **trans:** ルール画像を先読みし、読み込めない時はトレースに出す ([bf56dbf](https://github.com/famibee/bluesnovel/commit/bf56dbfe45baed44ab9dfd705b8d3806e9830870))
+* **tsy:** [tsy chain=]の後続が始まらない・止めた後続が復活する不具合を修正 ([80ea797](https://github.com/famibee/bluesnovel/commit/80ea7972652ed4d346627a3ad6b119b63538810a))
+* **tsy:** 乱数範囲が上限を超える件と、chain=の自己指定・複数指定を修正 ([a5980ac](https://github.com/famibee/bluesnovel/commit/a5980acaefcd2547b3ebcd41255313e20a791d0b))
+* **ui:** [add_frame]の読み込みに失敗すると、壊れたiframeと登録が残る件を修正 ([267df30](https://github.com/famibee/bluesnovel/commit/267df30cd666e3bd8440135760bfa193eb8c7a9b))
+* **ui:** FxImgの読み込み中の変更落ち・ボタンfitの再測定・ボタンのツールチップ残りを修正 ([5250c55](https://github.com/famibee/bluesnovel/commit/5250c559852ff1245bdb33bbbd46aa5904db261c))
+* **ui:** フレーム内にフォーカスがあるままウインドウを離れると、押したキーの状態が残る件を修正 ([92e18b8](https://github.com/famibee/bluesnovel/commit/92e18b8131e6c23a8a3850554e05313cd3f37e3c))
+* **ui:** ホバー中の[link]が消えたときのツールチップ残りを修正 ([52bc90c](https://github.com/famibee/bluesnovel/commit/52bc90c7f7eeea0bd791736f16e87b412aaf9333))
+* **ui:** 読み戻りから最新へ戻ると文字送りがやり直される件と、isTypingが最後に書いた者勝ちになる件を修正 ([38c83fb](https://github.com/famibee/bluesnovel/commit/38c83fb9e6729fade48965cfdd9e8b8eafba663a))
+* **var:** [clearsysvar]の後、音量などのsys:の値が反映されない件を修正 ([2c6bb93](https://github.com/famibee/bluesnovel/commit/2c6bb933818b16ec29dbfc099b386c979dd2cf6b))
+* **wait:** [wv]の二重進行と、[wait_tsy]中のジャンプ先をトゥイーン終了が越える件を修正 ([af9ae43](https://github.com/famibee/bluesnovel/commit/af9ae4334f7ae13316165158f363e17c62f0bd84))
+* **wv:** 動画の読み込み前に打ち切ると1回目のキーが無効になる不具合を修正 ([8353a0e](https://github.com/famibee/bluesnovel/commit/8353a0ec330e541d635e10956e8e38c0a8d55a16))
+* アプリ版の保存場所と、本家と違っていた設定・組み込み変数・イベントを揃え、本家データを引き継ぐ ([1d8851d](https://github.com/famibee/bluesnovel/commit/1d8851db9cd92542f9b81b4183f464120c734f2f))
+* デバッグ表示の文言がHTMLとして解釈される件を修正 ([383e254](https://github.com/famibee/bluesnovel/commit/383e254a732d4a5bd064a575bc110a17888e845a))
+* ホイールで読み進めるときの古い状態と、しおり復元でプラグインレイヤーの種別が失われる件を修正 ([a33f044](https://github.com/famibee/bluesnovel/commit/a33f04475fd2fcc03fa349a3b964a8b75e181099))
+
 ## [0.18.1](https://github.com/famibee/bluesnovel/compare/v0.18.0...v0.18.1) (2026-09-16)
 
 
