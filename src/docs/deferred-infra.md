@@ -27,12 +27,6 @@
   （このリポジトリの `import/no-unresolved: 'off'` 1行だけ `import-x/` にプレフィックスを変える
   程度）。本家 `skynovel_esm` も eslint 関連が全く同じバージョン構成・同じ1行なので同時に対応可能。
 
-## `test/e2e/app/prj_vertglyph/` のフィクスチャ
-
-`ipamjm.ttf` は 46MB のため**未コミット・`.gitignore` 対象**。
-`tmp_blues/doc/prj/script/ipamjm.ttf` からローカルコピーすれば動く。縦書きグリフ描画不具合の
-調査再開時に再利用可能。
-
 ## フレーム内幅 960 vs 1024（不具合ではない）
 
 フレーム内幅が本家 960 に対しこちら 1024 なので bootstrap の `row-cols` が1列多くなる。合わせる

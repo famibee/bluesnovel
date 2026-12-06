@@ -22,17 +22,9 @@
 
 ### 確認したい（実機・実ブラウザ）
 
-- [ ] Safari実機でMP3の前後の無音が切り詰められるか（Playwright同梱のWebKitでは、44.1kHz・48kHzの合成音で
-      Chromiumと長さ・波形が一致することを確認済み。Safari本体は未確認）
-- [ ] ゲームパッド実機の残り：標準配列（mapping='standard'）の十字キーボタン12〜15（コードを読んだだけ）。
-      十字キー・離し・チェックボックス・ラジオ群・スライダー・`select`は非標準パッド1機種
-      （BUFFALO BGC-FC801）で確認済み
-- [ ] Windowsで`bun run build`は成功（確認済み）。**E2Eは並列8だと3分のタイムアウトで大量に落ちる**（`--workers=2`なら通る）。
-      原因（viteの負荷かCPU/メモリか）は未特定。既定のworker数を下げるか決める
-- [ ] アプリ版の`[update_check]`：接続失敗（サーバー停止）・`.yml`側・CPU不一致の複数ファイル側の分岐と、本物のネイティブダイアログは未確認
-- [ ] `handleScheme`が配下の外（`../`など）を実際に403にするか（Winで起動は確認済み。外側の拒否は未確認）
-- [ ] `ruby.e2e.ts`「[link url=…]はジャンプせずURLを開く」が、Winの`--workers=2`全体実行で1回だけ180秒タイムアウト
-      （単独の`--repeat-each=3`は3/3通る。macの全体実行では出ていない。原因は未特定）
+- [ ] `ruby.e2e.ts`「[link url=…]はジャンプせずURLを開く」が、Winの全体実行3回のうち1回だけ180秒タイムアウト
+      （残り2回と単独の`--repeat-each=3`は通る。macでは`--repeat-each=24 --workers=12`も全体`--workers=16`も再現せず。
+      落ちた時の`mesStr`と`store.wait`は未取得。原因は未特定。再び落ちたら、その値を取る）
 
 ## 保留
 
@@ -40,8 +32,6 @@
       揃えるかは未定（迷っているので後で）
 - [ ] デザインモード再開（`Stage.tsx` の `ENA_DESIGN_MODE=false`） → [deferred-infra.md](deferred-infra.md)
 - [ ] ESLint 復活（TS 7.1 対応待ち）時に `eslint-plugin-import` → `-import-x` へ切替
-      → [deferred-infra.md](deferred-infra.md)
-- [ ] `test/e2e/app/prj_vertglyph/` フィクスチャ（`ipamjm.ttf` 46MB 非コミット）は再開時に再利用可能
       → [deferred-infra.md](deferred-infra.md)
 
 - BlueSNovel 拡張機能( https://github.com/famibee/SKYNovel-vscode-extension )のLSP部分にmcpサーバー機能を追加したい。いずれはAIに接続し、マクロ定義位置などわかるようにしたい

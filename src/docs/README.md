@@ -13,7 +13,7 @@
 | [tag-notes.md](tag-notes.md) | タグ／変数単位の凍結・保留・決着判断（`link`・`tsy render`・`max_row`・`canskip`・`trans glsl`） |
 | [ANIMATION_RESEARCH.md](ANIMATION_RESEARCH.md) | `[tsy]` の動きバリエーション検討（§1-5）と、`[trans glsl=]`／`[add_fx]` 一族（立ち絵・背景シェーダ。§6-7）の設計・GLSL 契約・実装記録 |
 | [backpage-perf.md](backpage-perf.md) | `[trans]` 後の不可視 back ページで動き続けるもの（プラグイン rAF・無限 `[tsy]`・動画・CSS シート）の調査と修正優先順。`[add_fx]` は対応済み。図解は [backpage-perf.html](backpage-perf.html)（ブラウザで開く） |
-| [deferred-infra.md](deferred-infra.md) | 着手保留の基盤（デザインモード・ESLint・moveable・vertglyph フィクスチャ・フレーム幅） |
+| [deferred-infra.md](deferred-infra.md) | 着手保留の基盤（デザインモード・ESLint・moveable・フレーム幅） |
 | [refactor-candidates.md](refactor-candidates.md) | `/simplify` 分家全体スイープ（2026-09-03）で挙がった構造リファクタ案の控え（待ち合わせ機構の統一・属性キー台帳化・レイヤの memo 化ほか）。即着手しないもの |
 | [system-ui-research.md](system-ui-research.md) | 商業エロゲ/ノベルゲのシステムUI標準機能（ボイスカット・便利セーブ・バックログのジャンプ/小窓プレビュー・非アクティブ時ホイール進行ほか）の分家テンプレ実装検討・難易度評価・ロードマップ |
 | [kag3-migration.md](kag3-migration.md) | KAG3(吉里吉里2)製の既存ノベルゲームを分家テンプレへ載せ替える知見（タグ対応表・字句差・立ち絵差分 `dic_face`→`[add_face]`・素材パイプライン・Flash→mp4） |
