@@ -1585,7 +1585,7 @@ var ke = /* @__PURE__ */ e({ ScriptEngine: () => $ }), $ = class e {
 			for (let e of Object.keys(this.#k)) delete this.#k[e];
 			Object.assign(this.#k, e.hLayCls);
 		}
-		this.#C = { ...e.hTxt }, this.#w = { ...e.hTxtBk }, this.#X = void 0, this.#S = String(this.#P.get("save:const.sn.mesLayer") ?? this.#S), this.#L.playback(String(this.#P.get("save:const.sn.sLog") ?? "[]")), this.#P.setMp({}), this.#B.length = 0, this.#B.push(...e.aIfStk), this.#V.length = 0, this.clearEvent();
+		this.#C = Object.assign(Object.create(null), e.hTxt), this.#w = Object.assign(Object.create(null), e.hTxtBk), this.#X = void 0, this.#S = String(this.#P.get("save:const.sn.mesLayer") ?? this.#S), this.#L.playback(String(this.#P.get("save:const.sn.sLog") ?? "[]")), this.#P.setMp({}), this.#B.length = 0, this.#B.push(...e.aIfStk), this.#V.length = 0, this.clearEvent();
 		for (let e of Object.keys(this.#A)) delete this.#A[e];
 		try {
 			let e = JSON.parse(String(this.#P.get("save:const.sn.loopPlaying", "{}")));

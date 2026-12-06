@@ -91,9 +91,14 @@ var le = class e {
 			scale_y: 1,
 			rotate: 0,
 			...r
-		}), await new Promise((e, n) => {
-			c.onload = () => e(), c.onerror = () => n(/* @__PURE__ */ Error(`[add_frame] frame【${t}】の表示に失敗しました`)), c.srcdoc = s;
 		});
+		try {
+			await new Promise((e, n) => {
+				c.onload = () => e(), c.onerror = () => n(/* @__PURE__ */ Error(`[add_frame] frame【${t}】の表示に失敗しました`)), c.srcdoc = s;
+			});
+		} catch (e) {
+			throw c.remove(), delete this.#r[t], delete this.#i[t], delete this.#a[t], e;
+		}
 		let l = e.#m(a);
 		this.#u(t, c, l), c.onload = () => this.#u(t, c, l);
 		let d = `const.sn.frm.${t}`;
@@ -4690,7 +4695,9 @@ var Bc = class _ {
 			this.#z.setVol(e, t);
 			return;
 		}
-		let { act: r } = n, i = performance.now() - n.t0;
+		let { act: r } = n;
+		if (r.stop) return;
+		let i = performance.now() - n.t0;
 		this.#Xe({
 			...r,
 			volume: t,

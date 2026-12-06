@@ -213,8 +213,13 @@ var a = "skynovel", o = class {
 		return "";
 	}
 }, s = "upd_url.json";
-async function c(e, t) {
-	let n = await u(e, t), r = {
+async function c(e, t, n) {
+	let r = t.trim().replace(/^(['"])(.*)\1$/, "$2"), i = await crypto.subtle.digest("SHA-512", e), a = "";
+	for (let e of new Uint8Array(i)) a += String.fromCharCode(e);
+	if (btoa(a) !== r) throw `[update_check] ダウンロードしたファイルが壊れているか、配布元の指定と一致しません（sha512） file=${n}`;
+}
+async function l(e, t) {
+	let n = await d(e, t), r = {
 		title: "アプリ更新",
 		icon: t.iconPath,
 		buttons: ["OK", "Cancel"],
@@ -225,12 +230,12 @@ async function c(e, t) {
 	try {
 		i = await t.fetchText(n + "_index.json");
 	} catch (e) {
-		await l(r, t, e);
+		await u(r, t, e);
 		return;
 	}
-	i.ok ? await d(i.txt, n, r, t) : await f(n, r, t);
+	i.ok ? await f(i.txt, n, r, t) : await p(n, r, t);
 }
-async function l(e, t, n) {
+async function u(e, t, n) {
 	if (console.error(`[update_check] ${String(n)}`), await t.showMessageBox({
 		...e,
 		buttons: ["OK"],
@@ -249,7 +254,7 @@ async function l(e, t, n) {
 	});
 	r > 0 || t.navigateTo(t.pubUrl);
 }
-async function u(e, t) {
+async function d(e, t) {
 	let n = t.userDataDir + s;
 	try {
 		if (!await t.existsSync(n)) return e;
@@ -260,13 +265,13 @@ async function u(e, t) {
 		return console.error(`[update_check] ${s} 読込失敗、既定URLにフォールバック ${String(t)}`), e;
 	}
 }
-async function d(e, t, n, r) {
+async function f(e, t, n, r) {
 	let i = JSON.parse(e);
-	if (!await p(i.version, n, r)) return;
+	if (!await m(i.version, n, r)) return;
 	let a = r.platform + "_" + r.arch, o = i[a];
 	if (o && typeof o == "object") {
-		let { cn: e, path: i } = o;
-		await m(t, a + "-" + e, i, r), await h(n, r);
+		let { cn: e, path: i, sha512: s } = o;
+		await h(t, a + "-" + e, i, r, s), await g(n, r);
 		return;
 	}
 	let s = "", c = RegExp("^" + r.platform + "_"), l = Object.entries(i).flatMap(([e, t]) => typeof t != "object" || !c.test(e) ? [] : (s += "\n- " + t.path, [{
@@ -276,11 +281,11 @@ async function d(e, t, n, r) {
 	n.message = `CPU = ${r.arch}\nに対応するファイルが見つかりません。同じOSのファイルをすべてダウンロードしますか？`, n.detail = `${String(l.length)} 個ファイルがあります` + s;
 	let { response: u } = await r.showMessageBox(n);
 	if (u > 0) return;
-	let d = (await Promise.allSettled(l.map(({ nm: e, cn: n, path: i }) => m(t, e + "-" + n, i, r)))).find((e) => e.status === "rejected");
+	let d = (await Promise.allSettled(l.map(({ nm: e, cn: n, path: i, sha512: a }) => h(t, e + "-" + n, i, r, a)))).find((e) => e.status === "rejected");
 	if (d) throw d.reason;
-	await h(n, r);
+	await g(n, r);
 }
-async function f(e, t, n) {
+async function p(e, t, n) {
 	let r = await n.fetchText(e + `latest${n.isMac ? "-mac" : ""}.yml`);
 	if (!r.ok) {
 		if (n.debugLog) throw "[update_check] .ymlが見つかりません";
@@ -288,34 +293,36 @@ async function f(e, t, n) {
 	}
 	let i = r.txt, a = /version: (.+)/.exec(i)?.[1];
 	if (!a) throw "[update_check] .yml に version が見つかりません";
-	if (!await p(a, t, n)) return;
+	if (!await m(a, t, n)) return;
 	let o = /path: (.+)/.exec(i);
 	if (!o) throw "[update_check] path が見つかりません";
 	let [, s] = o;
 	if (!s) throw "[update_check] path が見つかりません.";
-	let [, c, l] = /(.+)(\.\w+)/.exec(s) ?? [
+	let c = /sha512: (.+)/.exec(i)?.[1];
+	if (!c) throw "[update_check] sha512 が見つかりません";
+	let [, l, u] = /(.+)(\.\w+)/.exec(s) ?? [
 		"",
 		"",
 		""
 	];
-	await m(e, c + "-" + n.arch + l, s, n), await h(t, n);
+	await h(e, l + "-" + n.arch + u, s, n, c), await g(t, n);
 }
-async function p(e, t, n) {
+async function m(e, t, n) {
 	if (e === n.appVersion) return !1;
 	t.detail = `現在 NOW ver ${n.appVersion}\n新規 NEW ver ${e}`;
 	let { response: r } = await n.showMessageBox(t);
 	return r === 0;
 }
-async function m(e, t, n, r) {
-	let i = await r.fetchAb(e + t);
-	if (!i.ok) throw `[update_check] アプリファイルが見つかりません url=${e + t}`;
-	await r.writeFile(r.downloadsDir + "/" + n, new DataView(i.ab));
+async function h(e, t, n, r, i) {
+	let a = await r.fetchAb(e + t);
+	if (!a.ok) throw `[update_check] アプリファイルが見つかりません url=${e + t}`;
+	i ? await c(a.ab, i, n) : console.warn(`[update_check] 配布元にsha512の指定が無く、照合できません file=${n}`), await r.writeFile(r.downloadsDir + "/" + n, new DataView(a.ab));
 }
-async function h(e, t) {
+async function g(e, t) {
 	e.buttons.pop(), e.message = `アプリ【${t.bookTitle}】の更新パッケージを\nダウンロードしました`, await t.showMessageBox(e);
 }
 // src/IpcRenderer.ts
-async function g(e = 3e3) {
+async function _(e = 3e3) {
 	if (window.electron?.ipcRenderer) return;
 	let t = performance.now();
 	for (; !window.electron?.ipcRenderer;) {
@@ -326,21 +333,21 @@ async function g(e = 3e3) {
 		await new Promise((e) => setTimeout(e, 16));
 	}
 }
-var _ = class {
+var v = class {
 	send(e, ...t) {
 		window.electron.ipcRenderer.send(e, ...t);
 	}
 	invoke(e, ...t) {
 		return window.electron.ipcRenderer.invoke(e, ...t);
 	}
-}, v = class {
+}, y = class {
 	on(e, t) {
 		return window.electron.ipcRenderer.on(e, t);
 	}
 	once(e, t) {
 		return window.electron.ipcRenderer.once(e, t);
 	}
-}, y = class extends o {
+}, b = class extends o {
 	constructor(...[e = {}, t = {
 		cur: "prj/",
 		crypto: !1,
@@ -350,8 +357,8 @@ var _ = class {
 	}
 	isApp = !0;
 	isDebugger = !1;
-	#e = new _();
-	#t = new v();
+	#e = new v();
+	#t = new y();
 	userFiles = {
 		load: async () => {
 			let e = await this.#e.invoke("userFiles_load");
@@ -388,7 +395,7 @@ var _ = class {
 		arch: ""
 	};
 	async loaded(...[e, r]) {
-		await g();
+		await _();
 		let i = this.#n = await this.#e.invoke("getInfo");
 		this.$path_downloads = i.downloads.replaceAll("\\", "/") + "/", t.isPackaged = i.isPackaged, t.isDbg = !!i.env.SKYNOVEL_DBG && !i.isPackaged, this.$path_userdata = t.isDbg ? i.getAppPath.replaceAll("\\", "/").replace(/\/doc\/?$/, "") + "/.vscode/" : i.userData.replaceAll("\\", "/") + "/", this.#t.on("log", (e, t) => console.info("main: %o", t)), this.#t.on("fire", (e, t) => document.dispatchEvent(new KeyboardEvent("keydown", {
 			key: t,
@@ -425,7 +432,7 @@ var _ = class {
 		return this.#e.invoke("capturePage", e, t, n, r);
 	}
 	updateCheck(e) {
-		c(e, {
+		l(e, {
 			fetchText: (e) => this.#e.invoke("fetch", e),
 			fetchAb: (e) => this.#e.invoke("fetchAb", e),
 			writeFile: (e, t) => this.#e.invoke("writeFile", e, t),
@@ -470,6 +477,6 @@ var _ = class {
 		await this.#e.invoke("flush", t);
 	}
 };
-export { y as SysApp };
+export { b as SysApp };
 
 //# sourceMappingURL=app.js.map
