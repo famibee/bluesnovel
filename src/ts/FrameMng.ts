@@ -175,11 +175,20 @@ export class FrameMng {
 
 		// srcではなくsrcdocに入れる（同一オリジンになり、中のvar変数へ手が届く）。
 		//	Firefoxはonloadが二度呼ばれることがあるが、Promiseの解決は一度きりなので問題にならない
-		await new Promise<void>((re, rj)=> {
-			f.onload = ()=> re();
-			f.onerror = ()=> rj(new Error(`[add_frame] frame【${id}】の表示に失敗しました`));
-			f.srcdoc = html;
-		});
+		try {
+			await new Promise<void>((re, rj)=> {
+				f.onload = ()=> re();
+				f.onerror = ()=> rj(new Error(`[add_frame] frame【${id}】の表示に失敗しました`));
+				f.srcdoc = html;
+			});
+		}
+		catch (e) {
+			// 壊れたiframeと登録を残さない（残ると、同じidの[add_frame]が「すでにあります」で永久に失敗する）
+			f.remove();
+			// eslint-disable-next-line @typescript-eslint/no-dynamic-delete
+			delete this.#hIfrm[id]; delete this.#hDisabled[id]; delete this.#hSty[id];	// eslint-disable-line @typescript-eslint/no-dynamic-delete
+			throw e;
+		}
 
 		const dir = FrameMng.#dirOf(url);
 		this.#hookDoc(id, f, dir);
