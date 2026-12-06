@@ -933,8 +933,8 @@ export class ScriptEngine {
 			for (const k of Object.keys(this.#hLayCls)) delete this.#hLayCls[k];	// eslint-disable-line @typescript-eslint/no-dynamic-delete
 			Object.assign(this.#hLayCls, o.hLayCls);
 		}
-		this.#hTxt = {...o.hTxt};	// 古いしおり（hTxt導入前）は空＝次の本文から積み直しになる
-		this.#hTxtBk = {...o.hTxtBk};	// 更に古いしおり（hTxtBk導入前）も同様
+		this.#hTxt = Object.assign(Object.create(null) as {[nm: string]: string}, o.hTxt);	// 古いしおり（hTxt導入前）は空＝次の本文から積み直しになる
+		this.#hTxtBk = Object.assign(Object.create(null) as {[nm: string]: string}, o.hTxtBk);	// 更に古いしおり（hTxtBk導入前）も同様
 		this.#aTransPending = undefined;	// 復元前の[trans]は復元後の本文へ掛けない
 		// 既定文字レイヤも戻す（[current]はsave:へ書いてあるので、そこから引く）
 		this.#curTxtLayer = String(this.#val.get('save:const.sn.mesLayer') ?? this.#curTxtLayer);
