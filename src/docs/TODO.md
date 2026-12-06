@@ -26,6 +26,15 @@
       （残り2回と単独の`--repeat-each=3`は通る。macでは`--repeat-each=24 --workers=12`も全体`--workers=16`も再現せず。
       落ちた時の`mesStr`と`store.wait`は未取得。原因は未特定。再び落ちたら、その値を取る）
 
+### 後回し（リリースを止めない）
+
+- [ ] アプリ版の起動ログに`Error: net::ERR_FILE_NOT_FOUND`が2回出る（tmp_bluesで確認）。
+      npm版0.18.1でも同じ位置で出る既存の事象で、画面・保存・再開は正常。メイン側のnetが
+      存在しないファイルを取りに行っている（原因の特定はこれから。渡している`app://`のどのパスか）
+- [ ] ビルド時の警告「`FocusMng.js`が未参照の疑い」。コード本体は`keyName.js`側に入っており、
+      `dist/FocusMng.js`・`dist_app/FocusMng.js`（約3.7KB）は読み込まれない重複チャンク。実害なし。
+      出ないようにするか、警告を許容するかを決める
+
 ## 保留
 
 - [ ] アプリ版の`[export]`の形式：本家は`storage`フォルダをzipにした`.spd`、分家はweb版と同じ`.swpd`（JSON）。
