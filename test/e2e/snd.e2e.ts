@@ -30,8 +30,16 @@ import {gainNodeCount, gotoSn, mesStr, pressKey, traceText, waitIdle} from './sn
 test.beforeEach(async ({page})=> {await gotoSn(page, 'snd')});
 
 test('[playse]はデコード完了まで、[ws]は再生終了まで進行を止める', async ({page})=> {
-	// ページを開いた直後はまだ[ws]で待っている（クリック無しで自然終了を待つ）
+	// 音の取得を止めて開き直す。止めないと、読み込みが遅い環境（並列実行など）では
+	//	0.3秒の音が「空であることの確認」より先に終わってしまう（確認が競走になる）
+	let release = ()=> {};
+	const gate = new Promise<void>(r=> release = r);
+	await page.route(/se\.wav/, async r=> {await gate; await r.continue()});
+	await gotoSn(page, 'snd');
+	// デコード完了までは[playse]で止まっている＝本文は空のまま
+	await page.waitForTimeout(300);
 	expect(await mesStr(page)).toBe('');
+	release();
 
 	await expect.poll(async ()=> mesStr(page), {timeout: 5_000}).toBe('さいせいしゅうりょう');
 });

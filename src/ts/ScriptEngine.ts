@@ -2134,12 +2134,17 @@ export class ScriptEngine {
 			const label = args.label ?? '';
 			const fn = args.fn ?? '';
 			if (! label && ! fn) throw '[jump] fnまたはlabelは必須です';
+			// [if]の分岐を[endif]で閉じずに抜ける：その枠を捨てる（本家 #jump() の `aIfStk[0] = -1`。
+			//	残すとループのたびに枠が増え続け、しおり（aIfStk）も膨らむ）。
+			//	壁(-1)より上＝今のサブルーチン／マクロ内で積んだ分だけを捨てる
+			while (this.#aIfStk.length > 0 && this.#aIfStk.at(-1) !== -1) this.#aIfStk.pop();
 			if (fn && fn !== this.fn) {	// 別ファイルへ：ロードはScriptMngの責務なのでここで一旦返る
 				aAct.push({t: 'loadScript', fn, label, idx: 0});
 				return 'stop';
 			}
 
-			const to = this.#script.label2idx(label, this.#idx, this.#isInMacro());
+			// labelなし（fnが自分自身）は先頭から読み直す（本家 #jumpWork() の idx=0）
+			const to = label ? this.#script.label2idx(label, this.#idx, this.#isInMacro()) : 0;
 			if (to === undefined) throw `[jump] ラベル【${label}】がスクリプト【${this.fn}】に見つかりません`;
 			this.#idx = to;
 			return 'skip';
@@ -2164,7 +2169,7 @@ export class ScriptEngine {
 				return 'stop';
 			}
 
-			const to = this.#script.label2idx(label, this.#idx, this.#isInMacro());
+			const to = label ? this.#script.label2idx(label, this.#idx, this.#isInMacro()) : 0;	// labelなしは先頭から（[jump]と同じ）
 			if (to === undefined) throw `[call] ラベル【${label}】がスクリプト【${this.fn}】に見つかりません`;
 			this.#pushCallStk(this.#idx, true, args);	// 飛び先が確定してから積む（例外時にスタックを汚さない）
 			this.#idx = to;

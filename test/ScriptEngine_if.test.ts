@@ -177,3 +177,23 @@ it('if_scan_ignoresElseInsideLetMl_whenFalse', ()=> {
 		'[if exp=0==1][let_ml name=doc][else]NG[endlet_ml]x[else]o[endif]'
 	)).toBe('o');
 });
+
+
+// ============ [if]の分岐の中から[jump]で抜けた場合 ============
+
+it('jump_outOfIfBranch_dropsIfFrame', ()=> {
+	// 分岐を[endif]で閉じずに[jump]で抜けても、ifスタックに枠が残らない
+	//	（本家は[jump]で先頭を壁へ置き換える。残ると、ループで繰り返すたびに枠が増え続け、
+	//	しおり（aIfStk）も膨らむ）
+	const se = new ScriptEngine('t1', '*a[if exp=0==0][jump label=*b][endif]*b');
+	se.step();
+	expect(se.getVal('const.sn.aIfStk.length')).toBe(0);
+});
+it('jump_toSameFileWithoutLabel_restartsFromTop', ()=> {
+	// 本家 #jumpWork()：fnだけ（labelなし）なら先頭（idx 0）から読み直す。
+	//	[l]で止めて1回ずつ進める（止めないと無限ループになる）
+	const se = new ScriptEngine('t1', 'x[l][jump fn=t1]');
+	se.step();	// 「x」を出して[l]で停止
+	const a = se.step();	// [jump]で先頭へ戻り、もう一度「x」（蓄積は「xx」）
+	expect(a.some(v=> v.t === 'chgStr' && v.str === 'xx')).toBe(true);
+});

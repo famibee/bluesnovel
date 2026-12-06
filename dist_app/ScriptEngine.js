@@ -2304,13 +2304,14 @@ var ke = /* @__PURE__ */ e({ ScriptEngine: () => $ }), $ = class e {
 				r.count === "false" && this.#$();
 				let e = r.label ?? "", t = r.fn ?? "";
 				if (!e && !t) throw "[jump] fnまたはlabelは必須です";
+				for (; this.#B.length > 0 && this.#B.at(-1) !== -1;) this.#B.pop();
 				if (t && t !== this.fn) return i.push({
 					t: "loadScript",
 					fn: t,
 					label: e,
 					idx: 0
 				}), "stop";
-				let n = this.#b.label2idx(e, this.#x, this.#I());
+				let n = e ? this.#b.label2idx(e, this.#x, this.#I()) : 0;
 				if (n === void 0) throw `[jump] ラベル【${e}】がスクリプト【${this.fn}】に見つかりません`;
 				return this.#x = n, "skip";
 			}
@@ -2324,7 +2325,7 @@ var ke = /* @__PURE__ */ e({ ScriptEngine: () => $ }), $ = class e {
 					label: e,
 					idx: 0
 				}), "stop";
-				let n = this.#b.label2idx(e, this.#x, this.#I());
+				let n = e ? this.#b.label2idx(e, this.#x, this.#I()) : 0;
 				if (n === void 0) throw `[call] ラベル【${e}】がスクリプト【${this.fn}】に見つかりません`;
 				return this.#ae(this.#x, !0, r), this.#x = n, "skip";
 			}
