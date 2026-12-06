@@ -41,6 +41,7 @@ declare class HintMng {
     #private;
     show(trg: Element, text: string, style?: string, opt?: string): void;
     hide(): void;
+    hideIfDetached(): void;
 }
 export declare const hintMng: HintMng;
 export {};

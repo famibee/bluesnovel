@@ -536,6 +536,9 @@ export declare class ScriptEngine {
         hTxtBk?: {
             [nm: string]: string;
         };
+        hLayCls?: {
+            [nm: string]: string;
+        };
     }): void;
     cloneSys(): {
         [k: string]: T_VAL_D;

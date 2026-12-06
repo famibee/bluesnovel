@@ -36,4 +36,5 @@ export type T_MessageBoxOptions = {
     message: string;
     detail?: string;
 };
+export declare function chkSha512(data: ArrayBuffer, expected: string, nm: string): Promise<void>;
 export declare function updateCheck(urlArg: string, deps: T_UpdateCheckDeps): Promise<void>;

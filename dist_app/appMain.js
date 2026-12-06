@@ -5,7 +5,7 @@ import { copyFileSync as u, cpSync as d, renameSync as f, rmSync as p } from "no
 import m from "adm-zip";
 import { createHash as h } from "node:crypto";
 import { cp as g, mkdir as _, readFile as v, readdir as y, rename as b, rm as x, rmdir as S, stat as C, writeFile as w } from "node:fs/promises";
-import { basename as T, dirname as E, extname as D, isAbsolute as O, relative as k, resolve as A, sep as j } from "node:path";
+import T, { basename as E, dirname as D, extname as O, relative as k, resolve as A, sep as j } from "node:path";
 import { pathToFileURL as M } from "node:url";
 // src/UserFiles.ts
 var N = {
@@ -15,13 +15,13 @@ var N = {
 	".webp": "image/webp"
 }, P = (e) => /^data_?\.json(\..*)?$/i.test(e.replace(/[. ]+$/, "")), F = (e) => e === ".DS_Store" || e.startsWith("._");
 function I(e, t) {
-	return e.subarray(0, 4).toString("hex") === "89504e47" ? "image/png" : e.subarray(0, 3).toString("hex") === "ffd8ff" ? "image/jpeg" : e.subarray(8, 12).toString("latin1") === "WEBP" ? "image/webp" : N[D(t).toLowerCase()] ?? "application/octet-stream";
+	return e.subarray(0, 4).toString("hex") === "89504e47" ? "image/png" : e.subarray(0, 3).toString("hex") === "ffd8ff" ? "image/jpeg" : e.subarray(8, 12).toString("latin1") === "WEBP" ? "image/webp" : N[O(t).toLowerCase()] ?? "application/octet-stream";
 }
 async function L(e, t) {
-	await _(E(e), { recursive: !0 }), await w(e, Buffer.from(t.slice(t.indexOf(",") + 1), "base64"));
+	await _(D(e), { recursive: !0 }), await w(e, Buffer.from(t.slice(t.indexOf(",") + 1), "base64"));
 }
 async function R(e, t) {
-	await _(E(t), { recursive: !0 }), await b(e, t);
+	await _(D(t), { recursive: !0 }), await b(e, t);
 }
 var z = class {
 	#e;
@@ -140,7 +140,7 @@ var z = class {
 		return (await Promise.all(["data.json", "data_.json"].map((e) => v(A(this.#e, e)).then((e) => h("sha1").update(e).digest("hex"), () => "-")))).join(" ");
 	}
 	async #l() {
-		let e = E(this.#e), t = T(this.#e), n = await y(e).catch(() => []);
+		let e = D(this.#e), t = E(this.#e), n = await y(e).catch(() => []);
 		for (let r of n) {
 			if (!r.startsWith(`${t}.swap-`)) continue;
 			let n = r.slice(`${t}.swap-`.length), i = this.#o("old", n);
@@ -324,7 +324,14 @@ var z = class {
 	sendShutdown() {}
 	sendSaveWinInf(e) {}
 	openDevTools = () => {};
-}, X = class {
+};
+// src/isUnderDir.ts
+function X(e, t, n = T) {
+	let r = n.relative(n.resolve(e), t);
+	return r !== ".." && !r.startsWith(".." + n.sep) && !n.isAbsolute(r);
+}
+// src/IpcMain.ts
+var Z = class {
 	#e = [];
 	#t = [];
 	on(e, t) {
@@ -336,11 +343,11 @@ var z = class {
 	dispose() {
 		this.#e.forEach((e) => r.removeAllListeners(e)), this.#e = [], this.#t.forEach((e) => r.removeHandler(e)), this.#t = [];
 	}
-}, Z = class {
+}, Q = class {
 	send(e, t, ...n) {
 		e.send(t, ...n);
 	}
-}, Q = class t extends Y {
+}, $ = class t extends Y {
 	static registerScheme(e = "app") {
 		a.registerSchemesAsPrivileged([{
 			scheme: e,
@@ -354,14 +361,14 @@ var z = class {
 	}
 	static handleScheme(e, t = "app") {
 		a.handle(t, (t) => {
-			let { pathname: n } = new URL(t.url), r = A(e, decodeURIComponent(n).replace(/^\/+/, "")), a = k(A(e), r);
-			return a === ".." || a.startsWith(".." + j) || O(a) ? new Response("Forbidden", { status: 403 }) : i.fetch(M(r).toString());
+			let { pathname: n } = new URL(t.url), r = A(e, decodeURIComponent(n).replace(/^\/+/, ""));
+			return X(e, r) ? i.fetch(M(r).toString()) : new Response("Forbidden", { status: 403 });
 		});
 	}
 	static initRenderer(n, r, i = "") {
 		let a, o = () => {};
 		try {
-			Y.init(new X()), a = new e({
+			Y.init(new Z()), a = new e({
 				show: !1,
 				minWidth: 300,
 				minHeight: 300,
@@ -379,7 +386,7 @@ var z = class {
 		}
 		return a;
 	}
-	#e = new Z();
+	#e = new Q();
 	sendShutdown() {
 		this.#e.send(this.bw.webContents, "shutdown");
 	}
@@ -387,6 +394,6 @@ var z = class {
 		this.#e.send(this.bw.webContents, "save_win_inf", e);
 	}
 };
-export { Q as appMain };
+export { $ as appMain };
 
 //# sourceMappingURL=appMain.js.map
