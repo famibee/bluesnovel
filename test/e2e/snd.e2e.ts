@@ -146,10 +146,14 @@ test('同じバッファに同じファイルの再生要求が重なっても�
 	// [playse fn=se join=false][wait time=200][playse fn=se join=false][ws]。
 	//	鳴り直さなければ最初の再生開始（クリックの直後）から約0.3秒、
 	//	鳴り直せば2回目の要求（クリックから約0.2秒後）からさらに0.3秒＝約0.5秒かかる
+	//	経過時間だけで見ると、負荷の高い並列実行で420msの壁を越えて落ちる。鳴り直せば新しいSndBuf＝
+	//	GainNodeが増えるので、そちらを主な判定にする（時間は「鳴り直した場合の約500ms」に届かない緩い上限だけ）
+	const before = await gainNodeCount(page);
 	const t0 = Date.now();
 	await page.keyboard.press('Space');
 	await expect.poll(async ()=> mesStr(page), {timeout: 5_000}).toBe('じゅうふくむし');
-	expect(Date.now() - t0).toBeLessThan(420);
+	expect(await gainNodeCount(page) - before).toBe(1);	// 最初の[playse]の分だけ。2回目は増えない
+	expect(Date.now() - t0).toBeLessThan(900);
 });
 
 test('フェード中に同じファイルの再生要求が重なっても、フェードを壊さず継続する（回帰）', async ({page})=> {
