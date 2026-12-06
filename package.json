@@ -81,7 +81,8 @@
 		"test:e2e": "playwright test -c test/e2e",
 		"test:e2e:ui": "playwright test -c test/e2e --ui",
 		"docs": "vite docs/ --open /tag.html",
-		"rebuild": "bun pm cache rm && bun watch"
+		"rebuild": "bun pm cache rm && bun watch",
+		"winSync": "git fetch origin && git reset --mixed origin/main"
 	},
 	"keywords": [
 		"novelgame",

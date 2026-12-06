@@ -195,10 +195,11 @@ export class appMain_cmn {
 			await zip.writeZipPromise(out);
 		});
 		ipc.handle('unzip', async (_, inp: string, out: string)=> {
+			// 先に zip を開く（壊れた・無いファイルならここで投げ、展開先を消さない。本家は消してから開く）
+			const zip = new AdmZip(inp);
+
 			await remove(out);
 			await ensureDir(out);	// ディレクトリ、なければ作る
-
-			const zip = new AdmZip(inp);
 			zip.extractAllTo(out, true);
 		});
 
