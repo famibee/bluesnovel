@@ -324,6 +324,9 @@ function FxImg({baseSrc, isSheet, isMovie, getVideoEl, aFace, aFx, active, onRea
 			const h = await runFx({canvas: cvs, source: r.source, aFx: aFxRef.current, active: activeRef.current});
 			if (alive) {
 				handle.current = h;
+				// runFx が画像を読んでいる間に aFx/active が変わっていると、handle 未設定の update effect は
+				//	空振りしている（runFx は呼んだ時点の値で組む）。確定直後に最新を1回流して追いつく
+				h.update(aFxRef.current, activeRef.current);
 				setBox(r.pl > 0 || r.pt > 0 ? {pl: r.pl, pt: r.pt, w: r.w, h: r.h} : null);
 				onReady(true);	// 初回フレーム描画済み＝下の<img>を隠してよい
 			}

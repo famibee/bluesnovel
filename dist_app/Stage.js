@@ -10004,7 +10004,7 @@ function Tu({ baseSrc: e, isSheet: t, isMovie: n, getVideoEl: r, aFace: i, aFx: 
 				aFx: _.current,
 				active: g.current
 			});
-			o ? (l.current = m, p(c.pl > 0 || c.pt > 0 ? {
+			o ? (l.current = m, m.update(_.current, g.current), p(c.pl > 0 || c.pt > 0 ? {
 				pl: c.pl,
 				pt: c.pt,
 				w: c.w,
@@ -10231,61 +10231,63 @@ function zu(e, t) {
 	return e.pic && e.src && (n.backgroundImage = `url("${e.src}")`, n.backgroundSize = e.enabled === !1 ? "100% 100%" : "300% 100%", n.backgroundRepeat = "no-repeat"), e.alpha !== void 0 && (n.opacity = e.alpha), p(e, n), e.blendmode !== void 0 && (n.mixBlendMode = e.blendmode), e.enabled === !1 && (n.color = "gray", n.pointerEvents = "none"), n;
 }
 function Bu({ text: e, label: t, call: n, fn: i, arg: a, url: o, sty: s, enabled: c, onActivate: l, onNavigate: u, onSe: d, onHoverCall: f }) {
-	let p = c && s?.enabled !== !1, m = H((e) => e.btnFont), h = (0, W.useRef)(null);
-	(0, W.useEffect)(() => {
+	let p = c && s?.enabled !== !1, m = H((e) => e.btnFont), h = (0, W.useRef)(null), g = (0, W.useRef)(!1);
+	(0, W.useEffect)(() => () => {
+		g.current && Pu.hide();
+	}, []), (0, W.useEffect)(() => {
 		let e = h.current;
 		if (e && p) return U.add(e), () => U.remove(e);
 	}, [p]);
-	let g = (0, W.useRef)(null), _ = s?.pic ? s.src ?? "" : "", v = s?.enabled !== !1, [y, b] = (0, W.useState)(null);
+	let _ = (0, W.useRef)(null), v = s?.pic ? s.src ?? "" : "", y = s?.enabled !== !1, [b, x] = (0, W.useState)(null);
 	(0, W.useEffect)(() => {
-		if (!_) {
-			b(null);
+		if (!v) {
+			x(null);
 			return;
 		}
 		let e = !0, t = new Image();
 		return t.onload = () => {
-			e && b({
-				w: v ? t.naturalWidth / 3 : t.naturalWidth,
+			e && x({
+				w: y ? t.naturalWidth / 3 : t.naturalWidth,
 				h: t.naturalHeight
 			});
-		}, t.src = _, () => {
+		}, t.src = v, () => {
 			e = !1;
 		};
-	}, [_, v]);
-	let x = s?.b_pic ? s.b_src ?? "" : "", [S, C] = (0, W.useState)(null);
+	}, [v, y]);
+	let S = s?.b_pic ? s.b_src ?? "" : "", [C, w] = (0, W.useState)(null);
 	(0, W.useEffect)(() => {
-		if (!x) {
-			C(null);
+		if (!S) {
+			w(null);
 			return;
 		}
 		let e = !0, t = new Image();
 		return t.onload = () => {
-			e && C({
+			e && w({
 				w: t.naturalWidth,
 				h: t.naturalHeight
 			});
-		}, t.src = x, () => {
+		}, t.src = S, () => {
 			e = !1;
 		};
-	}, [x]);
-	let [w, T] = (0, W.useState)({
+	}, [S]);
+	let [T, E] = (0, W.useState)({
 		x: 1,
 		y: 1
 	});
 	(0, W.useLayoutEffect)(() => {
-		let e = g.current;
+		let e = _.current;
 		if (!e || s?.pic) {
-			T({
+			E({
 				x: 1,
 				y: 1
 			});
 			return;
 		}
 		let t = () => {
-			let { w: t, h: r } = Lu(s), i = e.offsetWidth, a = e.offsetHeight;
-			i > 0 && a > 0 && n.disconnect(), T({
-				x: i > 0 ? t / i : 1,
-				y: a > 0 ? r / a : 1
+			let { w: t, h: n } = Lu(s), r = e.offsetWidth, i = e.offsetHeight;
+			E({
+				x: r > 0 ? t / r : 1,
+				y: i > 0 ? n / i : 1
 			});
 		}, n = new ResizeObserver(t);
 		return n.observe(e), t(), () => n.disconnect();
@@ -10295,7 +10297,7 @@ function Bu({ text: e, label: t, call: n, fn: i, arg: a, url: o, sty: s, enabled
 		s?.height,
 		s?.pic
 	]);
-	let E = Iu`
+	let D = Iu`
 		position: relative;
 		z-index: 2;
 
@@ -10357,7 +10359,7 @@ function Bu({ text: e, label: t, call: n, fn: i, arg: a, url: o, sty: s, enabled
 			ow/ohは**箱＝文字の既定サイズ**（btnBoxSizeはb_picでは広げない、上のコメント参照）。
 			本家のtxt.width/heightに当たる */
 		${s?.b_pic && s.b_src ? (() => {
-		let e = S?.w ?? 0, t = S?.h ?? 0, { w: n, h: r } = Ru(s, y), i = (n - e) / 2, a = (r - t) / 2;
+		let e = C?.w ?? 0, t = C?.h ?? 0, { w: n, h: r } = Ru(s, b), i = (n - e) / 2, a = (r - t) / 2;
 		return `
 				&::before {
 					content: '';
@@ -10373,42 +10375,44 @@ function Bu({ text: e, label: t, call: n, fn: i, arg: a, url: o, sty: s, enabled
 				}
 			`;
 	})() : ""}
-	`, D = Iu`
+	`, O = Iu`
 		display: inline-block;
 		padding: 5px;
-	`, O = (e, t) => {
+	`, A = (e, t) => {
 		if (!p) return;
 		let n = s?.[e];
 		n && d(n, s?.[t] ?? "SYS");
-	}, A = () => {
+	}, j = () => {
 		o ? u(o) : l(t, n ?? !1, i, a);
-	}, j = (e) => {
-		e.stopPropagation(), p && (Pu.hide(), O("clickse", "clicksebuf"), A());
-	}, M = () => {
-		s?.hint && Pu.show(h.current, s.hint, s.hint_style, s.hint_opt);
+	}, M = (e) => {
+		e.stopPropagation(), p && (Pu.hide(), g.current = !1, A("clickse", "clicksebuf"), j());
+	}, N = () => {
+		s?.hint && (Pu.show(h.current, s.hint, s.hint_style, s.hint_opt), g.current = !0);
 	};
 	return /* @__PURE__ */ k("span", {
-		css: E,
-		style: s ? zu(s, y) : void 0,
+		css: D,
+		style: s ? zu(s, b) : void 0,
 		ref: h,
 		role: "button",
 		tabIndex: p ? 0 : -1,
-		onClick: j,
+		onClick: M,
 		onKeyDown: (e) => {
-			(e.key === "Enter" || e.key === " ") && (e.stopPropagation(), e.preventDefault(), p && (Pu.hide(), O("clickse", "clicksebuf"), A()));
+			(e.key === "Enter" || e.key === " ") && (e.stopPropagation(), e.preventDefault(), p && (Pu.hide(), g.current = !1, A("clickse", "clicksebuf"), j()));
 		},
 		onMouseEnter: () => {
-			M(), O("enterse", "entersebuf"), p && s?.onenter && f(s.onenter, i);
+			N(), A("enterse", "entersebuf"), p && s?.onenter && f(s.onenter, i);
 		},
 		onMouseLeave: () => {
-			Pu.hide(), O("leavese", "leavesebuf"), p && s?.onleave && f(s.onleave, i);
+			Pu.hide(), g.current = !1, A("leavese", "leavesebuf"), p && s?.onleave && f(s.onleave, i);
 		},
-		onFocus: M,
-		onBlur: () => Pu.hide(),
+		onFocus: N,
+		onBlur: () => {
+			Pu.hide(), g.current = !1;
+		},
 		children: [/* @__PURE__ */ I("span", {
-			css: D,
-			ref: g,
-			style: w.x !== 1 || w.y !== 1 ? { transform: `scale(${String(w.x)}, ${String(w.y)})` } : void 0,
+			css: O,
+			ref: _,
+			style: T.x !== 1 || T.y !== 1 ? { transform: `scale(${String(T.x)}, ${String(T.y)})` } : void 0,
 			children: e
 		}), r.masume && /* @__PURE__ */ I("span", { style: {
 			position: "absolute",

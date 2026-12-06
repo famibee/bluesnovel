@@ -158,6 +158,10 @@ export default function BtnLayer({text, label, call, fn, arg, url, sty, enabled,
 	//	ゲームパッド・キーボードのEnterだけは素通りしてしまうため（実例：タイトル画面の
 	//	クリック待ちオーバーレイ表示中でもタイトルボタンにフォーカスできてしまう不具合）
 	const ref = useRef<HTMLSpanElement>(null);
+	// ツールチップを出しているか。[er]等でホバー中に自分が消えるとマウスの離れ（mouseleave）が来ず
+	//	吹き出しが残るので、消える時に自分の分だけ畳む（他の要素が出した吹き出しは触らない）
+	const hintShown = useRef(false);
+	useEffect(()=> ()=> {if (hintShown.current) hintMng.hide()}, []);
 	useEffect(()=> {
 		const el = ref.current;
 		if (! el || ! isEnabled) return;
@@ -227,8 +231,8 @@ export default function BtnLayer({text, label, call, fn, arg, url, sty, enabled,
 			const natW = el.offsetWidth, natH = el.offsetHeight;
 			// 親の文字レイヤが[sys_menu visible=false]等でdisplay:noneの間に測ると0のまま
 			//	（display:noneの要素はレイアウトされずoffsetWidth/Heightが常に0）。
-			//	一度でも実測できたらそれで確定してよいので監視を打ち切る
-			if (natW > 0 && natH > 0) ro.disconnect();
+			//	実測できた後も**監視は続ける**：Webフォントの読み込み完了などで文字幅が変わると
+			//	ここへ来て測り直せる。fitはtransformなのでoffsetWidth/Heightを変えず、ループしない
 			setFit({
 				x: natW > 0 ? bw / natW : 1,
 				y: natH > 0 ? bh / natH : 1,
@@ -363,6 +367,7 @@ export default function BtnLayer({text, label, call, fn, arg, url, sty, enabled,
 		e.stopPropagation();	// 親(Stage)のonClick(=読み進め)へ伝播させないのがポイント
 		if (! isEnabled) return;
 		hintMng.hide();			// 本家もpointerdownで消す（EventMng.ts:424）
+		hintShown.current = false;
 		playSe('clickse', 'clicksebuf');
 		activate();
 	};
@@ -370,7 +375,10 @@ export default function BtnLayer({text, label, call, fn, arg, url, sty, enabled,
 	// ツールチップ（[button hint=…]）。本家 EventMng.ts:418 も pointerover/out と
 	//	フォーカスの出入りで出し入れする。吹き出しは画面に1つを使い回す（Hint.ts）
 	const showHint = ()=> {
-		if (sty?.hint) hintMng.show(ref.current!, sty.hint, sty.hint_style, sty.hint_opt);
+		if (! sty?.hint) return;
+
+		hintMng.show(ref.current!, sty.hint, sty.hint_style, sty.hint_opt);
+		hintShown.current = true;
 	};
 	// マウスの乗り降り（本家 pointerover/pointerout）。フォーカス（onFocus/onBlur）は
 	//	キーボード操作でのヒント表示のためのbluesnovel独自拡張なので、本家に無いenterse/leavese
@@ -382,7 +390,7 @@ export default function BtnLayer({text, label, call, fn, arg, url, sty, enabled,
 		if (isEnabled && sty?.onenter) onHoverCall(sty.onenter, fn);
 	};
 	const onMouseLeave = ()=> {
-		hintMng.hide(); playSe('leavese', 'leavesebuf');
+		hintMng.hide(); hintShown.current = false; playSe('leavese', 'leavesebuf');
 		if (isEnabled && sty?.onleave) onHoverCall(sty.onleave, fn);
 	};
 
@@ -395,6 +403,7 @@ export default function BtnLayer({text, label, call, fn, arg, url, sty, enabled,
 		e.preventDefault();
 		if (! isEnabled) return;
 		hintMng.hide();			// onClickと同様、決定と同時にヒントも消す（ゲームパッドOKはここを通る）
+		hintShown.current = false;
 		playSe('clickse', 'clicksebuf');
 		activate();
 	};
@@ -408,7 +417,7 @@ export default function BtnLayer({text, label, call, fn, arg, url, sty, enabled,
 	return <span css={styBtn} style={sty ? styBtnArg(sty, natPic) : undefined} ref={ref}
 		role="button" tabIndex={isEnabled ? 0 : -1} onClick={onClick} onKeyDown={onKeyDown}
 		onMouseEnter={onMouseEnter} onMouseLeave={onMouseLeave}
-		onFocus={showHint} onBlur={()=> hintMng.hide()}>
+		onFocus={showHint} onBlur={()=> {hintMng.hide(); hintShown.current = false}}>
 		<span css={styBtnTxt} ref={txtRef}
 			style={fit.x !== 1 || fit.y !== 1 ? {transform: `scale(${String(fit.x)}, ${String(fit.y)})`} : undefined}
 		>{text}</span>
