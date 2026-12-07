@@ -6,11 +6,12 @@
 
 | ファイル | 内容 |
 |---|---|
+| [dev-notes.md](dev-notes.md) | 開発・検証の手順の控え（本家との実機比較・テンプレの自動操作と不具合の切り分け・`file:` 依存のパッケージビルド・E2E の書き方の注意） |
 | [sn-gallery.md](sn-gallery.md) | sn_gallery を bluesnovel 駆動にする作業の経緯・完了記録 |
 | [plugin-layer.md](plugin-layer.md) | プラグインレイヤ機構（`addLayCls`）の実装メモ、3D/emote/Live2D 各プラグイン |
 | [filters.md](filters.md) | フィルタ22種の実装状況と保留分（`predator`/`color_tone`・`blur` 専用パラメータ・`noise`） |
 | [text-rendering.md](text-rendering.md) | テキスト描画（ルビ行間・縦書き回転・禁則・`ch_in_style`/`ch_out_style`） |
-| [tag-notes.md](tag-notes.md) | タグ／変数単位の凍結・保留・決着判断（`link`・`tsy render`・`max_row`・`canskip`・`trans glsl`） |
+| [tag-notes.md](tag-notes.md) | タグ／変数単位の凍結・保留・決着判断（`link`・`tsy render`・`max_row`・`canskip`・`trans glsl`・本家でも効いていない属性） |
 | [ANIMATION_RESEARCH.md](ANIMATION_RESEARCH.md) | `[tsy]` の動きバリエーション検討（§1-5）と、`[trans glsl=]`／`[add_fx]` 一族（立ち絵・背景シェーダ。§6-7）の設計・GLSL 契約・実装記録 |
 | [backpage-perf.md](backpage-perf.md) | `[trans]` 後の不可視 back ページで動き続けるもの（プラグイン rAF・無限 `[tsy]`・動画・CSS シート）の調査と修正優先順。`[add_fx]` は対応済み。図解は [backpage-perf.html](backpage-perf.html)（ブラウザで開く） |
 | [deferred-infra.md](deferred-infra.md) | 着手保留の基盤（デザインモード・ESLint・moveable・フレーム幅） |

@@ -1,7 +1,7 @@
 #!/bin/bash
 # kinsoku_compare.sh の本家（skynovel_esm / tmp_esm_uc）版。
 # ss_000.sn:24（「安全剃刀の刃なんぞが…」の段落）を本家tmp_esm_ucで同じチェックポイントまで
-# 進め、縦書き列ごとの文字列をダンプする。bluesnovel側との突き合わせはtodo.md「引き継ぎ」参照。
+# 進め、縦書き列ごとの文字列をダンプする。bluesnovel側との突き合わせの注意はsrc/docs/dev-notes.md。
 #
 # 前提：tmp_esm_uc（localhost:5174）のdevサーバーが起動済みであること。
 #   起動していなければ:

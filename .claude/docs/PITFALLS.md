@@ -143,7 +143,7 @@ DOM を触らない。キー名を決めるのは `Main.tsx` の `keyName()`＝`
 自然に `true` へ戻るため、**`[return]` 側では明示的に復元しない**。`[load fn= label=]`（本家と同じ
 「復元後そのラベルをコール」）だけは通常の call と同じ挙動でよいため `freezeClearOnResume=false`
 で呼ぶ。この仕様変更（`dfe99ed`）にテスト用シナリオが追随できておらず、`waitev.e2e.ts` の
-E2E が旧（バグ）挙動に依存して壊れていたことがある（2026-08-18、詳細は CHANGELOG.md）。
+E2E が旧（バグ）挙動に依存して壊れていたことがある（2026-08-18）。
 
 ## 既読管理
 
@@ -209,7 +209,7 @@ skynovel_esm 調査で判明）。本家は同時期に howler を撤去し Web 
 `[ch_in_style]`の実演出（`TxtLayer.tsx`／純粋部分は`src/ts/ChStyle.ts`）は元GSAPだったが、
 GSAP既定の`force3D:"auto"`がアニメ中だけ`transform: matrix3d(...)`を書き込み、Chromiumのレイヤ
 昇格/降格をアニメのたびに引き起こしていたことが、縦書き＋Webフォント環境でのグリフ描画欠落
-（`CHANGELOG.md` 2026-08-17）の最有力容疑と判明したため、ブラウザ標準の`Element.animate()`へ
+（`src/docs/text-rendering.md`）の最有力容疑と判明したため、ブラウザ標準の`Element.animate()`へ
 置き換えた。本家もCSSアニメ（クラス着脱）で完結しておりJSトゥイーンエンジンを要していない
 （`skynovel_esm/src/sn/TxtStage.ts:590-597 skipChIn()`）。当時GSAP自体は`[tsy]`/`[trans]`/
 `[quake]`/音声フェードに引き続き使っていたが、2026-08-19にライセンス対応で`motion`へ全面移行し

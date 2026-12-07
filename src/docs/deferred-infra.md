@@ -22,6 +22,8 @@
 `require('typescript')` 決め打ちの typescript-eslint には届かない（bun の `resolutions` による
 ネスト解決も無視される）。
 
+- `eslint-plugin-jest` は外さない。本家から無改変で持つ `test/Grammar.test.ts` に
+  `eslint-disable-next-line jest/no-conditional-expect` があり、未ロードだと不明ルールになる
 - 復活したら `eslint-plugin-import`（2.32.0 のまま更新停止、ESLint 10 対応 PR が未マージ）を
   `eslint-plugin-import-x` へ切替。peerDependency が ESLint 10 を公式サポート済みで移行も軽微
   （このリポジトリの `import/no-unresolved: 'off'` 1行だけ `import-x/` にプレフィックスを変える

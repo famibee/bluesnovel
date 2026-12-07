@@ -5,7 +5,7 @@
 #
 # 背景：この段落の折り返し位置が本家（skynovel_esm/tmp_esm_uc）とズレる不具合を
 # 追いかけているが、毎回手作業でplaywright-cliのタイミング合わせをやり直していたため
-# スクリプト化した（2026-08-18）。詳細な調査経緯・本家側の比較手順はtodo.md「引き継ぎ」参照。
+# スクリプト化した（2026-08-18）。調査結果はsrc/docs/text-rendering.md、比較の注意はsrc/docs/dev-notes.md。
 #
 # 前提：tmp_blues（localhost:5173）のdevサーバーが起動済みであること。
 #
