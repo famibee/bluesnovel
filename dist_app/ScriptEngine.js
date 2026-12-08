@@ -1548,13 +1548,13 @@ var ke = /* @__PURE__ */ e({ ScriptEngine: () => $ }), $ = class e {
 		if (t === void 0) throw `[button] ラベル【${e}】が見つかりません`;
 		this.#x = t;
 	}
-	callToLabel(e, t = !0) {
-		let n = this.#b.label2idx(e, this.#x, this.#I());
-		if (n === void 0) throw `[button] ラベル【${e}】が見つかりません`;
-		this.#oe(--this.#x), t && (this.#E = !1), this.#x = n;
+	callToLabel(e, t = !0, n = !0) {
+		let r = this.#b.label2idx(e, this.#x, this.#I());
+		if (r === void 0) throw `[button] ラベル【${e}】が見つかりません`;
+		n && --this.#x, this.#oe(this.#x), t && (this.#E = !1), this.#x = r;
 	}
-	callToScript(e, t = "", n = !0) {
-		t && this.#X(e, t, 0), this.#oe(--this.#x), n && (this.#E = !1), this.switchScript(e, t);
+	callToScript(e, t = "", n = !0, r = !0) {
+		t && this.#X(e, t, 0), r && --this.#x, this.#oe(this.#x), n && (this.#E = !1), this.switchScript(e, t);
 	}
 	nowScrIdx() {
 		let e = this.#V[0];
@@ -1712,12 +1712,13 @@ var ke = /* @__PURE__ */ e({ ScriptEngine: () => $ }), $ = class e {
 			...t ? { hEvt: this.#ae() } : {}
 		}), this.#B.push(-1);
 	}
-	setCfgInit({ tagch_msecwait: e, auto_msecpagewait: t }) {
+	setCfgInit({ tagch_msecwait: e, auto_msecpagewait: t }, n = "") {
 		this.#P.setSysDefault({
 			"sn.tagCh.msecWait": e,
 			"sn.tagCh.msecWait_Kidoku": e,
 			"sn.auto.msecPageWait": t,
-			"sn.auto.msecPageWait_Kidoku": t
+			"sn.auto.msecPageWait_Kidoku": t,
+			"const.sn.cfg.ns": n
 		});
 	}
 	#se = {};

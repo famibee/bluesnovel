@@ -224,23 +224,23 @@ async function H(e, t, n) {
 	}
 	await r.writeZipPromise(n);
 }
-async function U(e) {
+async function U(e, t = "data.json") {
 	if (_(e).toLowerCase() === ".swpd") return { tx: await T(e, "utf8") };
-	let t, n = {};
-	for (let r of new M(e).getEntries()) {
-		let e = r.entryName, i = e.slice(e.lastIndexOf("/") + 1);
-		if (!(r.isDirectory || L(i) || e.startsWith("__MACOSX/"))) {
-			if (e === "data.json" || e === "data_.json") t = r.getData().toString("utf8");
+	let n, r = {};
+	for (let i of new M(e).getEntries()) {
+		let e = i.entryName, a = e.slice(e.lastIndexOf("/") + 1);
+		if (!(i.isDirectory || L(a) || e.startsWith("__MACOSX/"))) {
+			if (e === "data.json" || e === "data_.json") (e === t || n === void 0) && (n = i.getData().toString("utf8"));
 			else if (!I(e)) {
-				let t = r.getData();
-				n[e] = `data:${R(t, e)};base64,${t.toString("base64")}`;
+				let t = i.getData();
+				r[e] = `data:${R(t, e)};base64,${t.toString("base64")}`;
 			}
 		}
 	}
-	if (t === void 0) throw Error("プレイデータのファイルではありません");
+	if (n === void 0) throw Error("プレイデータのファイルではありません");
 	return {
-		tx: t,
-		files: n
+		tx: n,
+		files: r
 	};
 }
 // src/appMain_cmn.ts
@@ -289,7 +289,15 @@ var { appendFile: W, copy: G, ensureFile: K, existsSync: q, outputFile: J, remov
 				quality: "best"
 			});
 			return a === "image/jpeg" ? `data:image/jpeg;base64,${o.toJPEG(80).toString("base64")}` : o.toDataURL();
-		}), o.handle("navigate_to", (e, t) => s.openExternal(t));
+		}), o.handle("navigate_to", async (e, t) => {
+			let { protocol: n, href: r } = new URL(t);
+			if (![
+				"http:",
+				"https:",
+				"mailto:"
+			].includes(n)) throw Error(`開けないURLです url:${t}`);
+			await s.openExternal(r);
+		});
 		let c, m, _ = new P((e) => {
 			c.store = e;
 		});
@@ -326,7 +334,7 @@ var { appendFile: W, copy: G, ensureFile: K, existsSync: q, outputFile: J, remov
 				}],
 				properties: ["openFile"]
 			});
-			return e || !t ? void 0 : U(t);
+			return e || !t ? void 0 : U(t, h(c.path));
 		}), o.handle("isSimpleFullScreen", () => r.simpleFullScreen), this.#t ? (o.handle("setSimpleFullScreen", (e, t) => {
 			this.#p = () => {}, r.setSimpleFullScreen(t), t || (r.setPosition(this.#r, this.#i), r.setContentSize(this.#a, this.#o)), this.#p = () => this.#m();
 		}), r.on("enter-full-screen", () => {

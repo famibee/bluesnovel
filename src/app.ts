@@ -17,6 +17,7 @@ export type {T_HPlugin, T_Plugin, T_PluginInitArg};
 import type {TArg} from './sn/Grammar';
 export type {TArg};
 
+import {urlKind} from './urlKind';
 import {SysBase} from './sn/SysBase';
 import {CmnLib} from './sn/CmnLib';
 import type {TAG_WINDOW, T_CAPTURE_RECT, T_IpcEvents, T_IpcRendererEvent} from './preload';
@@ -37,14 +38,17 @@ export class SysApp extends SysBase {
 
 	override readonly isApp = true;
 	override readonly isDebugger = false;	// 本家 SysApp.ts:119
-	// window.open()だと、戻る操作もアドレス欄も無いアプリの窓で開く（本家は shell.openExternal）。
-	//	相対指定のページなど、ブラウザへ渡せない物はそのまま
+	// window.open()だと、戻る操作もアドレス欄も無いアプリの窓で開くので、ウェブとメールは既定の
+	//	ブラウザへ渡す。アプリ内の相対指定のページはそのまま開き、他のスキームは開かない（本家 SysApp navigate_to）
 	override openURL(url: string) {
-		const {protocol, href} = new URL(url, location.href);
-		if (['http:', 'https:', 'mailto:'].includes(protocol) && ! href.startsWith(location.origin + '/')) {
-			void this.#em.invoke('navigate_to', href);
+		const kind = urlKind(url);
+		if (kind === 'page') super.openURL(url);
+		else if (kind === 'os') {
+			const s = url.trim();
+			void this.#em.invoke('navigate_to', s.startsWith('//') ?'https:'+ s :s)
+			.catch((e: unknown)=> console.error(`[navigate_to] ${String(e)}`));
 		}
-		else super.openURL(url);
+		else throw `開けるのは http・https・mailto と相対指定だけです url:${url}`;
 	}
 
 	readonly #em	= new IpcEmitter<T_IpcEvents>;
@@ -170,7 +174,10 @@ export class SysApp extends SysBase {
 			bookTitle	: this.cfg.oCfg.book.title,
 			homepage	: this.#hInfo.homepage,
 			pubUrl		: this.cfg.oCfg.book.pub_url,
-			navigateTo	: url=> {void this.#em.invoke('navigate_to', url)},
+			navigateTo	: url=> {
+				void this.#em.invoke('navigate_to', url)
+				.catch((e: unknown)=> console.error(`[update_check] ${String(e)}`));
+			},
 			isMac		: CmnLib.isMac,
 			debugLog	: CmnLib.debugLog,
 		}).catch((e: unknown)=> console.error(`[update_check] ${String(e)}`));

@@ -1594,8 +1594,8 @@ Sinusoidal.In、Sinusoidal.InOut、Sinusoidal.Out<br/>
 <tr><td>Click</td><td>マウスボタンクリック（[button][link]以外のどこか）</td></tr>
 <tr><td>RightClick</td><td>マウス右ボタンクリック（[button][link]以外のどこか）</td></tr>
 <tr><td>MiddleClick</td><td>マウス中（ホイール）ボタンクリック（[button][link]以外のどこか）</td></tr>
-<tr><td>UpWheel</td><td>マウスホイール回転（奥に）※回転開始時に一度のみ発生。予約が無ければ読み戻り</td></tr>
-<tr><td>DownWheel</td><td>マウスホイール回転（手前に）※回転開始時に一度のみ発生。予約が無ければ読み進め</td></tr>
+<tr><td>UpWheel</td><td>マウスホイール回転（奥に）※回転開始時に一度のみ発生。予約が無ければ読み戻り（回し続けると250msごと）</td></tr>
+<tr><td>DownWheel</td><td>マウスホイール回転（手前に）※回転開始時に一度のみ発生。予約が無ければ読み進め（回し続けると250msごと）</td></tr>
 <tr><td>Control</td><td>Mac/Winの Controlキー。単体押し検知用</td></tr>
 <tr><td>Alt</td><td>Macの Optionキー。Winの ALT（Option）キー。単体押し検知用</td></tr>
 <tr><td>Meta</td><td>Macは ⌘ Command キー、 Windowsは Windows キー ⊞。単体押し検知用</td></tr>
@@ -2167,7 +2167,7 @@ Sinusoidal.In、Sinusoidal.InOut、Sinusoidal.Out<br/>
 <p class="lead">プレイデータをファイルとしてエクスポートする</p>
 <p>ダウンロードフォルダにプレイデータファイルが保存される。<br/> ブラウザならファイルをダウンロードする。<br/> プレイデータ拡張子、ウェブ版は.swpd、アプリ版は.spdで互換性はない。<br/> 暗号化するプロジェクトの場合、出力するプレイデータファイルも暗号化される。<br/> 関連するデータファイル（[snapshot fn='userdata:/777/pic.jpg']などと保存したサムネイル画像など）も含む。 bluesnovelのウェブ版は<code>{sys, mark, kidoku, storage}</code>を1つのファイルとして丸ごと暗号化するため、 本家と異なり関連データファイルも暗号化の対象になる。 アプリ版は本家と同じく、関連データファイルは暗号化しない。 <br/> エクスポート完了時には【sn:exported】というイベントを発火する。<br/> 【[event key='sn:exported' 〜]】という記述でジャンプできる。</p>
 <h3 class="tag" id="import"><a class="hash" href="#import" tabindex="-1" aria-hidden="true">#</a><span class="tn">[import]</span> <span class="td">プレイデータをインポート</span></h3>
-<aside class="callout tip">ファイル選択ダイアログからウェブ版は <code>.swpd</code>、アプリ版は <code>.spd</code>（以前の版が書き出した <code>.swpd</code> も可）を読み、プレイデータを差し替える。本家で保存したしおりは読み込めない。<b>別プロジェクトのデータは弾く</b>（<code>sys:const.sn.cfg.ns</code> で判定）。暗号化ビルドでも <code>no_crypto_</code> 付きの平文ファイルを読める（まず平文として解釈を試み、失敗したら復号する）。終わったら [<a href="#event">event</a>] の <code>sn:imported</code> が発火する。</aside>
+<aside class="callout tip">ファイル選択ダイアログからウェブ版は <code>.swpd</code>、アプリ版は <code>.spd</code>（以前の版が書き出した <code>.swpd</code> も可）を読み、プレイデータを差し替える。本家で保存したしおりは読み込めない。画像などの情報を持たないファイル（本家が書き出した <code>.swpd</code> など）では、手元の画像などを残す。<b>別プロジェクトのデータは弾く</b>（<code>sys:const.sn.cfg.ns</code> で判定）。暗号化ビルドでも <code>no_crypto_</code> 付きの平文ファイルを読める（まず平文として解釈を試み、失敗したら復号する）。終わったら [<a href="#event">event</a>] の <code>sn:imported</code> が発火する。</aside>
 <p class="lead">プレイデータファイルをインポートする</p>
 <p>読み込みダイアログが表示され、選択したプレイデータファイルをインポートする。<br/> プレイデータ拡張子、ウェブ版は.swpd、アプリ版は.spdで互換性はない。<br/> <br/> タグはダイアログを表示次第すぐ次の処理に移り、ユーザーの選択を待たない。<br/> インポート完了時には【sn:imported】というイベントを発火する。<br/> 【[event key='sn:imported' 〜]】という記述でジャンプできる。<br/> 関連するデータファイル（[snapshot fn='userdata:/777/pic.jpg']などと保存したサムネイル画像など）も含む。</p>
 <h3 class="tag" id="loadplugin"><a class="hash" href="#loadplugin" tabindex="-1" aria-hidden="true">#</a><span class="tn">[loadplugin]</span> <span class="td">プラグインの読み込み</span></h3>
@@ -2178,7 +2178,7 @@ Sinusoidal.In、Sinusoidal.InOut、Sinusoidal.Out<br/>
 <tr><td>join</td><td></td><td>true</td><td>true、false</td><td>trueで読み込みを待って次のタグへ進む</td></tr>
 </table></div>
 <h3 class="tag" id="navigate_to"><a class="hash" href="#navigate_to" tabindex="-1" aria-hidden="true">#</a><span class="tn">[navigate_to]</span> <span class="td">ＵＲＬを開く</span></h3>
-<aside class="callout tip">本家（SysWeb）と同じく <code>open(url, '_blank')</code> で別タブに開く。ブラウザのポップアップブロックの対象になり得るのも同じ。</aside>
+<aside class="callout tip">本家（SysWeb）と同じく <code>open(url, '_blank')</code> で別タブに開く。ブラウザのポップアップブロックの対象になり得るのも同じ。アプリ版は <code>http</code>・<code>https</code>・<code>mailto</code> と <code>//host</code> を既定のブラウザで開き、相対指定はアプリの窓で開く。他のスキームは開かずエラーを知らせる。</aside>
 <div class="tbl-wrap"><table><tr><th scope="col">属性</th><th scope="col">必須</th><th scope="col">省略時</th><th scope="col">値域・型</th><th scope="col">コメント</th></tr>
 <tr class="y"><td>url</td><td><span class="must">必須</span></td><td></td><td>ブラウザで開けるURL</td><td>開くURL</td></tr>
 </table></div>

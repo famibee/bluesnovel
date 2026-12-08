@@ -517,8 +517,8 @@ export declare class ScriptEngine {
     peekUpcomingPicFn(): string[];
     peekNextDisplayChar(): string | undefined;
     jumpToLabel(label: string): void;
-    callToLabel(label: string, freezeClearOnResume?: boolean): void;
-    callToScript(scr: Script, label?: string, freezeClearOnResume?: boolean): void;
+    callToLabel(label: string, freezeClearOnResume?: boolean, isRerun?: boolean): void;
+    callToScript(scr: Script, label?: string, freezeClearOnResume?: boolean, isRerun?: boolean): void;
     nowScrIdx(): {
         fn: string;
         idx: number;
@@ -569,7 +569,7 @@ export declare class ScriptEngine {
     setCfgInit({ tagch_msecwait, auto_msecpagewait }: {
         tagch_msecwait: number;
         auto_msecpagewait: number;
-    }): void;
+    }, save_ns?: string): void;
     setDebugLog(dbg: {
         token?: boolean;
         tag?: boolean;

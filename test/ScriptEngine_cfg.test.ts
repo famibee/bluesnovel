@@ -31,6 +31,16 @@ it('setCfgInit_savedValuesWin_andClearsysvarRestoresCfg', ()=> {
 	expect(vals(se)).toEqual([33, 33, 1234, 1234]);
 });
 
+// [clearsysvar]の後に書き出すプレイデータにも、別ゲームを見分ける目印が要る
+it('setCfgInit_clearsysvarKeepsNs', ()=> {
+	const se = new ScriptEngine('t1', '[l][clearsysvar][s]');
+	se.setCfgInit(INIT, 'prj');
+	se.step();
+	expect(se.getVal('sys:const.sn.cfg.ns')).toBe('prj');
+	se.step();
+	expect(se.getVal('sys:const.sn.cfg.ns')).toBe('prj');
+});
+
 function logOf(dbg: {token?: boolean; tag?: boolean; putCh?: boolean}) {
 	const a: string[] = [];
 	const org = console.log;

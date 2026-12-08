@@ -34,7 +34,9 @@ export async function zipSave(dir: string, store: string, out: string): Promise<
 	await zip.writeZipPromise(out);
 }
 
-export async function readPlayData(inp: string): Promise<T_PLAY_DATA> {
+//	store＝今の構成の保存データのファイル名。本家はフォルダごとzipにするので、暗号化の有無を
+//	切り替えたことがあると data.json と data_.json の両方が入る。今の構成の方を使う
+export async function readPlayData(inp: string, store = 'data.json'): Promise<T_PLAY_DATA> {
 	// 以前の分家アプリ版が書き出した`.swpd`（web版と同じJSON）も読めるまま
 	if (extname(inp).toLowerCase() === '.swpd') return {tx: await readFile(inp, 'utf8')};
 
@@ -45,7 +47,9 @@ export async function readPlayData(inp: string): Promise<T_PLAY_DATA> {
 		const nm = fn.slice(fn.lastIndexOf('/') +1);
 		if (e.isDirectory || isOsFile(nm) || fn.startsWith('__MACOSX/')) continue;
 
-		if (fn === 'data.json' || fn === 'data_.json') tx = e.getData().toString('utf8');
+		if (fn === 'data.json' || fn === 'data_.json') {
+			if (fn === store || tx === undefined) tx = e.getData().toString('utf8');
+		}
 		else if (! isStoreFile(fn)) {
 			const b = e.getData();
 			files[fn] = `data:${mimeOf(b, fn)};base64,${b.toString('base64')}`;

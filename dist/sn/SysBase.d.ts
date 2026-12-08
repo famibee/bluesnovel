@@ -1,6 +1,6 @@
 import type { T_HPlugin, T_SysBase, T_SysBaseLoadedParams } from './CmnInterface';
 import { T_Config, T_SysRoots } from './ConfigBase';
-import type { T_DATA4VARI_TRANSPORT, T_DATA4VARI_LOADED, T_USER_FILES } from '../ts/SaveMng';
+import type { T_DATA4VARI_TRANSPORT, T_DATA4VARI_LOADED, T_USER_FILES, T_PLAY_DATA_IO } from '../ts/SaveMng';
 import type { ScriptMng } from '../ts/ScriptMng';
 type HSysBaseArg = {
     cur: string;
@@ -12,6 +12,7 @@ export declare class SysBase implements T_SysRoots, T_SysBase {
     readonly hPlg: T_HPlugin;
     readonly arg: HSysBaseArg;
     constructor(hPlg: T_HPlugin | undefined, arg: HSysBaseArg);
+    openURL(url: string): void;
     protected loaded(...[hPlg,]: T_SysBaseLoadedParams): Promise<void>;
     cfg: T_Config;
     setMain(cfg: T_Config): void;
@@ -29,13 +30,15 @@ export declare class SysBase implements T_SysRoots, T_SysBase {
     readonly fetch: (url: string, init?: RequestInit) => Promise<Response>;
     hash: (_str: string) => string;
     readonly userFiles?: T_USER_FILES;
+    readonly playData?: T_PLAY_DATA_IO;
+    readonly storeThrottles?: boolean;
     outputFile(_path: string, _data: string): Promise<void>;
     appendFile(_path: string, _data: string): Promise<void>;
     get crypto(): boolean;
     storeNotice: string;
     storeLoad(ns: string): Promise<T_DATA4VARI_LOADED | undefined>;
     storeBackup(ns: string, aKind?: readonly string[]): Promise<void>;
-    storeFlush(ns: string, data: T_DATA4VARI_TRANSPORT): Promise<void>;
+    storeFlush(ns: string, data: T_DATA4VARI_TRANSPORT, _isNow?: boolean): Promise<void>;
     readonly isApp: boolean;
     readonly isDebugger: boolean;
     close(): void;

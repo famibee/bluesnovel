@@ -2,8 +2,19 @@ import { r as e } from "./rolldown-runtime.js";
 import { t } from "./CmnLib.js";
 import { r as n } from "./SaveMng.js";
 import { n as r } from "./Config.js";
+// src/urlKind.ts
+function i(e) {
+	let t = e.replaceAll(/[\t\n\r]/g, "").trim();
+	if (t.startsWith("//")) return "os";
+	let n = /^([a-z][\d+.a-z-]*):/i.exec(t)?.[1]?.toLowerCase();
+	return n === void 0 ? "page" : [
+		"http",
+		"https",
+		"mailto"
+	].includes(n) ? "os" : "deny";
+}
 // src/sn/localStore.ts
-var i = {
+var a = {
 	get(e) {
 		let t = localStorage.getItem(e);
 		if (t !== null) try {
@@ -23,7 +34,7 @@ var i = {
 try {
 	Object.assign(window, { __REACT_DEVTOOLS_GLOBAL_HOOK__: { isDisabled: !0 } });
 } catch {}
-var a = "skynovel", o = class {
+var o = "skynovel", s = class {
 	hPlg;
 	arg;
 	constructor(e = {}, t) {
@@ -68,7 +79,7 @@ var a = "skynovel", o = class {
 	#e;
 	#t;
 	async run() {
-		let [{ createRoot: n }, { initMain: r }, { Config: i }, { ScriptMng: o }, { setFetch: s, setDecFncs: c, setSearchPath: l }, { resetStore: u }] = await Promise.all([
+		let [{ createRoot: n }, { initMain: r }, { Config: i }, { ScriptMng: a }, { setFetch: s, setDecFncs: c, setSearchPath: l }, { resetStore: u }] = await Promise.all([
 			import("./client.js").then((t) => /* @__PURE__ */ e(t.default, 1)),
 			import("./Main.js").then((e) => e.t),
 			import("./Config.js").then((e) => e.t),
@@ -85,15 +96,15 @@ var a = "skynovel", o = class {
 			return;
 		}
 		this.setMain(d), l((e, t) => d.searchPath(e, t));
-		let f = document.getElementById(a), p = this.#t ??= f instanceof HTMLCanvasElement ? (() => {
+		let f = document.getElementById(o), p = this.#t ??= f instanceof HTMLCanvasElement ? (() => {
 			let e = document.createElement("div");
-			return e.id = a, e.className = f.className, f.replaceWith(e), e;
+			return e.id = o, e.className = f.className, f.replaceWith(e), e;
 		})() : f ?? (() => {
 			let e = document.createElement("div");
-			return e.id = a, document.body.appendChild(e), e;
+			return e.id = o, document.body.appendChild(e), e;
 		})();
 		p.parentElement === document.body && (document.body.style.backgroundColor = t.bgColor);
-		let m = new o(this);
+		let m = new a(this);
 		this.scrMng = m, await this.#r(), this.#e = n(p), r(this.#e, {
 			heStage: p,
 			sys: this,
@@ -160,31 +171,31 @@ var a = "skynovel", o = class {
 			"mark",
 			"kidoku",
 			"storage"
-		].filter((e) => localStorage.getItem(t(e)) !== null && i.get(t(e)) === void 0);
+		].filter((e) => localStorage.getItem(t(e)) !== null && a.get(t(e)) === void 0);
 		n.length > 0 && (await this.storeBackup(e, n), this.storeNotice = `保存データ（${n.join("、")}）が壊れているので控えを残し、読めない分は初期状態にします`);
-		let r = i.get(t("sys")) ?? (n.includes("sys") ? {} : void 0);
+		let r = a.get(t("sys")) ?? (n.includes("sys") ? {} : void 0);
 		if (r !== void 0) {
 			if (localStorage.getItem(t("storage")) === null) for (let e of [
 				"sys",
 				"mark",
 				"kidoku"
 			]) {
-				let n = i.get(t(e)), r = `${t(e)}.honke`;
-				if (n === void 0 || i.get(r) !== void 0) continue;
-				let a = "本家のデータの控えを作れません（localStorageの空きが足りない可能性があります）";
+				let n = a.get(t(e)), r = `${t(e)}.honke`;
+				if (n === void 0 || a.get(r) !== void 0) continue;
+				let i = "本家のデータの控えを作れません（localStorageの空きが足りない可能性があります）";
 				try {
-					i.set(r, n);
+					a.set(r, n);
 				} catch (e) {
-					throw Error(`${a} ${String(e)}`, { cause: e });
+					throw Error(`${i} ${String(e)}`, { cause: e });
 				}
-				if (i.get(r) === void 0) throw Error(a);
+				if (a.get(r) === void 0) throw Error(i);
 			}
 			return {
 				...n.includes("sys") ? { noSys: !0 } : {},
 				sys: r,
-				mark: i.get(t("mark")) ?? {},
-				kidoku: i.get(t("kidoku")) ?? {},
-				storage: i.get(t("storage")) ?? {}
+				mark: a.get(t("mark")) ?? {},
+				kidoku: a.get(t("kidoku")) ?? {},
+				storage: a.get(t("storage")) ?? {}
 			};
 		}
 	}
@@ -207,7 +218,7 @@ var a = "skynovel", o = class {
 	}
 	storeFlush(e, t, n) {
 		let r = (t) => `skynovel.${e} - ${t}${this.arg.crypto ? "_enc" : ""}`;
-		return i.set(r("sys"), t.sys), i.set(r("mark"), t.mark), i.set(r("kidoku"), t.kidoku), i.set(r("storage"), t.storage), Promise.resolve();
+		return a.set(r("sys"), t.sys), a.set(r("mark"), t.mark), a.set(r("kidoku"), t.kidoku), a.set(r("storage"), t.storage), Promise.resolve();
 	}
 	isApp = !1;
 	isDebugger = !1;
@@ -217,14 +228,14 @@ var a = "skynovel", o = class {
 	async capturePage(e, t, n, r) {
 		return "";
 	}
-}, s = "upd_url.json";
-async function c(e, t, n) {
+}, c = "upd_url.json";
+async function l(e, t, n) {
 	let r = t.trim().replace(/^(['"])(.*)\1$/, "$2"), i = await crypto.subtle.digest("SHA-512", e), a = "";
 	for (let e of new Uint8Array(i)) a += String.fromCharCode(e);
 	if (btoa(a) !== r) throw `[update_check] ダウンロードしたファイルが壊れているか、配布元の指定と一致しません（sha512） file=${n}`;
 }
-async function l(e, t) {
-	let n = await d(e, t), r = {
+async function u(e, t) {
+	let n = await f(e, t), r = {
 		title: "アプリ更新",
 		icon: t.iconPath,
 		buttons: ["OK", "Cancel"],
@@ -235,12 +246,12 @@ async function l(e, t) {
 	try {
 		i = await t.fetchText(n + "_index.json");
 	} catch (e) {
-		await u(r, t, e);
+		await d(r, t, e);
 		return;
 	}
-	i.ok ? await f(i.txt, n, r, t) : await p(n, r, t);
+	i.ok ? await p(i.txt, n, r, t) : await m(n, r, t);
 }
-async function u(e, t, n) {
+async function d(e, t, n) {
 	if (console.error(`[update_check] ${String(n)}`), await t.showMessageBox({
 		...e,
 		buttons: ["OK"],
@@ -259,24 +270,24 @@ async function u(e, t, n) {
 	});
 	r > 0 || t.navigateTo(t.pubUrl);
 }
-async function d(e, t) {
-	let n = t.userDataDir + s;
+async function f(e, t) {
+	let n = t.userDataDir + c;
 	try {
 		if (!await t.existsSync(n)) return e;
 		let r = await t.readFile(n), { url: i } = JSON.parse(await t.dec("json", r));
-		if (!i?.endsWith("/")) throw `${s} の url が不正です（末尾/が必要）`;
-		return t.debugLog && console.info(`[update_check] ${s} でURLを上書きしました url=${i}`), i;
+		if (!i?.endsWith("/")) throw `${c} の url が不正です（末尾/が必要）`;
+		return t.debugLog && console.info(`[update_check] ${c} でURLを上書きしました url=${i}`), i;
 	} catch (t) {
-		return console.error(`[update_check] ${s} 読込失敗、既定URLにフォールバック ${String(t)}`), e;
+		return console.error(`[update_check] ${c} 読込失敗、既定URLにフォールバック ${String(t)}`), e;
 	}
 }
-async function f(e, t, n, r) {
+async function p(e, t, n, r) {
 	let i = JSON.parse(e);
-	if (!await m(i.version, n, r)) return;
+	if (!await h(i.version, n, r)) return;
 	let a = r.platform + "_" + r.arch, o = i[a];
 	if (o && typeof o == "object") {
 		let { cn: e, path: i, sha512: s } = o;
-		await h(t, a + "-" + e, i, r, s), await g(n, r);
+		await g(t, a + "-" + e, i, r, s), await _(n, r);
 		return;
 	}
 	let s = "", c = RegExp("^" + r.platform + "_"), l = Object.entries(i).flatMap(([e, t]) => typeof t != "object" || !c.test(e) ? [] : (s += "\n- " + t.path, [{
@@ -286,11 +297,11 @@ async function f(e, t, n, r) {
 	n.message = `CPU = ${r.arch}\nに対応するファイルが見つかりません。同じOSのファイルをすべてダウンロードしますか？`, n.detail = `${String(l.length)} 個ファイルがあります` + s;
 	let { response: u } = await r.showMessageBox(n);
 	if (u > 0) return;
-	let d = (await Promise.allSettled(l.map(({ nm: e, cn: n, path: i, sha512: a }) => h(t, e + "-" + n, i, r, a)))).find((e) => e.status === "rejected");
+	let d = (await Promise.allSettled(l.map(({ nm: e, cn: n, path: i, sha512: a }) => g(t, e + "-" + n, i, r, a)))).find((e) => e.status === "rejected");
 	if (d) throw d.reason;
-	await g(n, r);
+	await _(n, r);
 }
-async function p(e, t, n) {
+async function m(e, t, n) {
 	let r = await n.fetchText(e + `latest${n.isMac ? "-mac" : ""}.yml`);
 	if (!r.ok) {
 		if (n.debugLog) throw "[update_check] .ymlが見つかりません";
@@ -298,7 +309,7 @@ async function p(e, t, n) {
 	}
 	let i = r.txt, a = /version: (.+)/.exec(i)?.[1];
 	if (!a) throw "[update_check] .yml に version が見つかりません";
-	if (!await m(a, t, n)) return;
+	if (!await h(a, t, n)) return;
 	let o = /path: (.+)/.exec(i);
 	if (!o) throw "[update_check] path が見つかりません";
 	let [, s] = o;
@@ -310,24 +321,24 @@ async function p(e, t, n) {
 		"",
 		""
 	];
-	await h(e, l + "-" + n.arch + u, s, n, c), await g(t, n);
+	await g(e, l + "-" + n.arch + u, s, n, c), await _(t, n);
 }
-async function m(e, t, n) {
+async function h(e, t, n) {
 	if (e === n.appVersion) return !1;
 	t.detail = `現在 NOW ver ${n.appVersion}\n新規 NEW ver ${e}`;
 	let { response: r } = await n.showMessageBox(t);
 	return r === 0;
 }
-async function h(e, t, n, r, i) {
+async function g(e, t, n, r, i) {
 	let a = await r.fetchAb(e + t);
 	if (!a.ok) throw `[update_check] アプリファイルが見つかりません url=${e + t}`;
-	i ? await c(a.ab, i, n) : console.warn(`[update_check] 配布元にsha512の指定が無く、照合できません file=${n}`), await r.writeFile(r.downloadsDir + "/" + n, new DataView(a.ab));
+	i ? await l(a.ab, i, n) : console.warn(`[update_check] 配布元にsha512の指定が無く、照合できません file=${n}`), await r.writeFile(r.downloadsDir + "/" + n, new DataView(a.ab));
 }
-async function g(e, t) {
+async function _(e, t) {
 	e.buttons.pop(), e.message = `アプリ【${t.bookTitle}】の更新パッケージを\nダウンロードしました`, await t.showMessageBox(e);
 }
 // src/IpcRenderer.ts
-async function _(e = 3e3) {
+async function v(e = 3e3) {
 	if (window.electron?.ipcRenderer) return;
 	let t = performance.now();
 	for (; !window.electron?.ipcRenderer;) {
@@ -338,21 +349,21 @@ async function _(e = 3e3) {
 		await new Promise((e) => setTimeout(e, 16));
 	}
 }
-var v = class {
+var y = class {
 	send(e, ...t) {
 		window.electron.ipcRenderer.send(e, ...t);
 	}
 	invoke(e, ...t) {
 		return window.electron.ipcRenderer.invoke(e, ...t);
 	}
-}, y = class {
+}, b = class {
 	on(e, t) {
 		return window.electron.ipcRenderer.on(e, t);
 	}
 	once(e, t) {
 		return window.electron.ipcRenderer.once(e, t);
 	}
-}, b = class extends o {
+}, x = class extends s {
 	constructor(...[e = {}, t = {
 		cur: "prj/",
 		crypto: !1,
@@ -363,15 +374,15 @@ var v = class {
 	isApp = !0;
 	isDebugger = !1;
 	openURL(e) {
-		let { protocol: t, href: n } = new URL(e, location.href);
-		[
-			"http:",
-			"https:",
-			"mailto:"
-		].includes(t) && !n.startsWith(location.origin + "/") ? this.#e.invoke("navigate_to", n) : super.openURL(e);
+		let t = i(e);
+		if (t === "page") super.openURL(e);
+		else if (t === "os") {
+			let t = e.trim();
+			this.#e.invoke("navigate_to", t.startsWith("//") ? "https:" + t : t).catch((e) => console.error(`[navigate_to] ${String(e)}`));
+		} else throw `開けるのは http・https・mailto と相対指定だけです url:${e}`;
 	}
-	#e = new v();
-	#t = new y();
+	#e = new y();
+	#t = new b();
 	userFiles = {
 		load: async () => {
 			let e = await this.#e.invoke("userFiles_load");
@@ -414,7 +425,7 @@ var v = class {
 		arch: ""
 	};
 	async loaded(...[e, r]) {
-		await _();
+		await v();
 		let i = this.#n = await this.#e.invoke("getInfo");
 		this.$path_downloads = i.downloads.replaceAll("\\", "/") + "/", t.isPackaged = i.isPackaged, t.isDbg = !!i.env.SKYNOVEL_DBG && !i.isPackaged, this.$path_userdata = t.isDbg ? i.getAppPath.replaceAll("\\", "/").replace(/\/doc\/?$/, "") + "/.vscode/" : i.userData.replaceAll("\\", "/") + "/", this.#t.on("log", (e, t) => console.info("main: %o", t)), this.#t.on("fire", (e, t) => document.dispatchEvent(new KeyboardEvent("keydown", {
 			key: t,
@@ -451,7 +462,7 @@ var v = class {
 		return this.#e.invoke("capturePage", e, t, n, r);
 	}
 	updateCheck(e) {
-		l(e, {
+		u(e, {
 			fetchText: (e) => this.#e.invoke("fetch", e),
 			fetchAb: (e) => this.#e.invoke("fetchAb", e),
 			writeFile: (e, t) => this.#e.invoke("writeFile", e, t),
@@ -469,7 +480,7 @@ var v = class {
 			homepage: this.#n.homepage,
 			pubUrl: this.cfg.oCfg.book.pub_url,
 			navigateTo: (e) => {
-				this.#e.invoke("navigate_to", e);
+				this.#e.invoke("navigate_to", e).catch((e) => console.error(`[update_check] ${String(e)}`));
 			},
 			isMac: t.isMac,
 			debugLog: t.debugLog
@@ -497,6 +508,6 @@ var v = class {
 		await this.#e.invoke("flush", t, n);
 	}
 };
-export { b as SysApp };
+export { x as SysApp };
 
 //# sourceMappingURL=app.js.map

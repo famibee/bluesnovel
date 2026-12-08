@@ -1,6 +1,6 @@
 import type { SysBase } from '../sn/SysBase';
 import type { T_HTag } from '../sn/Grammar';
-import type { T_INIT_FNCS } from '../store/store';
+import { type T_INIT_FNCS } from '../store/store';
 import { type T_PAGE_TO } from './PageLog';
 type T_TRACE = (txt: string, lvl?: 'D' | 'W' | 'F' | 'E' | 'I' | 'ET') => void;
 export declare class ScriptMng {
@@ -31,10 +31,14 @@ export declare class ScriptMng {
     setFullScr(b: boolean): void;
     setKeyDown(key: string, down: boolean): void;
     clearKeyDown(): void;
+    hasEvent(key: string): boolean;
+    isUrlEvent(key: string): boolean;
     fireEvent(key: string): boolean;
+    isKeyRepeat: boolean;
     onTypingDone(): void;
     get isAutoPending(): boolean;
     cancelAuto(): void;
+    get isBusy(): boolean;
     resolveRuleSrc(url: string): Promise<string>;
     readonly myTrace: T_TRACE;
 }

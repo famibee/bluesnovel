@@ -348,8 +348,14 @@ export class SaveMng {
 		const fn = `${crypto ? '' : 'no_crypto_'}${this.ns}${dateStr()}`;
 		if (playData) {
 			// 書き出すのは保存先の実ファイルなので、間引かず今の内容を書いて、画像の分も待つ
-			if (this.#loaded && ! this.#holding) this.#write(true);
+			let err: {e: unknown} | undefined;
+			if (this.#loaded && ! this.#holding) {
+				const send = this.#sender(this.#data, true);
+				this.#chain(async ()=> {try {await send()} catch (e) {err = {e}}});
+			}
 			await this.#pWrite;
+			// 書けないまま書き出すと、古い内容を控えたことになる
+			if (err) throw `保存できないので書き出しません ${String(err.e)}`;
 			await playData.export(`${fn}.spd`);
 			return;
 		}
@@ -380,7 +386,7 @@ export class SaveMng {
 			const t = <T_DATA4VARI_TRANSPORT>JSON.parse(d.tx);
 			const o = await this.#decTransport({...creData(), ...t, storage: {}});
 			o.storage = Object.fromEntries(Object.entries(d.files).map(([fn, v])=> [PROTOCOL_USERDATA + fn, v]));
-			// 本家アプリ版が書く物は、別ゲームを見分ける目印が空（本家は取り込みで確かめない）
+			// 直る前の本家アプリ版が書いた物は、別ゲームを見分ける目印が空（本家は取り込みで確かめない）
 			if (o.sys['const.sn.cfg.ns'] === '') o.sys['const.sn.cfg.ns'] = this.ns;
 			return this.importData(o, onWrite);
 		}
@@ -408,12 +414,13 @@ export class SaveMng {
 		if (ns !== this.ns) throw `別のゲーム【プロジェクト名=${String(ns)}】のプレイデータです`;
 
 		if (this.#locked) throw 'セーブデータを読めなかったので、読み込んでも保存できません';
+		// storageが無いのは、本家が書いた物やstorage導入前のデータ。手元の画像などは消さずに残す
+		const {storage} = <Partial<T_DATA4VARI>>o;
 		// eslint-disable-next-line no-param-reassign -- 以降の処理はすべて補った方を使う
-		o = {...creData(), ...o};	// 欠けた分は空に（本家が書いた／storage導入前のデータにはstorageが無い）
-		o.storage = normKeys(o.storage);
+		o = {...creData(), ...o, storage: storage ? normKeys(storage) : this.#data.storage};	// 他の欠けた分は空に
 		// 画像と保存データの両方を書けて初めて取り込んだことにする（片方だけだと食い違う）
 		await onWrite?.();
-		const {userFiles} = this.sys;
+		const userFiles = storage ? this.sys.userFiles : undefined;	// 無ければ実ファイルは触らない
 		let err: {e: unknown} | undefined;
 		this.#holding = true;
 		this.#chain(async ()=> {

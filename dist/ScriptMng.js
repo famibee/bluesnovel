@@ -156,11 +156,23 @@ var se = class e {
 				shiftKey: e.shiftKey
 			})));
 		});
-		let a = (e) => e.button === 1 && !T(e.target) && !e.target?.closest?.("a, button, input, select, textarea, label");
+		let a = (e) => T(e) || !!e?.closest?.("a, button, input, select, textarea, label, summary"), o = (e) => e.button === 1 && !a(e.target);
 		i.addEventListener("mousedown", (e) => {
-			a(e) && e.preventDefault();
+			o(e) && e.preventDefault();
 		}), i.addEventListener("auxclick", (e) => {
-			a(e) && document.dispatchEvent(new CustomEvent("sn_frame_middleclick", { detail: {
+			o(e) && document.dispatchEvent(new CustomEvent("sn_frame_middleclick", { detail: {
+				altKey: e.altKey,
+				ctrlKey: e.ctrlKey,
+				metaKey: e.metaKey,
+				shiftKey: e.shiftKey
+			} }));
+		});
+		let s = /* @__PURE__ */ new WeakSet();
+		i.addEventListener("click", (e) => {
+			let t = Object.entries(this.#p).some(([t, n]) => this.hook.isRsvKey(t) && n.some(({ el: t }) => t.contains(e.target)));
+			e.button === 0 && e.detail > 0 && !a(e.target) && !t && s.add(e);
+		}, { capture: !0 }), i.addEventListener("click", (e) => {
+			s.has(e) && !e.defaultPrevented && document.dispatchEvent(new CustomEvent("sn_frame_click", { detail: {
 				altKey: e.altKey,
 				ctrlKey: e.ctrlKey,
 				metaKey: e.metaKey,
@@ -541,7 +553,19 @@ var me = (e) => Object.fromEntries(Object.entries(e).map(([e, t]) => [pe(e), t])
 	async export() {
 		let { crypto: e, enc: t, playData: n } = this.sys, r = `${e ? "" : "no_crypto_"}${this.ns}${ge()}`;
 		if (n) {
-			this.#t && !this.#s && this.#l(!0), await this.#c, await n.export(`${r}.spd`);
+			let e;
+			if (this.#t && !this.#s) {
+				let t = this.#u(this.#e, !0);
+				this.#d(async () => {
+					try {
+						await t();
+					} catch (t) {
+						e = { e: t };
+					}
+				});
+			}
+			if (await this.#c, e) throw `保存できないので書き出しません ${String(e.e)}`;
+			await n.export(`${r}.spd`);
 			return;
 		}
 		let i = JSON.stringify(this.#e), a = new Blob([e ? await t(i) : i], { type: "text/json" }), o = URL.createObjectURL(a), s = document.createElement("a");
@@ -580,26 +604,28 @@ var me = (e) => Object.fromEntries(Object.entries(e).map(([e, t]) => [pe(e), t])
 		let n = e?.sys?.["const.sn.cfg.ns"];
 		if (n !== this.ns) throw `別のゲーム【プロジェクト名=${String(n)}】のプレイデータです`;
 		if (this.#n) throw "セーブデータを読めなかったので、読み込んでも保存できません";
+		let { storage: r } = e;
 		e = {
 			...D(),
-			...e
-		}, e.storage = me(e.storage), await t?.();
-		let { userFiles: r } = this.sys, i;
+			...e,
+			storage: r ? me(r) : this.#e.storage
+		}, await t?.();
+		let i = r ? this.sys.userFiles : void 0, a;
 		if (this.#s = !0, this.#d(async () => {
 			try {
-				await r?.replace(e.storage);
+				await i?.replace(e.storage);
 				try {
-					await this.#u(e, !0)(), await r?.commit();
+					await this.#u(e, !0)(), await i?.commit();
 				} catch (e) {
 					let t = "";
-					throw await r?.revert().catch((e) => {
+					throw await i?.revert().catch((e) => {
 						t = ` ／ ${String(e)}`;
 					}), await this.#u(this.#e, !0)().catch((e) => console.error(e)), `${String(e)}${t}`;
 				}
 			} catch (e) {
-				i = { e };
+				a = { e };
 			}
-		}), await this.#c, this.#s = !1, this.#o = !1, i) throw this.flush(), `プレイデータを書けないので、読み込みを中止しました ${String(i.e)}`;
+		}), await this.#c, this.#s = !1, this.#o = !1, a) throw this.flush(), `プレイデータを書けないので、読み込みを中止しました ${String(a.e)}`;
 		return this.#e = e, this.#l(!0), e;
 	}
 };
@@ -4237,8 +4263,8 @@ var qc = class _ {
 		else {
 			let t = this.#r = new e(n);
 			this.#h(t);
-			let { init: r, debug: i } = this.sys.cfg.oCfg;
-			t.setCfgInit(r), t.setDebugLog(i), i.variable && sessionStorage.clear(), this.#c(), t.defSetTrigger("sys:sn.sound.global_volume", (e) => {
+			let { init: r, debug: i, save_ns: a } = this.sys.cfg.oCfg;
+			t.setCfgInit(r, a), t.setDebugLog(i), i.variable && sessionStorage.clear(), this.#c(), t.defSetTrigger("sys:sn.sound.global_volume", (e) => {
 				this.#H.setGlobalVol(Number(e)), this.#W();
 			}), t.defSetTriggerSoundVol((e, n) => {
 				let r = Number(t.getVal(`save:const.sn.sound.${e}.volume`) ?? 1);
@@ -4249,7 +4275,9 @@ var qc = class _ {
 				this.sys.cfg.userFnTail = t;
 			}), await this.#w(t), ve(this.sys.cfg);
 		}
-		this.go = () => this.#Z(), this.$trgNext();
+		this.go = () => {
+			this.#pt && this.#mt > 0 || this.#Z();
+		}, this.$trgNext();
 	}
 	#s = new AbortController();
 	#c() {
@@ -4424,7 +4452,7 @@ var qc = class _ {
 		return e ? (this.#S.data.sys = e.cloneSys(), this.#S.data.kidoku = e.getKidoku(), this.sys.cfg.oCfg.debug.variable && this.#f(e), !0) : !1;
 	}
 	async #j() {
-		await Promise.resolve(), this.#S.flushRsv(), await this.#S.flushed(), this.sys.close();
+		await Promise.resolve(), this.#A(), this.#S.flush(!0), await this.#S.flushed(), this.sys.close();
 	}
 	#M(e = {}, t = this.#r.nowMarkPart()) {
 		return {
@@ -4453,7 +4481,11 @@ var qc = class _ {
 		this.#L || (this.#$ = !1, this.#Z());
 	}
 	navigateTo(e) {
-		this.sys.openURL(e);
+		try {
+			this.sys.openURL(e);
+		} catch (e) {
+			this.myTrace(`[navigate_to] ${String(e)}`, "E");
+		}
 	}
 	jumpToLabelAndGo(e, t, n = "", r) {
 		this.#ee || this.#te || this.#J || (this.#r?.setValNochk("tmp:sn.eventArg", r ?? ""), this.#r?.setValNochk("tmp:sn.eventLabel", e), this.#X(e, t, n).catch(this.#i));
@@ -4554,24 +4586,24 @@ var qc = class _ {
 	#Y;
 	async #X(e, t, n) {
 		let r = this.#r;
-		if (r) {
-			try {
-				if (n && (n !== r.fn || !e)) {
-					this.#q = !0;
-					let i;
-					try {
-						i = await this.#P(n);
-					} finally {
-						this.#q = !1;
-					}
-					t ? r.callToScript(i, e) : r.switchScript(i, e);
-				} else t ? r.callToLabel(e) : r.jumpToLabel(e);
-			} catch (e) {
-				this.myTrace(`[button]/[event] ジャンプ先エラー fn:${n || r.fn} ${String(e)}`, "ET");
-				return;
-			}
-			this.#Q = !1, this.#oe?.bypassOnCall ? this.#oe = void 0 : this.#oe && !this.#oe.canskip && (this.#Y = this.#oe), this.#Z(!0);
+		if (!r) return;
+		let i = this.#oe, a = !(i && !i.bypassOnCall && !i.canskip);
+		try {
+			if (n && (n !== r.fn || !e)) {
+				this.#q = !0;
+				let i;
+				try {
+					i = await this.#P(n);
+				} finally {
+					this.#q = !1;
+				}
+				t ? r.callToScript(i, e, a, a) : r.switchScript(i, e);
+			} else t ? r.callToLabel(e, a, a) : r.jumpToLabel(e);
+		} catch (e) {
+			this.myTrace(`[button]/[event] ジャンプ先エラー fn:${n || r.fn} ${String(e)}`, "ET");
+			return;
 		}
+		this.#Q = !1, this.#oe?.bypassOnCall ? this.#oe = void 0 : this.#oe && !this.#oe.canskip && (this.#Y = this.#oe), this.#Z(!0);
 	}
 	#Z(e = !1) {
 		if (this.#te) {

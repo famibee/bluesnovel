@@ -275,14 +275,32 @@ export class FrameMng {
 		});
 
 		// 中クリックも中継する（本家 resvFlameEvent()）。部品やリンクの上はブラウザに任せる
-		const isMidRelay = (e: MouseEvent)=> e.button === 1 && ! isEntryField(e.target)
+		const isOnPart = (t: EventTarget | null)=> isEntryField(t)
 			// eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- 文書の外の要素やテキストノードに備える
-			&& ! (<Element | null>e.target)?.closest?.('a, button, input, select, textarea, label');
+			|| Boolean((<Element | null>t)?.closest?.('a, button, input, select, textarea, label, summary'));
+		const isMidRelay = (e: MouseEvent)=> e.button === 1 && ! isOnPart(e.target);
 		// 中ボタンの自動スクロール（Windows）が始まるとauxclickが来ないので、中継する場所では止める
 		doc.addEventListener('mousedown', e=> {if (isMidRelay(e)) e.preventDefault()});
 		doc.addEventListener('auxclick', e=> {
 			if (! isMidRelay(e)) return;
 			document.dispatchEvent(new CustomEvent('sn_frame_middleclick', {detail: {
+				altKey: e.altKey, ctrlKey: e.ctrlKey, metaKey: e.metaKey, shiftKey: e.shiftKey,
+			}}));
+		});
+
+		// 左クリックは[event key=click]の予約だけを実行する（Main.tsx）。読み進めはしない。
+		//	キー操作やel.click()によるclick（detail=0）、部品・リンクの上、dom=予約の要素の上は中継しない
+		//	（本家 EventMng.resvFlameEvent()。dom=の上は二重に実行する）。その判定はcaptureで
+		//	済ませる：先に動くdom=予約の処理が、予約を外したり画面を変えたりする
+		const sClkRelay = new WeakSet<Event>;
+		doc.addEventListener('click', e=> {
+			// 予約の実行や[clear_event]で消えた予約のリスナは残るので、予約が生きている分だけを見る
+			const isOnDom = Object.entries(this.#hDomLsn).some(([key, a])=> this.hook.isRsvKey(key) && a.some(({el})=> el.contains(<Node>e.target)));
+			if (e.button === 0 && e.detail > 0 && ! isOnPart(e.target) && ! isOnDom) sClkRelay.add(e);
+		}, {capture: true});
+		doc.addEventListener('click', e=> {
+			if (! sClkRelay.has(e) || e.defaultPrevented) return;	// HTML側が使ったクリックは渡さない
+			document.dispatchEvent(new CustomEvent('sn_frame_click', {detail: {
 				altKey: e.altKey, ctrlKey: e.ctrlKey, metaKey: e.metaKey, shiftKey: e.shiftKey,
 			}}));
 		});

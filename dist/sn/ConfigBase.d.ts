@@ -104,6 +104,6 @@ export declare class ConfigBase implements T_Config {
     get existsBreakpage(): boolean;
     get headNs(): string;
     searchPath(fn: string, extptn?: SEARCH_PATH_ARG_EXT): string;
-    matchPath(fnptn: string, extptn?: SEARCH_PATH_ARG_EXT): ReadonlyArray<T_Exts>;
+    matchPath(fnptn: string, extptn?: SEARCH_PATH_ARG_EXT): readonly T_Exts[];
     addPath(fn: string, h_exts: T_Exts): void;
 }

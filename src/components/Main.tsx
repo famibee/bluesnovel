@@ -131,10 +131,25 @@ export function Main({arg, inited}: {arg: T_ARG, inited: ()=> void}) {
 		const fnc = (e: Event)=> {
 			if (isDesignMode) return;
 			scrMng.cancelAuto();
+			scrMng.unlockAudio();
 			scrMng.fireEvent(modKeyName((e as CustomEvent<MouseEvent>).detail) + 'middleclick');
 		};
 		document.addEventListener('sn_frame_middleclick', fnc);
 		return ()=> {document.removeEventListener('sn_frame_middleclick', fnc)};
+	});
+
+	// フレーム内の左クリック（FrameMngの中継）。予約の実行だけで、読み進めはしない
+	useEffectOnce(()=> {
+		const fnc = (e: Event)=> {
+			if (isDesignMode) return;
+			scrMng.cancelAuto();
+			scrMng.unlockAudio();
+			const mod = modKeyName((e as CustomEvent<MouseEvent>).detail);
+			if (mod && scrMng.fireEvent(mod + 'click')) return;
+			scrMng.fireEvent('click');
+		};
+		document.addEventListener('sn_frame_click', fnc);
+		return ()=> {document.removeEventListener('sn_frame_click', fnc)};
 	});
 
 	// イベント

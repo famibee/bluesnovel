@@ -491,6 +491,26 @@ it('importは、中身の欠けたファイルでも落ちない', async ()=> {
 	expect(sm.getMark(1)).toBeUndefined();
 });
 
+for (const kind of <const>['ファイル', '保存データ']) {
+	it(`importは、storageの無いファイルなら手元の画像などを残す（${kind}）`, async ()=> {
+		const {h, userFiles} = fakeFiles();
+		let disk = '';
+		const sm = new SaveMng({
+			...fakeSys,
+			...kind === 'ファイル' ?{userFiles} :{},
+			storeFlush	: (_ns, d)=> {disk = JSON.stringify(d.storage); return Promise.resolve()},
+		}, 'prj');
+		await sm.load();
+		sm.putFile('userdata:/1/pic.jpg', 'data:A');
+
+		await sm.importData(<never>{sys: {'const.sn.cfg.ns': 'prj'}, mark: {}, kidoku: {}});
+		await sm.flushed();
+		expect(sm.getFile('userdata:/1/pic.jpg')).toBe('data:A');
+		if (kind === 'ファイル') expect(Object.values(h)).toEqual(['data:A']);
+		else expect(disk).toContain('data:A');
+	});
+}
+
 
 // ===== 保存の間引きと、閉じる前の書き切り =====
 function creCounting(storeThrottles = false) {

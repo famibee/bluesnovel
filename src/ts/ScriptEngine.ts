@@ -872,12 +872,14 @@ export class ScriptEngine {
 	//	ようにする。[return]で[p]の位置まで戻ればタグ自体の再実行で自然にtrueへ戻る（意図的に
 	//	[return]側では復元しない。理由は#doReturn()のコメント参照）。[load fn= label=]（本家と
 	//	同じ「復元後そのラベルをコール」）だけは通常のcallと同じ挙動でよいためfalseで呼ぶ
-	callToLabel(label: string, freezeClearOnResume = true) {
+	//	isRerun=false：戻り先を停止点の次にする（飛ばせない待ちの間に受けた予約。待ちは終わっている）
+	callToLabel(label: string, freezeClearOnResume = true, isRerun = true) {
 		const to = this.#script.label2idx(label, this.#idx, this.#isInMacro());
 		if (to === undefined) throw `[button] ラベル【${label}】が見つかりません`;
 		// this.#idxは既に停止点の次のトークンを指している（#returnで戻る先）
 		// hMp：[call]/マクロ呼び出しと同じく、呼び出し時点のmp:値を保存する（#doReturn()で復元）
-		this.#pushCallStk(--this.#idx);
+		if (isRerun) --this.#idx;
+		this.#pushCallStk(this.#idx);
 		if (freezeClearOnResume) this.#clearOnResume = false;
 		this.#idx = to;
 	}
@@ -885,9 +887,10 @@ export class ScriptEngine {
 	// [button fn=… call=true]クリック時：別ファイルのラベルへサブルーチンコールする。
 	//	スクリプトのロードは呼び出し側（ScriptMng）が済ませてからScriptを渡してくる。
 	//	freezeClearOnResumeの意味はcallToLabel()と同じ（既定true。[load fn= label=]だけfalseで呼ぶ）
-	callToScript(scr: Script, label = '', freezeClearOnResume = true) {
+	callToScript(scr: Script, label = '', freezeClearOnResume = true, isRerun = true) {
 		if (label) this.#idxOfLabel(scr, label, 0);	// 飛び先が無いなら、コールを積む前に投げる
-		this.#pushCallStk(--this.#idx);	// callToLabel()と同じく、戻り先は今いる停止点そのもの
+		if (isRerun) --this.#idx;	// callToLabel()と同じく、戻り先は今いる停止点そのもの
+		this.#pushCallStk(this.#idx);
 		if (freezeClearOnResume) this.#clearOnResume = false;
 		this.switchScript(scr, label);
 	}
@@ -1170,14 +1173,16 @@ export class ScriptEngine {
 		this.#aIfStk.push(-1);	// 壁：このサブルーチン内のelsif/else/endifがコール元のifへ抜けるのを防ぐ
 	}
 
-	// prj.jsonのinitで決まるsys:の初期値。本家は`auto_msecpagewait`をcreSYS_DATA()の3500が
-	//	先に入るせいで実質使わないが、こちらは両方とも設定を効かせる
-	setCfgInit({tagch_msecwait, auto_msecpagewait}: {tagch_msecwait: number; auto_msecpagewait: number}) {
+	// prj.jsonで決まるsys:の初期値。本家は`auto_msecpagewait`をcreSYS_DATA()の3500が
+	//	先に入るせいで実質使わないが、こちらは両方とも設定を効かせる。
+	//	save_nsは[import]で別ゲームを見分ける目印で、[clearsysvar]の後も残す
+	setCfgInit({tagch_msecwait, auto_msecpagewait}: {tagch_msecwait: number; auto_msecpagewait: number}, save_ns = '') {
 		this.#val.setSysDefault({
 			'sn.tagCh.msecWait'				: tagch_msecwait,
 			'sn.tagCh.msecWait_Kidoku'		: tagch_msecwait,
 			'sn.auto.msecPageWait'			: auto_msecpagewait,
 			'sn.auto.msecPageWait_Kidoku'	: auto_msecpagewait,
+			'const.sn.cfg.ns'				: save_ns,
 		});
 	}
 

@@ -52,14 +52,26 @@ export type T_USER_FILES = {
 export type T_DATA4VARI_LOADED = T_DATA4VARI_TRANSPORT & {
     noSys?: boolean;
 };
+export type T_PLAY_DATA = {
+    tx: string;
+    files?: {
+        [fn: string]: string;
+    };
+};
+export type T_PLAY_DATA_IO = {
+    export(fn: string): Promise<void>;
+    import(): Promise<T_PLAY_DATA | undefined>;
+};
 export type T_SaveStore = {
     readonly crypto: boolean;
     readonly userFiles?: T_USER_FILES;
     enc(tx: string): Promise<string>;
     dec(ext: string, tx: string): Promise<string>;
     storeLoad(ns: string): Promise<T_DATA4VARI_LOADED | undefined>;
-    storeFlush(ns: string, data: T_DATA4VARI_TRANSPORT): Promise<void>;
+    storeFlush(ns: string, data: T_DATA4VARI_TRANSPORT, isNow?: boolean): Promise<void>;
+    readonly storeThrottles?: boolean;
     storeBackup?(ns: string): Promise<void>;
+    readonly playData?: T_PLAY_DATA_IO;
 };
 export declare const isHonkeMark: (m: T_MARK) => boolean;
 export declare const MES_HONKE_MARK = "\u672C\u5BB6SKYNovel\u3067\u4FDD\u5B58\u3057\u305F\u3057\u304A\u308A\u306F\u8AAD\u307F\u8FBC\u3081\u307E\u305B\u3093";
@@ -71,14 +83,16 @@ export declare class SaveMng {
     constructor(sys: T_SaveStore, ns: string);
     load(): Promise<boolean>;
     notice: string;
-    flush(): void;
+    flush(isNow?: boolean): void;
+    readonly flushRsv: () => void;
+    destroy(): void;
     flushed(): Promise<void>;
     getFile(path: string): string | undefined;
-    putFile(path: string, dataUrl: string): void;
+    putFile(fn: string, dataUrl: string): void;
     getMark(place: number): T_MARK | undefined;
-    setMark(place: number, mark: T_MARK): void;
+    setMark(place: number, mark: T_MARK, isNow?: boolean): void;
     eraseMark(place: number): void;
-    copyMark(from: number, to: number): void;
+    copyMark(from: number, to: number, isNow?: boolean): void;
     bookmarkJson(): string;
     export(): Promise<void>;
     import(onWrite?: () => Promise<void>): Promise<T_DATA4VARI>;

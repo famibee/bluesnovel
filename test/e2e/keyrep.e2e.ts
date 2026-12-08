@@ -70,6 +70,16 @@ test('読み込み中に1回押した分は捨てない', async ({page})=> {
 	await stays(page, 'に');
 });
 
+test('読み込み中に何度押しても、後で消化するのは1回', async ({page})=> {
+	const {release, waitRequest} = await open(page, '[jump fn=sub]', SUB_P);
+	await page.keyboard.press('ArrowDown');
+	await waitRequest();
+	for (let i = 0; i < 3; ++i) await page.keyboard.press('ArrowDown');
+	release();
+
+	await stays(page, 'に');
+});
+
 for (const [title, act] of <const>[
 	['押し続け', async (page: Page)=> {await hold(page); await page.keyboard.up('ArrowDown')}],
 	['何度か押し直し', async (page: Page)=> {for (let i = 0; i < 3; ++i) await page.keyboard.press('ArrowDown')}],
@@ -231,6 +241,28 @@ test('ホイールの予約が無ければ、読み進め・読み戻りする',
 	await stays(page, 'に');
 	await wheel(page, -100);
 	await stays(page, 'いち');
+});
+
+test('予約の無いホイールは、立て続けの入力なら1回だけ読み進む', async ({page})=> {
+	await open(page, 'いち[p]\n[er]に[p]\n[er]さん[s]');
+	await page.keyboard.press('ArrowDown');
+	await stays(page, 'いち');
+	await wheel(page, 100, 5);
+
+	await stays(page, 'に');
+});
+
+test('予約の無いホイールは、回し続ければ続けて読み進む', async ({page})=> {
+	await open(page, 'いち[p]\n[er]に[p]\n[er]さん[p]\n[er]し[s]');
+	await page.keyboard.press('ArrowDown');
+	await stays(page, 'いち');
+	await page.locator('#skynovel').hover();
+	for (let i = 0; i < 12; ++i) {	// 250msより短い間隔で回し続ける
+		await page.mouse.wheel(0, 100);
+		await page.waitForTimeout(100);
+	}
+
+	await expect.poll(()=> mesStr(page)).toBe('し');
 });
 
 test('横だけのホイール入力では、読み進めも読み戻りもしない', async ({page})=> {
@@ -397,6 +429,76 @@ test('フレームの上のホイールは、予約があれば実行し、無�
 	await stays(page, 'よやく');
 });
 
+// フレーム内の左クリックは、[event key=click]の予約だけを実行する
+const clickFrm = (page: Page)=> frmBody(page).click({position: {x: 100, y: 150}});	// 部品の無い所
+
+test('フレーム内の左クリックは、clickの予約があれば実行する', async ({page})=> {
+	await routeFrm(page);
+	await open(page, `${FRM}[event key=click label=*ev]\nまえ[s]\n*ev\n[er]よやく[s]`);
+	await page.keyboard.press('ArrowDown');
+	await stays(page, 'まえ');
+	await inFrm(page, 'button').first().click();	// 部品の上は中継しない
+	await stays(page, 'まえ');
+	await clickFrm(page);
+
+	await stays(page, 'よやく');
+});
+
+test('フレーム内のel.click()は、clickの予約を実行しない', async ({page})=> {
+	await routeFrm(page);
+	await open(page, `${FRM}[event key=click label=*ev]\nまえ[s]\n*ev\n[er]よやく[s]`);
+	await page.keyboard.press('ArrowDown');
+	await stays(page, 'まえ');
+	await frmBody(page).evaluate(el=> {(<HTMLElement>el).click()});
+
+	await stays(page, 'まえ');
+});
+
+test('フレーム内の左クリックは、予約が無ければ読み進めない', async ({page})=> {
+	await routeFrm(page);
+	await open(page, `${FRM}まえ[p]\n[er]つぎ[s]`);
+	await page.keyboard.press('ArrowDown');
+	await stays(page, 'まえ');
+	await clickFrm(page);
+
+	await stays(page, 'まえ');
+});
+
+test('フレーム内のdom=予約の要素のクリックは、clickの予約を重ねて実行しない', async ({page})=> {
+	await routeFrm(page);
+	await open(page, `${FRM}[event key=dom=f:body label=*dom]\n[event global=true key=click label=*ev]\nまえ[s]\n`
+		+ '*dom\n[er]どむ[s]\n*ev\n[er]よやく[s]');
+	await page.keyboard.press('ArrowDown');
+	await stays(page, 'まえ');
+	await clickFrm(page);
+
+	await stays(page, 'どむ');
+});
+
+// [clear_event]で消えたdom=予約のリスナは残るが、clickの予約の邪魔はしない
+test('消えたdom=予約の要素の上でも、clickの予約は実行する', async ({page})=> {
+	await routeFrm(page);
+	await open(page, `${FRM}[event key=dom=f:body label=*dom]\n[clear_event]\n[jump label=*next]\n*dom\n[er]どむ[s]\n`
+		+ '*next\n[event key=click label=*ev]\nまえ[s]\n*ev\n[er]よやく[s]');
+	await page.keyboard.press('ArrowDown');
+	await stays(page, 'まえ');
+	await clickFrm(page);
+
+	await stays(page, 'よやく');
+});
+
+test('飛ばせない待ちの間のcall予約から戻ると、待ち直さず次へ進む', async ({page})=> {
+	await open(page, '[event key=a call=true label=*ev]\n[wait time=4000 canskip=false]\nあと[s]\n'
+		+ '*ev\n[er]よやく[p]\n[er][return]');
+	await page.keyboard.press('ArrowDown');
+	await page.waitForTimeout(500);
+	await pressA(page);
+	await stays(page, 'よやく');
+	await page.keyboard.press('ArrowDown');
+
+	await expect.poll(()=> mesStr(page), {timeout: 2000}).toBe('あと');	// 待ち直すなら4秒かかる
+});
+
 test('飛ばせない待ちに入ったら、貯まった進行要求は捨てる', async ({page})=> {
 	const {release, waitRequest} = await open(page, '[jump fn=sub]', '[wait time=300 canskip=false]' + SUB_P);
 	await page.keyboard.press('ArrowDown');
@@ -421,6 +523,7 @@ test('読み戻り中、通らないホイール予約があっても続けて�
 	await stays(page, 'よん');
 	await wheel(page, -100);
 	await expect.poll(()=> mesStr(page)).toBe('さん');
+	await page.waitForTimeout(300);
 	await page.mouse.wheel(0, -100);	// 続けて回す
 
 	await stays(page, 'に');

@@ -178,8 +178,8 @@ export class ScriptMng {
 		else {
 			const engine = this.#engine = new ScriptEngine(scr);
 			this.#defEnvBuiltins(engine);
-			const {init, debug} = this.sys.cfg.oCfg;
-			engine.setCfgInit(init);	// 保存データを戻すより先（保存値が勝つ）
+			const {init, debug, save_ns} = this.sys.cfg.oCfg;
+			engine.setCfgInit(init, save_ns);	// 保存データを戻すより先（保存値が勝つ）
 			engine.setDebugLog(debug);
 			if (debug.variable) sessionStorage.clear();
 			this.#listenEnv();
@@ -209,7 +209,9 @@ export class ScriptMng {
 			addFontFaces(this.sys.cfg);
 		}
 
-		this.go = ()=> this.#goSafe();
+		// 読み込み中に貯める利用者の進行要求は1回まで。内部の続き（#procPlgTag()等）も#cntResvを
+		//	使うので、数える側でなく入口で断る
+		this.go = ()=> {if (! (this.#busy && this.#cntResv > 0)) this.#goSafe()};
 
 		this.$trgNext();	// -> ev_next -> Main.tsx procNext() -> this.go()
 	}
@@ -463,8 +465,8 @@ export class ScriptMng {
 			this.#applySysVol(engine);
 		}
 		else engine.setKidoku(this.#saveMng.data.kidoku);	// 初回起動なら空
-		// 本家 SysBase.init() と同じく**毎回**入れ直す（SysBase.ts:152）。
-		//	[import]で「別のゲームのデータ」を弾く目印なので、[clearsysvar]で消えたままだと困る
+		// 本家 SysBase.init() と同じく**毎回**入れ直す（SysBase.ts:152）。保存データの値より
+		//	設定を優先する（[import]で「別のゲームのデータ」を弾く目印）
 		engine.setValNochk('sys:const.sn.cfg.ns', this.sys.cfg.oCfg.save_ns);
 		this.#applyWinInf(engine);	// 読み込み中に届いた位置が保存値より新しい
 		this.#saveReady = true;
@@ -517,7 +519,8 @@ export class ScriptMng {
 	// [close]：書き込みを送り終えてから閉じる。後ろに続くタグの分も含めるので、一度譲る
 	async #saveAndClose() {
 		await Promise.resolve();
-		this.#saveMng.flushRsv();
+		this.#syncSys();	// 停止点を挟まず閉じても、直前に変えたsys:と既読を残す
+		this.#saveMng.flush(true);
 		await this.#saveMng.flushed();
 		this.sys.close();
 	}
@@ -584,7 +587,10 @@ export class ScriptMng {
 	// ＵＲＬを開く（本家 SysWeb.ts:239 navigate_to）。[navigate_to]・[link url=…]・[event url=…]の共通口。
 	//	本家と同じく**別タブ**で開く：location.hrefだとゲームごと終わってしまい、
 	//	引数なしのopen()は近年のブラウザで効かない。'_blank'はポップアップブロックの対象になり得る
-	navigateTo(url: string) {this.sys.openURL(url)}
+	navigateTo(url: string) {
+		try {this.sys.openURL(url)}
+		catch (e) {this.myTrace(`[navigate_to] ${String(e)}`, 'E')}
+	}
 
 	//	argは[link arg=…]用。予約イベント（[event]）と同じく飛び先で&sn.eventArgとして受け取れる。
 	//	本家 Main.ts resumeByJumpOrCall() はargの有無に関わらず毎回両方を代入する（省略時は空文字列）。
@@ -767,6 +773,11 @@ export class ScriptMng {
 		const engine = this.#engine;
 		if (! engine) return;
 
+		// 飛ばせない待ちの間のcallは、明けてから実行し、[return]は待ちタグの次へ戻す（本家 Main.ts
+		//	resumeByJumpOrCall()）。他は待ちタグ自身へ戻して実行し直す。別ファイルの読み込み中に
+		//	待ちが終わることがあるので、受けた時点で決める
+		const w = this.#curWait;
+		const isRerun = ! (w && ! w.bypassOnCall && ! w.canskip);
 		try {
 			// label省略（＝そのファイルの先頭へ）の場合は、同一ファイルでもロード経由で切り替える
 			//	（jumpToLabel('')はラベル未定義でthrowになるため）
@@ -777,10 +788,10 @@ export class ScriptMng {
 				this.#jumping = true;
 				let scr: Script;
 				try {scr = await this.#getScript(fn)} finally {this.#jumping = false}
-				if (call) engine.callToScript(scr, label);
+				if (call) engine.callToScript(scr, label, isRerun, isRerun);
 				else engine.switchScript(scr, label);
 			}
-			else if (call) engine.callToLabel(label);
+			else if (call) engine.callToLabel(label, isRerun, isRerun);
 			else engine.jumpToLabel(label);
 		} catch (e) {
 			this.myTrace(`[button]/[event] ジャンプ先エラー fn:${fn || engine.fn} ${String(e)}`, 'ET');
@@ -1611,7 +1622,7 @@ export class ScriptMng {
 		const engine = this.#engine;
 		if (! engine || this.#destroyed) return;
 		// スクリプトのロード待ち中に来た進行要求。多重に走らせるわけにはいかないが、
-		//	捨てるとクリックが無かったことになるので、回数を数えておいて後で消化する
+		//	捨てるとクリックが無かったことになるので、数えておいて後で消化する（利用者の分はgo()が1回まで）
 		//	（ロードを挟まない場合はクリック1回＝1停止点ぶん進むので、それに合わせる）
 		if (this.#busy) {++this.#cntResv; return}
 		++this.#cntRun;

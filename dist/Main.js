@@ -1253,10 +1253,20 @@ function Mt({ arg: e, inited: t }) {
 		};
 	}), y(() => {
 		let e = (e) => {
-			Q || (o.cancelAuto(), o.fireEvent(Z(e.detail) + "middleclick"));
+			Q || (o.cancelAuto(), o.unlockAudio(), o.fireEvent(Z(e.detail) + "middleclick"));
 		};
 		return document.addEventListener("sn_frame_middleclick", e), () => {
 			document.removeEventListener("sn_frame_middleclick", e);
+		};
+	}), y(() => {
+		let e = (e) => {
+			if (Q) return;
+			o.cancelAuto(), o.unlockAudio();
+			let t = Z(e.detail);
+			t && o.fireEvent(t + "click") || o.fireEvent("click");
+		};
+		return document.addEventListener("sn_frame_click", e), () => {
+			document.removeEventListener("sn_frame_click", e);
 		};
 	});
 	function m() {

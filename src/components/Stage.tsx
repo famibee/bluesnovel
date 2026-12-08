@@ -465,6 +465,9 @@ export default function Stage({
 		//	読み進めに回すと、jumpで消えた予約の分だけ先へ進んでしまう
 		let tiStop: ReturnType<typeof setTimeout> | undefined;
 		let isDoneRsv = false;
+		// 予約の無い読み進め・読み戻りは、回し始めに1回、回し続ける間は250msごと。
+		//	タッチパッドは1回の操作で何件も出すので、全部使うと何行も飛ぶ
+		let tmStep = 0;
 		// inFrame＝HTMLフレーム内のホイール（FrameMngの中継）。予約の実行だけで、読み進め・読み戻りはしない
 		const fnc = (e: WheelEvent, inFrame = false)=> {
 			// macはShift+ホイールが横スクロール（deltaXだけ）になるので、そちらで向きを見る。
@@ -488,6 +491,9 @@ export default function Stage({
 			// 予約が無ければ読み進め・読み戻り。下回しが読み進め（本家のクリック待ちと同じ向き）。
 			//	上回しの読み戻りは分家の動き（本家は予約が無ければ何もしない）
 			if (scrMng.isBusy) return;	// 読み込み中は捨てる（予約に数えられ、飛び先を勝手に読み進める）
+			const now = performance.now();
+			if (! isStart && now - tmStep < 250) return;
+			tmStep = now;
 			if (e.deltaY > 0) nextRef.current(); else prevRef.current();
 		}
 		const onStage = (e: WheelEvent)=> {e.preventDefault(); fnc(e)};

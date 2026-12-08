@@ -45,7 +45,7 @@ export type T_LAY_CMN = {
         sys: SysBase;
         styChild: SerializedStyles;
         isDesignMode: boolean;
-        sty4Moveable: any;
+        sty4Moveable: CSSProperties;
         visible?: boolean;
     };
 };

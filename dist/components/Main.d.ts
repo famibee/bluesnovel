@@ -12,5 +12,6 @@ export declare function Main({ arg, inited }: {
     inited: () => void;
 }): import("@emotion/react/jsx-runtime").JSX.Element;
 export declare function modKeyName(e: MouseEvent): string;
-export declare const setDesignMode: (b: boolean) => boolean;
+export declare const setDesignMode: (b: boolean) => void;
 export declare function suppressClick(): void;
+export declare function allowClick(): void;

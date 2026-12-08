@@ -46,6 +46,7 @@ export declare class FrameMng {
         sel: string;
         aEl: HTMLElement[];
     };
-    resvDom(rawKey: string, key: string, del: boolean, needErr: boolean, fire: (el: HTMLElement) => void): HTMLElement[];
+    clearDomLsn(): void;
+    resvDom(rawKey: string, key: string, del: boolean, needErr: boolean, fire: (el: HTMLElement, target: HTMLElement, isRepeat: boolean) => void): HTMLElement[];
     resolveDom(rawKey: string, needErr: boolean): HTMLElement[];
 }

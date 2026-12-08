@@ -14,7 +14,7 @@ export declare function parseArgColorSnapshot(v: string, errHead: string): numbe
 export declare function argChk_Boolean(hash: T_HASH_Arg, name: string, def: boolean): boolean;
 export declare function cssColorOf(v: string | number): string;
 export declare function getFn(p: string): string;
-export declare function getExt(p: string): string | undefined;
+export declare function getExt(p: string): string;
 export type T_DIP = {
     [name: string]: string;
 };

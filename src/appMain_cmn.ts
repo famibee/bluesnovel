@@ -142,7 +142,13 @@ export class appMain_cmn {
 				? `data:image/jpeg;base64,${c.toJPEG(80).toString('base64')}`
 				: c.toDataURL();
 		});
-		ipc.handle('navigate_to', (_, url: string)=> shell.openExternal(url));
+		// OSへ渡すのはウェブとメールだけ。他のスキームは、手元のプログラムを起動できてしまう
+		ipc.handle('navigate_to', async (_, url: string)=> {
+			const {protocol, href} = new URL(url);
+			if (! ['http:', 'https:', 'mailto:'].includes(protocol)) throw new Error(`開けないURLです url:${url}`);
+
+			await shell.openExternal(href);
+		});
 
 
 		let	st: Store<T_DATA4VARI_TRANSPORT>;
@@ -206,7 +212,7 @@ export class appMain_cmn {
 				filters		: [{name: 'sn import', extensions: ['spd', 'swpd']}],
 				properties	: ['openFile'],
 			});
-			return canceled || ! inp ? undefined : readPlayData(inp);
+			return canceled || ! inp ? undefined : readPlayData(inp, basename(st.path));
 		});
 
 

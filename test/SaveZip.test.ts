@@ -50,6 +50,16 @@ it('readPlayData_returnsStoreTextAndFiles', async ()=> {
 	expect(files).toEqual({'1/pic.png': PNG});
 });
 
+it('readPlayData_prefersCurrentStore', async ()=> {
+	const zip = new AdmZip;
+	zip.addFile('data.json', Buffer.from('plain'));
+	zip.addFile('data_.json', Buffer.from('enc'));
+	const out = join(root, 'd.spd');
+	zip.writeZip(out);
+	expect((await readPlayData(out, 'data.json')).tx).toBe('plain');
+	expect((await readPlayData(out, 'data_.json')).tx).toBe('enc');
+});
+
 it('readPlayData_rejectsZipWithoutStore', async ()=> {
 	const zip = new AdmZip;
 	zip.addFile('pic.png', BIN);
@@ -99,4 +109,18 @@ it('import_rejectsOtherProject', async ()=> {
 	const sm = new SaveMng(sys, 'other');
 	await sm.load();
 	await expect(sm.import()).rejects.toMatch('別のゲーム');
+});
+
+it('export_保存できなければ、書き出さずに失敗する', async ()=> {
+	const {sys} = mkSys(false, {tx: ''});
+	let isExported = false;
+	const sm = new SaveMng({
+		...sys,
+		storeFlush	: ()=> Promise.reject(new Error('ENOSPC')),
+		playData	: {export: ()=> {isExported = true; return Promise.resolve()}, import: ()=> Promise.resolve(undefined)},
+	}, 'prj');
+	await sm.load();
+
+	await expect(sm.export()).rejects.toContain('ENOSPC');
+	expect(isExported).toBe(false);
 });

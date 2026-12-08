@@ -163,7 +163,19 @@ var c = (e) => Object.fromEntries(Object.entries(e).map(([e, t]) => [s(e), t])),
 	async export() {
 		let { crypto: e, enc: t, playData: r } = this.sys, i = `${e ? "" : "no_crypto_"}${this.ns}${u()}`;
 		if (r) {
-			this.#t && !this.#s && this.#l(!0), await this.#c, await r.export(`${i}.spd`);
+			let e;
+			if (this.#t && !this.#s) {
+				let t = this.#u(this.#e, !0);
+				this.#d(async () => {
+					try {
+						await t();
+					} catch (t) {
+						e = { e: t };
+					}
+				});
+			}
+			if (await this.#c, e) throw `保存できないので書き出しません ${String(e.e)}`;
+			await r.export(`${i}.spd`);
 			return;
 		}
 		let a = JSON.stringify(this.#e), o = new Blob([e ? await t(a) : a], { type: "text/json" }), s = URL.createObjectURL(o), c = document.createElement("a");
@@ -202,26 +214,28 @@ var c = (e) => Object.fromEntries(Object.entries(e).map(([e, t]) => [s(e), t])),
 		let r = e?.sys?.["const.sn.cfg.ns"];
 		if (r !== this.ns) throw `別のゲーム【プロジェクト名=${String(r)}】のプレイデータです`;
 		if (this.#n) throw "セーブデータを読めなかったので、読み込んでも保存できません";
+		let { storage: i } = e;
 		e = {
 			...t(),
-			...e
-		}, e.storage = c(e.storage), await n?.();
-		let { userFiles: i } = this.sys, a;
+			...e,
+			storage: i ? c(i) : this.#e.storage
+		}, await n?.();
+		let a = i ? this.sys.userFiles : void 0, o;
 		if (this.#s = !0, this.#d(async () => {
 			try {
-				await i?.replace(e.storage);
+				await a?.replace(e.storage);
 				try {
-					await this.#u(e, !0)(), await i?.commit();
+					await this.#u(e, !0)(), await a?.commit();
 				} catch (e) {
 					let t = "";
-					throw await i?.revert().catch((e) => {
+					throw await a?.revert().catch((e) => {
 						t = ` ／ ${String(e)}`;
 					}), await this.#u(this.#e, !0)().catch((e) => console.error(e)), `${String(e)}${t}`;
 				}
 			} catch (e) {
-				a = { e };
+				o = { e };
 			}
-		}), await this.#c, this.#s = !1, this.#o = !1, a) throw this.flush(), `プレイデータを書けないので、読み込みを中止しました ${String(a.e)}`;
+		}), await this.#c, this.#s = !1, this.#o = !1, o) throw this.flush(), `プレイデータを書けないので、読み込みを中止しました ${String(o.e)}`;
 		return this.#e = e, this.#l(!0), e;
 	}
 };

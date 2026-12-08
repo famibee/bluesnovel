@@ -3,9 +3,7 @@ import type { Areas, T_H_Areas } from './Areas';
 import type { T_H_VAL_MP } from './CallStack';
 import type { T_SEARCHPATH } from './ConfigBase';
 import type { T_LayerFactory } from './LayCls';
-export interface IMyTrace {
-    (txt: string, lvl?: string, fnline?: boolean, adjust_line?: number): void;
-}
+export type IMyTrace = (txt: string, lvl?: string, fnline?: boolean, adjust_line?: number) => void;
 export type T_PropParser = {
     parse(s: string): any;
     getValAmpersand(val: string): string;
@@ -207,10 +205,10 @@ export type T_HEvt2Fnc = {
 export type T_GetFrm = {
     getFrmDisabled: (id: string) => boolean;
 };
-export interface IRecorder {
+export type IRecorder = {
     recText(txt: string): void;
     recPagebreak(): void;
-}
+};
 export type T_HPage = {
     [name: string]: T_Page;
 };

@@ -1,6 +1,10 @@
+export declare const isStoreFile: (fn: string) => boolean;
+export declare const isOsFile: (fn: string) => boolean;
+export declare function mimeOf(b: Buffer, fn: string): string;
 export declare class UserFiles {
     #private;
     constructor(dir: string);
+    readBytes: (p: string) => Promise<NonSharedBuffer>;
     load(): Promise<{
         [fn: string]: string;
     }>;

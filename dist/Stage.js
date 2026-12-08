@@ -11428,28 +11428,30 @@ function od({ arg: { heStage: e, sys: t, scrMng: n }, onClick: r, onAuxClick: l,
 	Te.current = u, te(() => {
 		let e = he.current;
 		e.addEventListener("mousedown", () => m());
-		let t, r = !1, i = (e, i = !1) => {
-			let a = e.shiftKey && e.deltaY === 0 ? e.deltaX : Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : 0, o = t === void 0;
-			if (o && a === 0 || (clearTimeout(t), t = setTimeout(() => {
+		let t, r = !1, i = 0, a = (e, a = !1) => {
+			let o = e.shiftKey && e.deltaY === 0 ? e.deltaX : Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : 0, s = t === void 0;
+			if (s && o === 0 || (clearTimeout(t), t = setTimeout(() => {
 				t = void 0, r = !1;
-			}, 250), r || a === 0)) return;
+			}, 250), r || o === 0)) return;
 			n.cancelAuto();
-			let s = N(e) + (a > 0 ? "downwheel" : "upwheel");
-			if (n.hasEvent(s)) {
-				if (!o) return;
-				if (n.fireEvent(s)) {
+			let c = N(e) + (o > 0 ? "downwheel" : "upwheel");
+			if (n.hasEvent(c)) {
+				if (!s) return;
+				if (n.fireEvent(c)) {
 					r = !0;
 					return;
 				}
 			}
-			i || N(e) || n.isBusy || (e.deltaY > 0 ? we.current() : Te.current());
-		}, a = (e) => {
-			e.preventDefault(), i(e);
+			if (a || N(e) || n.isBusy) return;
+			let l = performance.now();
+			!s && l - i < 250 || (i = l, e.deltaY > 0 ? we.current() : Te.current());
 		}, o = (e) => {
-			i(e.detail, !0);
+			e.preventDefault(), a(e);
+		}, s = (e) => {
+			a(e.detail, !0);
 		};
-		return e.addEventListener("wheel", a, { passive: !1 }), document.addEventListener("sn_frame_wheel", o), () => {
-			e.removeEventListener("wheel", a), document.removeEventListener("sn_frame_wheel", o);
+		return e.addEventListener("wheel", o, { passive: !1 }), document.addEventListener("sn_frame_wheel", s), () => {
+			e.removeEventListener("wheel", o), document.removeEventListener("sn_frame_wheel", s);
 		};
 	});
 	let [Ee, De] = oe(!1);
