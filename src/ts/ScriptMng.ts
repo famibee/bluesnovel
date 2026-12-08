@@ -87,7 +87,7 @@ export class ScriptMng {
 		this.#frmMng = new FrameMng((fn, ext)=> sys.cfg.searchPath(fn, ext), (u, init)=> sys.fetch(u, init),
 			(ext, tx)=> sys.dec(ext, tx), ab=> sys.decAB(ab), sys.crypto,
 			path=> this.#saveMng.getFile(path), {
-				isRsvKey	: key=> this.#engine?.getEvent(key) !== undefined,
+				isRsvKey	: key=> this.hasEvent(key),	// 読み戻り中に外れたキーは部品に譲る
 				onNative	: ()=> this.cancelAuto(),
 			});
 		this.#spnDbg = document.createElement('span');
@@ -115,6 +115,7 @@ export class ScriptMng {
 		++this.#pageGen;	// 復号待ちの画像も書き込ませない
 		this.#acEnv.abort();
 		this.cancelAuto();
+		this.#saveMng.destroy();	// 後回しの保存を書き切る
 		clearTimeout(this.#transTimer);
 		clearTimeout(this.#quakeTimer);
 		clearTimeout(this.#waitTimer);
@@ -126,6 +127,7 @@ export class ScriptMng {
 		this.#spnDbg.remove();
 		this.#plgLayMng.destroy();	// プロジェクト切替で古いWebGLコンテキスト等を持ち越さない
 		focusMng.clear();	// フレーム内の要素（[event key='dom=…']等）が輪に残らないように
+		this.#frmMng.clearDomLsn();	// 本体文書の要素へのdom=予約は、切り替え後も残る
 	}
 
 	// Main.tsx からの初期化
@@ -222,11 +224,13 @@ export class ScriptMng {
 	}
 	// OSの通知や[export]/[import]の完了はいつでも起きるので、割り込めない間（実行中・読み込み中・飛ばせる待ちを打ち切ってしまう間）は待つ
 	#hNoticeTimer: {[key: string]: ReturnType<typeof setTimeout>} = {};
+	// フレームの値の通知の保留（要素と予約キーの組ごと。[event]を登録し直しても同じ表で取り消す）
+	readonly #mDomTimer = new WeakMap<HTMLElement, {[key: string]: ReturnType<typeof setTimeout>}>;
 	//	戻り値はこの場で予約を受け付けたか
 	#fireNotice(key: string): boolean {
 		clearTimeout(this.#hNoticeTimer[key]);
 		if (this.#destroyed) return false;
-		if (this.#busy || this.#procing || this.#importing || this.#hovering || (this.#curWait && ! this.#curWait.bypassOnCall)) {
+		if (this.#isLoading || this.#importing || this.#hovering || (this.#curWait && ! this.#curWait.bypassOnCall)) {
 			this.#hNoticeTimer[key] = setTimeout(()=> this.#fireNotice(key), 100);
 			return false;
 		}
@@ -384,7 +388,8 @@ export class ScriptMng {
 
 	// [page to=…]。Main.tsx（PageUp/PageDown）からも呼ぶ
 	page(to: T_PAGE_TO) {
-		if (this.#procing || this.#importing) return;
+		// 読み込み中は捨てる。演じ直すと、読み込みの続き（switchScript()）が位置を上書きする
+		if (this.#isLoading || this.#importing) return;
 
 		this.#procing = true;
 		this.#procPage(to).catch(this.#catchErr);
@@ -496,13 +501,24 @@ export class ScriptMng {
 	// sys:と既読を書き戻して保存（SaveMng側で500msにまとめられる）。
 	//	sys:は「設定画面で変えたら即保存」が本家の挙動なので、停止点ごとに丸ごと写して良い
 	#flushSys() {
+		if (this.#syncSys()) this.#saveMng.flush();
+	}
+	// 写すだけで、書くのは呼び出し元
+	#syncSys(): boolean {
 		const engine = this.#engine;
-		if (! engine) return;
+		if (! engine) return false;
 
 		this.#saveMng.data.sys = engine.cloneSys();
 		this.#saveMng.data.kidoku = engine.getKidoku();
 		if (this.sys.cfg.oCfg.debug.variable) this.#dumpVariable(engine);
-		this.#saveMng.flush();
+		return true;
+	}
+	// [close]：書き込みを送り終えてから閉じる。後ろに続くタグの分も含めるので、一度譲る
+	async #saveAndClose() {
+		await Promise.resolve();
+		this.#saveMng.flushRsv();
+		await this.#saveMng.flushed();
+		this.sys.close();
 	}
 
 	// しおり1件を組み立てる（本家 ScriptIterator #record_place() の後半）。
@@ -566,7 +582,7 @@ export class ScriptMng {
 	// ＵＲＬを開く（本家 SysWeb.ts:239 navigate_to）。[navigate_to]・[link url=…]・[event url=…]の共通口。
 	//	本家と同じく**別タブ**で開く：location.hrefだとゲームごと終わってしまい、
 	//	引数なしのopen()は近年のブラウザで効かない。'_blank'はポップアップブロックの対象になり得る
-	navigateTo(url: string) {globalThis.open(url, '_blank')}
+	navigateTo(url: string) {this.sys.openURL(url)}
 
 	//	argは[link arg=…]用。予約イベント（[event]）と同じく飛び先で&sn.eventArgとして受け取れる。
 	//	本家 Main.ts resumeByJumpOrCall() はargの有無に関わらず毎回両方を代入する（省略時は空文字列）。
@@ -576,8 +592,7 @@ export class ScriptMng {
 		// しおりの復元中（復号や読み込みを待つ間、画面は旧いまま）。受けるとエンジンの位置を
 		//	動かしてしまい、復元の再開位置と競り合う
 		if (this.#restoring || this.#importing) return;
-		// 別ファイルの飛び先を読み込んでいる最中の2回目は捨てる（位置を2度動かさない）
-		if (this.#jumping) return;
+		if (this.#isLoading) return;
 		this.#engine?.setValNochk('tmp:sn.eventArg', arg ?? '');
 		this.#engine?.setValNochk('tmp:sn.eventLabel', label);
 		void this.#jumpToLabelAndGo(label, call, fn).catch(this.#catchErr);
@@ -589,9 +604,8 @@ export class ScriptMng {
 	//	割り込まれた待ちタグへ戻る。専用の「読み進めない」経路＝callToLabel／#goSafe(viaCall)は
 	//	[button call=true]/[event]用に既にあり（2026-08-21、[wait_tsy canskip=false]中の割り込み用）、
 	//	それをそのまま流用する。fnはクリック先と共通（本家 o.fn = hArg.fn）。
-	//	**懸念（ホバーサブルーチン実行中に来た click/別ホバー）は本家準拠で捨てる**：本家は
-	//	サブルーチン実行中の状態が ReadingState_go で、そのfire()が空実装＝クリック等を遅延でなく
-	//	破棄する。分家では #hovering を立てて #goSafe の読み進めを弾き、#busy（本編のstep実行中）
+	//	サブルーチン内の[wait]・[p]などは、通常どおりクリックを受ける（本家も[wait]は飛ばせる）。
+	//	#hoveringは飛び先へ移るまでの間だけで、別ホバーの割り込みを断る。#busy（本編のstep実行中）
 	//	・#procing（DOM非同期）・冪等に再実行できない待ちタグ（[trans]/[wait]/[quake]/音待ち）の
 	//	最中はホバー発火自体を捨てる（[wait_tsy]/[wait_fx]は #goSafe(viaCall) が素通しできるので可）。
 	//	詳細は src/docs/tag-notes.md「[link] / [button] の onenter / onleave」
@@ -699,15 +713,27 @@ export class ScriptMng {
 	// [event]で予約したキー・クリックが押された時にMain.tsxから呼ばれる。
 	//	戻り値true＝予約イベントとして処理した（＝呼び出し側は通常の読み進めを行わない）。
 	//	移動そのものは[button]クリックと全く同じ経路を通す
+	hasEvent(key: string): boolean {return ! this.#isOffAtPaging(key) && Boolean(this.#engine?.getEvent(key))}
+	// 読み戻り中は[page key=…]で挙げたキーだけを通す（本家 waitRsvEvent4Paging()）。
+	//	テンプレはこれで「移動中はページ移動と決定・取消だけ効く」状態を作る
+	#isOffAtPaging(key: string): boolean {
+		return this.#pageLog.isPaging && this.#aKeysAtPaging.length > 0 && ! this.#aKeysAtPaging.includes(key);
+	}
+	isUrlEvent(key: string): boolean {return this.hasEvent(key) && Boolean(this.#engine?.getEvent(key)?.url)}
 	fireEvent(key: string): boolean {
 		const engine = this.#engine;
 		if (this.#importing) return true;	// 取り込み中の入力は捨てる（falseだと呼び側が読み進める）
 		if (! engine || this.#restoring) return false;	// 予約を消費する前に断る
 
-		// 読み戻り中は[page key=…]で挙げたキーだけを通す（本家 waitRsvEvent4Paging()）。
-		//	テンプレはこれで「移動中はページ移動と決定・取消だけ効く」状態を作る
-		if (this.#pageLog.isPaging && this.#aKeysAtPaging.length > 0
-			&& ! this.#aKeysAtPaging.includes(key)) return false;
+		if (this.#isOffAtPaging(key)) return false;
+
+		// 読み込み中の予約は消費せずに捨てる。予約の無いキーはfalse＝呼び側の読み進めへ。
+		//	urlの予約は位置を動かさないので開く（消費はしない。ローカル予約が消えると読み込み後に使えない）
+		const rsv = this.#isLoading ? engine.getEvent(key) : undefined;
+		if (rsv) {
+			if (rsv.url) this.navigateTo(rsv.url);
+			return true;
+		}
 
 		const ev = engine.beginEvent(key);
 		if (! ev) return false;
@@ -724,11 +750,21 @@ export class ScriptMng {
 	}
 
 	#jumping = false;	// 別ファイルの飛び先を読み込み中か（[button fn=]/[event fn=]）
+	// 読み込み・非同期処理の最中か。この間の[event]の予約と[button]は捨てる（後で実行する形にも積まない）。
+	//	受けて位置を動かすと、読み込みの続き（switchScript()）に上書きされて予約先が消えたり、
+	//	callの戻り先が処理中のタグになって[return]で再実行したりする（[add_frame]なら二重追加のエラー）。
+	//	演出の待ち（#curWait）は含まない
+	//	飛ばせない待ちの間に予約で位置を動かした後も同じ扱い（#waitMoved）。もう一度callを受けると、
+	//	1回目の飛び先を戻り先に積んでしまう
+	get #isLoading() {
+		return this.#busy || this.#procing || this.#jumping
+		|| (this.#curWait !== undefined && this.#curWait === this.#waitMoved);
+	}
+	#waitMoved: T_WAIT | undefined;	// 位置を動かし済みで、明けるのを待っている待ち
 	async #jumpToLabelAndGo(label: string, call: boolean, fn: string) {
 		const engine = this.#engine;
 		if (! engine) return;
 
-		this.#stopped = false;	// [event]/[button]の予約は[s]の停止を越えて動かせる（本家も予約イベントだけは受ける）
 		try {
 			// label省略（＝そのファイルの先頭へ）の場合は、同一ファイルでもロード経由で切り替える
 			//	（jumpToLabel('')はラベル未定義でthrowになるため）
@@ -748,9 +784,13 @@ export class ScriptMng {
 			this.myTrace(`[button]/[event] ジャンプ先エラー fn:${fn || engine.fn} ${String(e)}`, 'ET');
 			return;
 		}
+		// [event]/[button]の予約は[s]の停止を越えて動かせる（本家も予約イベントだけは受ける）。
+		//	下ろすのは移動できてから。飛び先が無ければ停止のまま（先に下ろすと次のクリックで[s]を越える）
+		this.#stopped = false;
 		// 割り込まれた[wait_tsy]/[wait_fx]の待ちは下ろす。残すと、飛び先の停止点をトゥイーン終了が
 		//	勝手に越える。callは[return]で待ちタグを再実行するので、そこで待ち直す
 		if (this.#curWait?.bypassOnCall) this.#curWait = undefined;
+		else if (this.#curWait && ! this.#curWait.canskip) this.#waitMoved = this.#curWait;
 		this.#goSafe(true);
 	}
 
@@ -778,11 +818,6 @@ export class ScriptMng {
 		//	[waitclick]は同じ停止でもクリックで進む（＝ここを通らない）
 		if (this.#stopped) return;
 		const w = this.#curWait;
-
-		// [button/link onenter=/onleave=]のホバーコール実行中は、通常の読み進めclickを捨てる
-		//	（本家 ReadingState_go.fire() が空実装なのに合わせ、遅延でなく破棄）。viaCall＝ホバー
-		//	コール自身の再開経路（#jumpToLabelAndGo→#goSafe(true)）はここを通す
-		if (this.#hovering && ! viaCall) return;
 
 		// 待ち合わせタグ（[wt]/[wait]/[wait_tsy]/[wait_fx]/[wq]/[ws]-[wl]/[wf]-[wb]/[wv]）で
 		//	#runStep()を止めている最中は、読み進め要求を「今すぐ待ちを打ち切って続行」に読み替える。
@@ -829,13 +864,20 @@ export class ScriptMng {
 	//	（演出が既に終わっている・鳴っていない等）と判断したら undefined を渡す＝待たずに続きを回す
 	//	（#runStep() の中＝#busy 中なので、#busy が下りてから goSafe する）
 	#armWait(w: T_WAIT | undefined) {
-		if (w) {this.#curWait = w; this.#noticeBreak(true); return}	// [dump_script]：待ちも停止として知らせる
+		if (w) {
+			if (! w.canskip) this.#cntResv = 0;	// 飛ばせない待ちの前の入力は持ち越さない（[s]と同じ）
+			this.#curWait = w; this.#noticeBreak(true); return;	// [dump_script]：待ちも停止として知らせる
+		}
 		this.#goSafeLater();
 	}
-	// #busyが下りてから回す。待つ間に[load]/[page]で画面が差し替わったら捨てる
+	// #busyが下りてから回す。待つ間に[load]/[page]で画面が差し替わったら捨てる。
+	//	先にクリックや[button]で実行が進んだ時も捨てる（回すと次の停止点を越える）
+	#cntLater = 0;	// 回す前の数。この間は停止点ではない
 	#goSafeLater() {
 		const gen = this.#pageGen;
-		setTimeout(()=> {if (gen === this.#pageGen) this.#goSafe()}, 0);
+		const run = this.#runLater = this.#cntRun;
+		++this.#cntLater;
+		setTimeout(()=> {--this.#cntLater; if (gen === this.#pageGen && run === this.#cntRun) this.#goSafe()}, 0);
 	}
 	// 待ち対象が終わった通知（各サブシステムの終了口＝#finishTrans/#endWait/#onTsyEnd/… から）。
 	//	今の待ちと一致すれば #curWait を下ろして続きを回す。kind+key の参照等値で照合するので、
@@ -856,11 +898,16 @@ export class ScriptMng {
 	//	待ち時間カウントを文字送り完了後に開始する。ここで同じ挙動にする。演出が待ち時間より
 	//	長いと、演出の途中でオート/スキップが次へ進んでしまう問題への対応）
 	#pendingResume: {mode: 'auto' | 'skip'; msec: number} | undefined;
+	// キーの押しっぱなしで読み進めているか（Main.tsxが立てる）
+	isKeyRepeat = false;
+	#isSkipMode = false;	// 既読スキップ・全スキップ中
+	get #isFastReading() {return this.#isSkipMode || this.isKeyRepeat}
 	#scheduleResume(mode: 'auto' | 'skip', msec: number) {
 		clearTimeout(this.#resumeTimer);
 		this.#pendingResume = undefined;
 		// スキップ中は文字送り演出を省く合図をストアへ立てておく（TxtLayerが瞬時表示にする）
-		this.$fncs.setSkipping(mode === 'skip');
+		this.#isSkipMode = mode === 'skip';
+		this.$fncs.setSkipping(this.#isSkipMode);
 		if (this.$fncs.isTyping()) {this.#pendingResume = {mode, msec}; return}
 		this.#startResumeTimer(mode, msec);
 	}
@@ -891,6 +938,7 @@ export class ScriptMng {
 		clearTimeout(this.#resumeTimer);
 		this.#resumeTimer = undefined;
 		this.#pendingResume = undefined;
+		this.#isSkipMode = false;
 		this.$fncs?.setSkipping(false);
 		this.#engine?.cancelAutoSkip();
 	}
@@ -1523,7 +1571,8 @@ export class ScriptMng {
 			if (this.#curWait !== w) return;	// クリック等で既に打ち切り済み
 			const cur = this.#findVideo(fn);
 			if (! cur && ! found && tries > 0) {--tries; requestAnimationFrame(poll); return}
-			if (! cur || cur.loop || cur.ended) {
+			// error＝読めない・再生できない動画。終了が来ないので、待つと canskip=false で止まったままになる
+			if (! cur || cur.loop || cur.ended || cur.error) {
 				if (cur?.ended && stop) this.#stopVideo(cur);
 				this.#resumeWait('video', fn, false);
 				return;
@@ -1552,6 +1601,9 @@ export class ScriptMng {
 	//	engine.step()自体は同期のまま（DOM/fetch非依存でユニットテストできる設計を保つ）
 	#busy		= false;
 	#cntResv	= 0;
+	#cntRun		= 0;	// #runStep()を始めた回数
+	#runLater	= 0;	// 続きを後回し（#goSafeLater()）にした回
+	get isBusy() {return this.#busy || this.#importing}	// いま進行を要求すると後で実行されるか（キーリピート・ホイールを捨てる判定用）
 	async #runStep() {
 		const engine = this.#engine;
 		if (! engine || this.#destroyed) return;
@@ -1559,6 +1611,7 @@ export class ScriptMng {
 		//	捨てるとクリックが無かったことになるので、回数を数えておいて後で消化する
 		//	（ロードを挟まない場合はクリック1回＝1停止点ぶん進むので、それに合わせる）
 		if (this.#busy) {++this.#cntResv; return}
+		++this.#cntRun;
 
 		this.#busy = true;
 		this.#noticeBreak(false);	// [dump_script]：シナリオ再開（本家 Main.ts:205 noticeBreak(false)）
@@ -1655,7 +1708,8 @@ export class ScriptMng {
 		}
 		finally {
 			this.#busy = false;
-			if (this.#cntResv > 0) {--this.#cntResv; this.#goSafe()}
+			// 続きを後回しにした回では使わない（続きに吸収される）。後回しの実行の後で使う
+			if (this.#cntResv > 0 && this.#runLater !== this.#cntRun) {--this.#cntResv; this.#goSafe()}
 		}
 	}
 
@@ -2385,8 +2439,8 @@ export class ScriptMng {
 		case 'save':
 			// [record_place]をまだ通っていなければ[save]の時点で代用する（本家は空の初期値を持つが、
 			//	それだと「保存したのに真っ白」になるので、ここは今の画面を保存する方が親切）
-			this.#saveMng.setMark(act.place, {...this.#mark ?? this.#mkMark({}, act.part), json: act.json});
-			this.#flushSys();	// sys:const.sn.save.place（次の保存枠）が[save]で進むので一緒に
+			this.#syncSys();	// sys:const.sn.save.place（次の保存枠）が[save]で進むので、しおりと一緒に書く
+			this.#saveMng.setMark(act.place, {...this.#mark ?? this.#mkMark({}, act.part), json: act.json}, ! this.#isFastReading);
 			break;
 		case 'load':
 		case 'reloadScript':
@@ -2397,7 +2451,7 @@ export class ScriptMng {
 			const f = this.#saveMng.getMark(act.from);
 			if (f && isHonkeMark(f)) {this.myTrace(`[copybookmark] from:${String(act.from)} ${MES_HONKE_MARK}`, 'W'); break}
 
-			try {this.#saveMng.copyMark(act.from, act.to)}
+			try {this.#saveMng.copyMark(act.from, act.to, ! this.#isFastReading)}
 			catch (e) {this.myTrace(`[copybookmark] ${String(e)}`, 'ET')}
 		}	break;
 		case 'eraseBookmark':
@@ -2405,9 +2459,10 @@ export class ScriptMng {
 			break;
 		case 'exportData':
 			this.#flushSys();	// 書き出す前に今のsys:・既読を反映しておく
-			this.#saveMng.export();
 			// 本家同様、終わったら[event key=sn:exported]を発火する（テンプレの _config.sn が拾う）
-			setTimeout(()=> this.#fireNotice('sn:exported'), 10);
+			void this.#saveMng.export()
+			.then(()=> {setTimeout(()=> this.#fireNotice('sn:exported'), 10)})
+			.catch((e: unknown)=> this.myTrace(`[export] ${String(e)}`, 'E'));
 			break;
 		case 'importData':
 			// ファイル選択はユーザー任せなのでシナリオは止めない（本家も同じ）。
@@ -2455,14 +2510,43 @@ export class ScriptMng {
 			break;
 		case 'resvDomEvent': {
 			// DOM要素のクリック等を、[event]の予約と同じ経路（fireEvent）へ流し込む
-			const aEl = this.#frmMng.resvDom(act.rawKey, act.key, act.del, act.needErr, el=> {
-				this.cancelAuto();
+			const fire = (el: HTMLElement, target: HTMLElement)=> {
+				// スライダーや入力欄などは値の通知で、捨てると後が来ず画面の値とずれる。待って最後の値で実行する。
+				//	演出の待ちの間は、予約が引けない時だけ待つ（処理の中の[wait]中は消費済みのことがある）。
+				//	引けるなら待たない：[wait]を繰り返す画面では、いつまでも実行できなくなる
+				const hTimer = this.#mDomTimer.get(el) ?? {};
+				this.#mDomTimer.set(el, hTimer);
+				const {type, checked} = target as HTMLInputElement;
+				const isVal = ['range', 'checkbox', 'radio', 'text', 'textarea'].includes(type);
+				if (isVal) clearTimeout(hTimer[act.key]);	// 入れ物の余白などの操作では取り消さない
+				if (isVal && (this.#isLoading || this.#importing || this.#cntLater > 0
+				|| (this.#curWait && ! this.hasEvent(act.key)))) {
+					// ロードや読み戻りで画面が差し替わったら捨てる（破棄でも#pageGenは進む）
+					const gen = this.#pageGen;
+					// 待つ間に[frame disabled=true]になった分も捨てる
+					hTimer[act.key] = setTimeout(()=> {
+						if (gen === this.#pageGen && ! (target as HTMLInputElement).disabled) fire(el, target);
+					}, 100);
+					return;
+				}
+				if (type === 'radio' && ! checked) return;	// 待つ間に同じ群の別の項目が選ばれた
 				// 発火した要素の data-* を組み込み変数へ（本家 EventMng.ts:591）。
 				//	何に使うかはシナリオ側の自由で、フレーム内の「どの項目が押されたか」を渡す口になる
-				for (const [k, v] of Object.entries(el.dataset)) {
+				//	このクリックを受けない間は書かない：実行中の処理が読む値が差し替わる
+				if (! this.#isLoading && ! this.#importing && this.hasEvent(act.key)) for (const [k, v] of Object.entries(el.dataset)) {
 					this.#engine?.setValNochk(`sn.event.domdata.${k}`, v ?? '');
 				}
 				this.fireEvent(act.key);
+			};
+			const aEl = this.#frmMng.resvDom(act.rawKey, act.key, act.del, act.needErr, (el, target, isRepeat)=> {
+				this.cancelAuto();
+				// 入れ物の中の<label>の文字を押すと、clickはlabelと部品の2回届く。部品の分だけを使う
+				//	label内のリンクやボタンは部品へ届かないので、そのまま使う
+				const ctl = target.closest?.('label')?.control;
+				if (ctl && el.contains(ctl) && ! target.closest('a[href], button, input, select, textarea')
+				&& ! ctl.matches(':disabled')) return;
+				if (isRepeat && this.isUrlEvent(act.key)) return;	// urlは押しっぱなしで何枚も開かない
+				fire(el, target);
 			});
 			// 本家は**最初の1件だけ**をフォーカス対象にも登録する（EventMng.ts:596 の `if (i === 0)`）
 			if (! act.del && aEl[0]) focusMng.add(aEl[0]);
@@ -2483,7 +2567,7 @@ export class ScriptMng {
 			break;
 		// アプリ（Electron）版のタグ。**ブラウザ版では何もしない**（SysBaseの既定がno-op）
 		case 'close':
-			this.sys.close();
+			void this.#saveAndClose();
 			break;
 		case 'window':
 			this.sys.window(act);
@@ -2572,10 +2656,13 @@ export class ScriptMng {
 			// [s]はここで完全停止。以降クリック・キーでは進まず、[event]/[button]の予約だけが動かせる
 			//	（[waitclick]は同じ「マーカー無しの停止」だがクリックで進む）
 			this.#stopped = act.kind === 's';
+			// [s]はクリックで越えないので、読み込み中に貯まった予約も捨てる。残すと、後で
+			//	[button]/[event]で飛んだ先を勝手に読み進める
+			if (this.#stopped) this.#cntResv = 0;
 			// オート読み・既読スキップ指示があれば、クリックを待たず自分で次へ進むタイマーを仕込む。
 			//	無ければ手動待ち＝スキップ表示も解除する（この停止点でスキップが尽きた場合）
 			if (act.resume) this.#scheduleResume(act.resume.mode, act.resume.msec);
-			else this.$fncs.setSkipping(false);
+			else {this.#isSkipMode = false; this.$fncs.setSkipping(false)}
 			// 既読情報とsys:の保存。本家も停止点で吐き出す（毎トークンでは重すぎるため）。
 			//	立て続けの呼び出しはSaveMng側で500msにまとめられる
 			this.#flushSys();

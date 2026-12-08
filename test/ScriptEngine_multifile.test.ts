@@ -197,3 +197,17 @@ it('escape_notSet_bracketStartsTag', ()=> {
 	const se = new ScriptEngine(new Script('t1', '[esc]あ[s]'));
 	expect(se.step().filter(v=> v.t === 'chgStr').at(-1)).toEqual({t: 'chgStr', nm: 'mes', page: 'fore', str: 'あ'});
 });
+
+// [button]/[event]の飛び先が無いときは、位置もコールスタックも動かさない。
+//	先に書き換えると、停止していた場所を失い、次の進行が別ファイルの途中から走る
+it('switchScript_callToScript_noLabel_keepsPlace', ()=> {
+	const se = new ScriptEngine(new Script('main', 'あ[s]'));
+	se.step();
+	const before = se.nowScrIdx();
+	const sub = new Script('sub', '*a\n[s]');
+
+	expect(()=> se.switchScript(sub, '*nai')).toThrow('*nai');
+	expect(()=> se.callToScript(sub, '*nai')).toThrow('*nai');
+	expect(se.fn).toBe('main');
+	expect(se.nowScrIdx()).toEqual(before);	// コールが積まれていれば戻り先がずれる
+});

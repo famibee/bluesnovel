@@ -324,3 +324,18 @@ test('[lay layer=... rotation=/scale_*=]はボタンにも構造的に伝わる�
 	expect(posAfter / posBefore).toBeCloseTo(1.5, 5);
 	expect(flowAfter / flowBefore).toBeCloseTo(1.5, 5);
 });
+
+// 飛び先が無いボタンはエラーを表示するだけ。[s]の停止は保つ
+for (const attr of ['label=*nai', 'fn=sub2 label=*nai call=true', 'fn=nai']) {
+	test(`飛び先が無い[button ${attr}]を押しても、[s]を越えない`, async ({page})=> {
+		await page.route('**/prj_button/main.sn*', route=> route.fulfill({body:
+			`[add_lay layer=mes class=txt]\n[current layer=mes]\n[button page=fore nm=ng text="ない" ${attr}]\nとまり[s]\n[er]こえた[s]`}));
+		await gotoSn(page, 'button');
+		await page.locator(`${SEL_FORE} :text("ない")`).first().click();
+		await page.waitForTimeout(300);
+		await page.keyboard.press('ArrowDown');	// Spaceは、フォーカスの残るボタンが受ける
+		await page.waitForTimeout(500);
+
+		expect(await mesStr(page)).toBe('とまり');
+	});
+}

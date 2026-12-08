@@ -739,12 +739,14 @@ export class ScriptEngine {
 	//	ScriptMngが'loadScript'アクションを受けてfetch・パースした結果を渡してくる。
 	//	labelが空ならidx（既定0）の位置から実行する
 	switchScript(scr: Script, label = '', idx = 0) {
+		const to = label ? this.#idxOfLabel(scr, label, idx) : idx;	// 無ければ何も変えずに投げる
 		this.#script = scr;
-		if (! label) {this.#idx = idx; return}
-
-		const to = scr.label2idx(label, idx, this.#isInMacro());
-		if (to === undefined) throw `ラベル【${label}】がスクリプト【${scr.fn}】に見つかりません`;
 		this.#idx = to;
+	}
+	#idxOfLabel(scr: Script, label: string, fromIdx: number): number {
+		const to = scr.label2idx(label, fromIdx, this.#isInMacro());
+		if (to === undefined) throw `ラベル【${label}】がスクリプト【${scr.fn}】に見つかりません`;
+		return to;
 	}
 
 	// テスト・呼び出し側（ScriptMngのしおり処理等）から変数値を読むためのアクセサ
@@ -880,6 +882,7 @@ export class ScriptEngine {
 	//	スクリプトのロードは呼び出し側（ScriptMng）が済ませてからScriptを渡してくる。
 	//	freezeClearOnResumeの意味はcallToLabel()と同じ（既定true。[load fn= label=]だけfalseで呼ぶ）
 	callToScript(scr: Script, label = '', freezeClearOnResume = true) {
+		if (label) this.#idxOfLabel(scr, label, 0);	// 飛び先が無いなら、コールを積む前に投げる
 		this.#pushCallStk(--this.#idx);	// callToLabel()と同じく、戻り先は今いる停止点そのもの
 		if (freezeClearOnResume) this.#clearOnResume = false;
 		this.switchScript(scr, label);

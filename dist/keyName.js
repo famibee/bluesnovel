@@ -40,7 +40,7 @@ var t = new class t {
 			n.removeEventListener("focus", r);
 		}, a = t.#o(n);
 		if (a) {
-			let e = t.#l(n, a);
+			let e = t.#u(n, a);
 			i = () => {
 				n.removeEventListener("focus", r), e();
 			};
@@ -60,35 +60,45 @@ var t = new class t {
 				if (e.localName === "input") return t.#s(e);
 				break;
 			case "select-one": return (n) => {
-				n.isTrusted || t.#c(e, n.key);
+				n.isTrusted || t.#l(e, n.key);
 			};
 			case "":
 				if (e.querySelectorAll("input[type]").length > 0) return (n) => {
 					let r = n.target;
-					(!n.isTrusted || r === e || r.type === "radio" && n.key === "Enter") && t.#u(e, r, n.key);
+					(!n.isTrusted || r === e || r.type === "radio" && n.key === "Enter") && (n.key === "Enter" ? setTimeout(() => {
+						n.defaultPrevented || t.#d(e, r, n.key);
+					}, 0) : t.#d(e, r, n.key));
 				};
 				break;
 			case "range": return (e) => {
-				e.isTrusted || (e.key === "ArrowUp" ? n.stepUp() : n.stepDown(), n.dispatchEvent(new InputEvent("input", { bubbles: !0 })));
+				e.isTrusted || e.key === "Enter" || (e.key === "ArrowUp" ? n.stepUp() : n.stepDown(), n.dispatchEvent(new InputEvent("input", { bubbles: !0 })));
 			};
 			case "text":
 			case "textarea": return (e) => {
-				if (e.isTrusted) return;
+				if (e.isTrusted || e.key === "Enter") return;
 				let t = (n.selectionStart ?? 0) + (e.key === "ArrowUp" ? -1 : 1);
 				t < 0 && (t = 0), n.setSelectionRange(t, t);
 			};
 		}
 		if (e.localName === "button" || e.localName === "a") return t.#s(e);
-		if (e.ownerDocument !== document) return (t) => {
-			t.key === "Enter" && e.dispatchEvent(new MouseEvent("click", { bubbles: !0 }));
+		if (e.ownerDocument !== document) return (n) => {
+			n.key === "Enter" && t.#c(e, n);
 		};
 	}
 	static #s(e) {
-		return (t) => {
-			t.isTrusted || t.key !== "Enter" || e.dispatchEvent(new MouseEvent("click", { bubbles: !0 }));
+		return (n) => {
+			n.isTrusted || n.key !== "Enter" || t.#c(e, n);
 		};
 	}
 	static #c(e, t) {
+		setTimeout(() => {
+			t.defaultPrevented || e.dispatchEvent(new MouseEvent("click", {
+				bubbles: !0,
+				cancelable: !0
+			}));
+		}, 0);
+	}
+	static #l(e, t) {
 		if (t !== "ArrowUp" && t !== "ArrowDown") return;
 		let n = t === "ArrowUp" ? -1 : 1, r = e.selectedIndex < 0 && n < 0 ? e.options.length : e.selectedIndex;
 		for (let t = r + n; t >= 0 && t < e.options.length; t += n) {
@@ -99,7 +109,7 @@ var t = new class t {
 			}
 		}
 	}
-	static #l(e, t) {
+	static #u(e, t) {
 		let n = (e) => {
 			(e.key === "ArrowUp" || e.key === "ArrowDown" || e.key === "Enter") && (e.stopPropagation(), t(e));
 		};
@@ -107,7 +117,7 @@ var t = new class t {
 			e.removeEventListener("keydown", n);
 		};
 	}
-	static #u(e, t, n) {
+	static #d(e, t, n) {
 		let r = [...e.querySelectorAll("input[type=radio]")], i = r.includes(t) ? t : r.find((e) => e.checked) ?? r[0], a = r.filter((e) => e.name === i?.name && e.form === i.form), o = a.find((e) => e.checked), s = a.length, c = n === "ArrowUp" ? -1 : 1, l = o ? a.indexOf(o) : c > 0 ? -1 : s;
 		for (let e = 1; e <= (o ? s - 1 : s); ++e) {
 			let t = a[((l + c * e) % s + s) % s];
@@ -140,12 +150,12 @@ var t = new class t {
 		return t.#n(e) ? e : null;
 	}
 	next() {
-		this.#d(1);
+		this.#f(1);
 	}
 	prev() {
-		this.#d(-1);
+		this.#f(-1);
 	}
-	#d(e) {
+	#f(e) {
 		let n = this.#e.length;
 		if (n === 0) return;
 		let r = this.#t + e;

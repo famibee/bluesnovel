@@ -6,6 +6,7 @@
 
 | ファイル | 内容 |
 |---|---|
+| [input-notes.md](input-notes.md) | 入力まわり（読み込み中・待ちの間の操作、マウス・タッチ、HTMLフレーム）の意図した仕様・残した件 |
 | [dev-notes.md](dev-notes.md) | 開発・検証の手順の控え（本家との実機比較・テンプレの自動操作と不具合の切り分け・`file:` 依存のパッケージビルド・E2E の書き方の注意） |
 | [sn-gallery.md](sn-gallery.md) | sn_gallery を bluesnovel 駆動にする作業の経緯・完了記録 |
 | [plugin-layer.md](plugin-layer.md) | プラグインレイヤ機構（`addLayCls`）の実装メモ、3D/emote/Live2D 各プラグイン |

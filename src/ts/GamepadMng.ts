@@ -49,7 +49,7 @@ export function axisToKey(x: number, y: number, zone = DEAD_ZONE): string {
 //	（このモジュールが送る'ArrowUp/Down/Left/Right'・'Enter'はどれも無修飾なら`key`と`code`が
 //	同じ文字列になる規格なので、単純に同じ値を渡せばよい）
 export function keyEventInit(key: string): KeyboardEventInit {
-	return {key, code: key, bubbles: true};
+	return {key, code: key, bubbles: true, cancelable: true};
 }
 
 export class GamepadMng {

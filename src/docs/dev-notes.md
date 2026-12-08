@@ -47,6 +47,25 @@
 Chromium は `span` などの汎用要素ではクリックでも `:focus-visible` を真にすることがあり、
 ゲームパッド由来の合成イベント（`isTrusted: false`）は入力種別の判定に入らない恐れがあるため。
 
+## 入力の実機確認（`prj_manual`）
+
+Shift+ホイール・スワイプ・長押し・ゲームパッドは、[prj_manual](../../test/e2e/app/prj_manual/main.sn) で
+まとめて試せる。上の欄が予約・通知の実行回数、下の欄が本文（意図せず読み進めないかを見る）。
+
+```bash
+bunx vite --port 5200 --strictPort          # macのブラウザで試す
+bunx vite --port 5200 --strictPort --host   # 同じLANのタッチ端末から試す
+```
+
+開くのは `http://localhost:5200/test/e2e/app/index.html?prj=manual`（タッチ端末は `localhost` を
+macのIPに変える）。`--host` の間は、**git管理外の非公開ファイルを含むリポジトリの中身が、LANの他の端末からも
+読める**。信用できるLANでだけ使い、確認が済んだら止める。
+
+- 長押しの`rightclick`はタッチ端末だけ（ブラウザが長押しで出す`contextmenu`を拾う）。
+  マウスの長押しでは何も起きない
+- ゲームパッド：左右でフォーカス移動、上下で値の変更、A等（偶数番）が決定、B等（奇数番）が`rightclick`
+- ラジオは上下で選択が移る。群への決定は、選択を変えずに通知だけする
+
 ## テンプレの `doc/prj/` は書き換えない
 
 テンプレ（tmp_blues）で見つけた不具合を、シナリオ側（`doc/prj/` 配下）の書き換えで回避しない。

@@ -246,10 +246,13 @@ export class FrameMng {
 				e.preventDefault();	// シナリオが使うので、部品は動かさない
 			}
 			document.dispatchEvent(new KeyboardEvent(type, {
-				key: e.key, code: e.code, bubbles: true,
+				key: e.key, code: e.code, bubbles: true, repeat: e.repeat,	// 読み込み中は繰り返しを捨てる（Main.tsx）
 				altKey: e.altKey, ctrlKey: e.ctrlKey, metaKey: e.metaKey, shiftKey: e.shiftKey,
 			}));
 		});
+		// フレーム内の操作もオート読み・既読スキップを止める。captureなのは、FocusMngが処理したキー
+		//	（stopPropagation）も拾うため
+		for (const type of ['pointerdown', 'keydown'] as const) doc.addEventListener(type, ()=> this.hook.onNative(), {capture: true});
 		// ウインドウ切替（Alt+Tab等）でフォーカスが外れた時の blur も同じ事情：フォーカスが
 		//	フレーム内にあると blur はフレーム側の window へ飛ぶだけで、親の window（Main.tsx が
 		//	押下状態 const.sn.key.* を倒す所）へは来ない。押したまま離れたキーが残るので、親へ投げ直す
@@ -269,6 +272,28 @@ export class FrameMng {
 				altKey: e.altKey, ctrlKey: e.ctrlKey, metaKey: e.metaKey, shiftKey: e.shiftKey,
 			}));
 		});
+
+		// 中クリックも中継する（本家 resvFlameEvent()）。部品やリンクの上はブラウザに任せる
+		const isMidRelay = (e: MouseEvent)=> e.button === 1 && ! isEntryField(e.target)
+			&& ! (e.target as Element | null)?.closest?.('a, button, input, select, textarea, label');
+		// 中ボタンの自動スクロール（Windows）が始まるとauxclickが来ないので、中継する場所では止める
+		doc.addEventListener('mousedown', e=> {if (isMidRelay(e)) e.preventDefault()});
+		doc.addEventListener('auxclick', e=> {
+			if (! isMidRelay(e)) return;
+			document.dispatchEvent(new CustomEvent('sn_frame_middleclick', {detail: {
+				altKey: e.altKey, ctrlKey: e.ctrlKey, metaKey: e.metaKey, shiftKey: e.shiftKey,
+			}}));
+		});
+
+		// ホイールも中継する（本家 resvFlameEvent()）。受けるのはStage.tsxで、[event]の予約だけを実行し、
+		//	読み進め・読み戻りはしない。中のスクロールはブラウザに任せる（passive）
+		doc.addEventListener('wheel', e=> {
+			if (isEntryField(e.target)) {this.hook.onNative(); return}	// 入力欄はスクロールなどに使う
+			document.dispatchEvent(new CustomEvent('sn_frame_wheel', {detail: {
+				deltaX: e.deltaX, deltaY: e.deltaY,
+				altKey: e.altKey, ctrlKey: e.ctrlKey, metaKey: e.metaKey, shiftKey: e.shiftKey,
+			}}));
+		}, {passive: true});
 
 		// 行き先の無いフォームは、入力欄の Enter による暗黙の送信などでフレームが再読み込みされ、
 		//	入力内容や状態が失われるので止める。行き先を書いたフォームは意図した遷移なので通し、
@@ -371,7 +396,11 @@ export class FrameMng {
 
 	// dom=予約の付け外し。本家はinput種別でイベント名を変える（EventMng.ts:571）ので合わせる
 	readonly #hDomLsn: {[key: string]: {el: HTMLElement; ev: string; fnc: EventListener}[]} = Object.create(null);
-	resvDom(rawKey: string, key: string, del: boolean, needErr: boolean, fire: (el: HTMLElement)=> void): HTMLElement[] {
+	clearDomLsn() {for (const key of Object.keys(this.#hDomLsn)) this.resvDom('', key, true, false, ()=> { /* empty */ })}
+	//	fireのtargetは実際に操作された部品（予約が入れ物なら中の部品）
+	#isRepeat = false;	// 押しっぱなしの決定キーから起こしたclickの最中か
+	resvDom(rawKey: string, key: string, del: boolean, needErr: boolean,
+		fire: (el: HTMLElement, target: HTMLElement, isRepeat: boolean)=> void): HTMLElement[] {
 		for (const {el, ev, fnc} of this.#hDomLsn[key] ?? []) el.removeEventListener(ev, fnc);
 		// eslint-disable-next-line @typescript-eslint/no-dynamic-delete
 		delete this.#hDomLsn[key];
@@ -407,8 +436,31 @@ export class FrameMng {
 				//	   する。これがこの関数のclickリスナに拾われ、fire(el)がもう一度走ってしまう
 				//	   （実キーボードのEnterはisTrusted:trueなのでFocusMng側が早期returnし影響しない。
 				//	   ゲームパッド実機でのみ「メニューを閉じる処理が2回走る」形で表面化していた）
-				if (ev === 'keydown') {e.stopImmediatePropagation(); e.preventDefault()}
-				fire(el);	// 発火した要素を渡す（本家 EventMng.ts:591 の data-* 取り出しのため）
+				if (ev === 'keydown') {
+					e.stopImmediatePropagation(); e.preventDefault();
+					const {repeat} = e as KeyboardEvent;
+					// 本体文書の要素はclickがステージへ届いて読み進めになるので、予約だけ実行する
+					if (id === '') {
+						const t = (el as HTMLLabelElement).control ?? el;	// labelは中の部品の操作として扱う
+						const rd = t as HTMLInputElement;
+						if (! t.matches(':disabled') && (rd.type === 'checkbox' || (rd.type === 'radio' && ! rd.checked))) {
+							rd.checked = rd.type === 'radio' || ! rd.checked;
+							for (const t of ['input', 'change']) rd.dispatchEvent(new Event(t, {bubbles: true}));
+						}
+						fire(el, t, repeat);
+						return;
+					}
+					// 決定キーはclickに一本化する。HTML側のonclickや、同じ要素の他の予約も動き、
+					//	未選択のラジオボタンは選ばれる
+					this.#isRepeat = repeat;
+					try {
+						if (typeof (el as Partial<HTMLElement>).click === 'function') el.click();
+						else el.dispatchEvent(new MouseEvent('click', {bubbles: true, cancelable: true}));	// SVG要素
+					}
+					finally {this.#isRepeat = false}
+					return;
+				}
+				fire(el, e.target as HTMLElement, this.#isRepeat);	// 発火した要素を渡す（本家 EventMng.ts:591 の data-* 取り出しのため）
 			};
 			el.addEventListener(ev, fnc);
 			a.push({el, ev, fnc});

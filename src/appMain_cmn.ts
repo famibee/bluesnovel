@@ -17,10 +17,12 @@ import {app, dialog, screen, shell} from 'electron';
 //	名前付きimportだと `SyntaxError: Named export 'appendFile' not found` で主処理ごと落ちる
 import fse from 'fs-extra';
 import type {WriteFileOptions} from 'fs-extra';
-const {appendFile, copy, ensureFile, existsSync, outputFile, remove, writeFile, readFile, ensureDir} = fse;
+const {appendFile, copy, ensureFile, existsSync, outputFile, remove, writeFile, readFile} = fse;
 import Store from 'electron-store';
 import {copyFileSync, cpSync, renameSync, rmSync} from 'node:fs';
-import AdmZip from 'adm-zip';
+import {basename, dirname, join} from 'node:path';
+import {SaveThrottle} from './SaveThrottle';
+import {readPlayData, zipSave} from './SaveZip';
 import {UserFiles} from './UserFiles';
 
 
@@ -145,7 +147,11 @@ export class appMain_cmn {
 
 		let	st: Store<T_DATA4VARI_TRANSPORT>;
 		let	ud: UserFiles;	// userdata:/ の中身は保存データと同じフォルダ
+		const th = new SaveThrottle<T_DATA4VARI_TRANSPORT>(o=> {st.store = o});
+		// テンプレのclose（app.exit()）より先に登録されるので、後回しの分をここで書き切れる
+		bw.on('close', th.flush);
 		ipc.handle('Store', (_, o: {cwd: string; name: string})=> {
+			th.flush();	// 開き直す前に、後回しの分を元の保存先へ
 			const open = ()=> {
 				const s = new Store<T_DATA4VARI_TRANSPORT>(o);
 				// storageが無いのは本家が書いたデータ。こちらが保存するしおりは本家で読めないので、
@@ -176,10 +182,10 @@ export class appMain_cmn {
 				return bak;
 			}
 		});
-		ipc.handle('flush', (_, o: T_DATA4VARI_TRANSPORT)=> {st.store = o; return});
-		ipc.handle('Store_isEmpty', ()=> st.size === 0);
-		ipc.handle('Store_get', ()=> st.store);
-		ipc.handle('Store_backup', ()=> {copyFileSync(st.path, `${st.path}.${String(Date.now())}.broken.bak`)});
+		ipc.handle('flush', (_, o: T_DATA4VARI_TRANSPORT, isNow?: boolean)=> th.put(o, isNow));
+		ipc.handle('Store_isEmpty', ()=> {th.flush(); return st.size === 0});
+		ipc.handle('Store_get', ()=> {th.flush(); return st.store});
+		ipc.handle('Store_backup', ()=> {th.flush(); copyFileSync(st.path, `${st.path}.${String(Date.now())}.broken.bak`)});
 
 		ipc.handle('userFiles_load', ()=> ud.load());
 		ipc.handle('userFile_put', (_, fn: string, dataUrl: string)=> ud.put(fn, dataUrl));
@@ -189,18 +195,18 @@ export class appMain_cmn {
 		ipc.handle('userFiles_copy', (_, from: string, to: string)=> ud.copy(from, to));
 		ipc.handle('userFiles_remove', (_, dir: string)=> ud.remove(dir));
 
-		ipc.handle('zip', async (_, inp: string, out: string)=> {
-			const zip = new AdmZip;
-			zip.addLocalFolder(inp);
-			await zip.writeZipPromise(out);
+		// [export]/[import]（本家と同じ`.spd`）。保存データと画像は同じフォルダ（st・ud）
+		ipc.handle('playData_export', (_, fn: string)=> {
+			th.flush();	// 書き出しに後回しの分も含める
+			return zipSave(dirname(st.path), basename(st.path), join(app.getPath('downloads'), basename(fn)));
 		});
-		ipc.handle('unzip', async (_, inp: string, out: string)=> {
-			// 先に zip を開く（壊れた・無いファイルならここで投げ、展開先を消さない。本家は消してから開く）
-			const zip = new AdmZip(inp);
-
-			await remove(out);
-			await ensureDir(out);	// ディレクトリ、なければ作る
-			zip.extractAllTo(out, true);
+		ipc.handle('playData_import', async ()=> {
+			const {canceled, filePaths: [inp]} = await dialog.showOpenDialog(bw, {
+				title		: 'play data import',
+				filters		: [{name: 'sn import', extensions: ['spd', 'swpd']}],
+				properties	: ['openFile'],
+			});
+			return canceled || ! inp ? undefined : readPlayData(inp);
 		});
 
 

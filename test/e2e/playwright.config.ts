@@ -49,7 +49,9 @@ export default defineConfig({
 		// snd.e2e.ts用：PlaywrightのCDP経由操作はChromiumの自動再生ポリシー上「ユーザー操作」と
 		//	見なされないことがあり、AudioContextがsuspendedのままになるとテストがハングしうる
 		// --mute-audio：headlessでは自動で付くが、--ui・--headedでは実際に音が鳴るので明示する
-		launchOptions: {args: ['--mute-audio', '--autoplay-policy=no-user-gesture-required']},
+		// MiddleClickAutoscroll：中ボタンの自動スクロールはWindows版だけ既定で有効。どのOSでも同じ条件にする
+		launchOptions: {args: ['--mute-audio', '--autoplay-policy=no-user-gesture-required',
+			'--enable-blink-features=MiddleClickAutoscroll']},
 	}}],
 
 	webServer	: {

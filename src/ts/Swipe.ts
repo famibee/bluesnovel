@@ -8,8 +8,8 @@
 export type T_SWIPE_DIR = 'swipeleft' | 'swiperight' | 'swipeup' | 'swipedown';
 
 // 本家 EventMng.ts:164-219 は tinygesture の swipeleft/right/up/down を使うが、bluesnovel は
-//	tap/longpressをReact標準イベント＋react-useのuseLongPressで代替済み（tinygesture不使用）
-//	なので、スワイプ判定だけをこの純粋関数として自作する（2026-08-19、todo.md旧43行目）。
+//	tinygestureを使わず、tapはReact標準イベントで代替する（本家のlongpressの予約は無い）ので、
+//	スワイプ判定だけをこの純粋関数として自作する（2026-08-19、todo.md旧43行目）。
 //	判定式は本家の設定（EventMng.ts:164-167: velocityThreshold=0で速度条件を実質無効化、
 //	disregardVelocityThresholdは距離条件のOR先）を反映した、tinygesture既定のthreshold
 //	（辺の15%、最小25px。tinygesture/src/TinyGesture.ts:336-346のdefaults.threshold）による

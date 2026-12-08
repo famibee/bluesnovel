@@ -74,10 +74,21 @@ const hPlg = isCrypto ? {snsys_pre: await import('./snsys_pre')}
 	: {};
 const sys = new SysWeb(hPlg, {cur: `/test/e2e/app/prj_${prj}/`, crypto: isCrypto, dip: ''});
 
+// keyrep.e2e.ts用：[import]が画像を書いている最中で止める。ブラウザ版は画像の置き場（userFiles）を
+//	持たず書き込みがすぐ済むので、addInitScriptで__holdImportを立てた時だけ偽物を差し込む。
+//	loaded()はqueueMicrotask後なので、ここで足せば起動時の読み込みから使われる
+let releaseImport: (()=> void) | undefined;
+if ((globalThis as any).__holdImport) {
+	const nop = async ()=> {};
+	(sys as any).userFiles = {load: async ()=> ({}), put: nop, commit: nop, revert: nop, copy: nop, remove: nop,
+		replace: ()=> new Promise<void>(re=> {releaseImport = re})};
+}
+
 // isAutoPending: オート読み・既読スキップが次の停止点へ本当に落ち着いたか（waitIdle参照）。
 //	scrMngはloaded()完了後にしか生えないので都度sys.scrMngを引き直す（キャッシュしない）
 (globalThis as any).__sn = {store: useStore, freezeRaf, gainNodeCount: ()=> gainNodeCount, gainValues: ()=> aGain.map(g=> g.gain.value),
 	isAutoPending: ()=> sys.scrMng?.isAutoPending ?? false,
 	getVal: (nm: string)=> sys.scrMng?.getVal(nm, undefined),
+	isImportHeld: ()=> releaseImport !== undefined, releaseImport: ()=> releaseImport?.(),
 	stop: ()=> sys.stop(),	// プロジェクトを畳む（切り替え相当）
 	dumpSet: ()=> dumpSet, dumpBreak: ()=> dumpBreak};

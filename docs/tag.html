@@ -1594,8 +1594,8 @@ Sinusoidal.In、Sinusoidal.InOut、Sinusoidal.Out<br/>
 <tr><td>Click</td><td>マウスボタンクリック（[button][link]以外のどこか）</td></tr>
 <tr><td>RightClick</td><td>マウス右ボタンクリック（[button][link]以外のどこか）</td></tr>
 <tr><td>MiddleClick</td><td>マウス中（ホイール）ボタンクリック（[button][link]以外のどこか）</td></tr>
-<tr><td>UpWheel</td><td>マウスホイール回転（手前に）※回転開始時に一度のみ発生</td></tr>
-<tr><td>DownWheel</td><td>マウスホイール回転（奥に）※回転開始時に一度のみ発生</td></tr>
+<tr><td>UpWheel</td><td>マウスホイール回転（奥に）※回転開始時に一度のみ発生。予約が無ければ読み戻り</td></tr>
+<tr><td>DownWheel</td><td>マウスホイール回転（手前に）※回転開始時に一度のみ発生。予約が無ければ読み進め</td></tr>
 <tr><td>Control</td><td>Mac/Winの Controlキー。単体押し検知用</td></tr>
 <tr><td>Alt</td><td>Macの Optionキー。Winの ALT（Option）キー。単体押し検知用</td></tr>
 <tr><td>Meta</td><td>Macは ⌘ Command キー、 Windowsは Windows キー ⊞。単体押し検知用</td></tr>
@@ -2163,11 +2163,11 @@ Sinusoidal.In、Sinusoidal.InOut、Sinusoidal.Out<br/>
 <aside class="callout warn">対応済み。<b>効くのはアプリ（Electron）版だけ</b>で、ブラウザ版では何もしない（本家も <code>SysBase</code> 側の既定が no-op で、<code>SysApp</code> だけが上書きする）。</aside>
 <p class="lead">アプリケーションを終了する</p>
 <h3 class="tag" id="export"><a class="hash" href="#export" tabindex="-1" aria-hidden="true">#</a><span class="tn">[export]</span> <span class="td">プレイデータをエクスポート</span></h3>
-<aside class="callout tip"><code>{sys, mark, kidoku, storage}</code> を <code>.swpd</code> ファイルとしてダウンロードさせる。<code>sys.arg.crypto</code> が有効なら暗号化し、無効なら本家の非暗号化と同じく <code>no_crypto_</code> が接頭辞に付く。終わったら本家同様 [<a href="#event">event</a>] の <code>sn:exported</code> が発火する。</aside>
+<aside class="callout tip">ウェブ版は <code>{sys, mark, kidoku, storage}</code> を <code>.swpd</code> ファイルとしてダウンロードさせる。アプリ版は本家と同じく、保存データと関連データファイルをまとめた <code>.spd</code>（zip）をダウンロードフォルダへ書く。<code>sys.arg.crypto</code> が有効なら暗号化し、無効なら本家の非暗号化と同じく <code>no_crypto_</code> が接頭辞に付く。終わったら本家同様 [<a href="#event">event</a>] の <code>sn:exported</code> が発火する。</aside>
 <p class="lead">プレイデータをファイルとしてエクスポートする</p>
-<p>ダウンロードフォルダにプレイデータファイルが保存される。<br/> ブラウザならファイルをダウンロードする。<br/> プレイデータ拡張子、ウェブ版は.swpd、アプリ版は.spdで互換性はない。<br/> 暗号化するプロジェクトの場合、出力するプレイデータファイルも暗号化される。<br/> 関連するデータファイル（[snapshot fn='userdata:/777/pic.jpg']などと保存したサムネイル画像など）も含む。 bluesnovelでは<code>{sys, mark, kidoku, storage}</code>を1つのファイルとして丸ごと暗号化するため、 本家と異なり関連データファイルも暗号化の対象になる。 <br/> エクスポート完了時には【sn:exported】というイベントを発火する。<br/> 【[event key='sn:exported' 〜]】という記述でジャンプできる。</p>
+<p>ダウンロードフォルダにプレイデータファイルが保存される。<br/> ブラウザならファイルをダウンロードする。<br/> プレイデータ拡張子、ウェブ版は.swpd、アプリ版は.spdで互換性はない。<br/> 暗号化するプロジェクトの場合、出力するプレイデータファイルも暗号化される。<br/> 関連するデータファイル（[snapshot fn='userdata:/777/pic.jpg']などと保存したサムネイル画像など）も含む。 bluesnovelのウェブ版は<code>{sys, mark, kidoku, storage}</code>を1つのファイルとして丸ごと暗号化するため、 本家と異なり関連データファイルも暗号化の対象になる。 アプリ版は本家と同じく、関連データファイルは暗号化しない。 <br/> エクスポート完了時には【sn:exported】というイベントを発火する。<br/> 【[event key='sn:exported' 〜]】という記述でジャンプできる。</p>
 <h3 class="tag" id="import"><a class="hash" href="#import" tabindex="-1" aria-hidden="true">#</a><span class="tn">[import]</span> <span class="td">プレイデータをインポート</span></h3>
-<aside class="callout tip">ファイル選択ダイアログから <code>.swpd</code> を読み、sys: と既読を差し替える。<b>別プロジェクトのデータは弾く</b>（<code>sys:const.sn.cfg.ns</code> で判定）。暗号化ビルドでも <code>no_crypto_</code> 付きの平文ファイルを読める（まず平文として解釈を試み、失敗したら復号する）。終わったら [<a href="#event">event</a>] の <code>sn:imported</code> が発火する。</aside>
+<aside class="callout tip">ファイル選択ダイアログからウェブ版は <code>.swpd</code>、アプリ版は <code>.spd</code>（以前の版が書き出した <code>.swpd</code> も可）を読み、プレイデータを差し替える。本家で保存したしおりは読み込めない。<b>別プロジェクトのデータは弾く</b>（<code>sys:const.sn.cfg.ns</code> で判定）。暗号化ビルドでも <code>no_crypto_</code> 付きの平文ファイルを読める（まず平文として解釈を試み、失敗したら復号する）。終わったら [<a href="#event">event</a>] の <code>sn:imported</code> が発火する。</aside>
 <p class="lead">プレイデータファイルをインポートする</p>
 <p>読み込みダイアログが表示され、選択したプレイデータファイルをインポートする。<br/> プレイデータ拡張子、ウェブ版は.swpd、アプリ版は.spdで互換性はない。<br/> <br/> タグはダイアログを表示次第すぐ次の処理に移り、ユーザーの選択を待たない。<br/> インポート完了時には【sn:imported】というイベントを発火する。<br/> 【[event key='sn:imported' 〜]】という記述でジャンプできる。<br/> 関連するデータファイル（[snapshot fn='userdata:/777/pic.jpg']などと保存したサムネイル画像など）も含む。</p>
 <h3 class="tag" id="loadplugin"><a class="hash" href="#loadplugin" tabindex="-1" aria-hidden="true">#</a><span class="tn">[loadplugin]</span> <span class="td">プラグインの読み込み</span></h3>

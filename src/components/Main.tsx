@@ -13,7 +13,7 @@ import {GamepadMng} from '../ts/GamepadMng';
 import {keyName} from '../ts/keyName';
 
 import {useStore} from '../store/store';
-import {lazy, Suspense, useEffect, useRef} from 'react';
+import {lazy, type MouseEvent as ReactMouseEvent, Suspense, useEffect, useRef} from 'react';
 import {useEffectOnce, useKey, useTitle} from 'react-use';
 import type {Root} from 'react-dom/client';
 
@@ -126,6 +126,17 @@ export function Main({arg, inited}: {arg: T_ARG, inited: ()=> void}) {
 		return ()=> {document.removeEventListener('contextmenu', ctx)};
 	});
 
+	// フレーム内の中クリック（FrameMngの中継）
+	useEffectOnce(()=> {
+		const fnc = (e: Event)=> {
+			if (isDesignMode) return;
+			scrMng.cancelAuto();
+			scrMng.fireEvent(modKeyName((e as CustomEvent<MouseEvent>).detail) + 'middleclick');
+		};
+		document.addEventListener('sn_frame_middleclick', fnc);
+		return ()=> {document.removeEventListener('sn_frame_middleclick', fnc)};
+	});
+
 	// イベント
 	// space/クリック = 既存の読み戻り範囲内なら読み進め、最新なら未読を進める
 	// PageDown = 読み進め（next()と同じ扱い）／PageUp = 読み戻り
@@ -142,10 +153,23 @@ export function Main({arg, inited}: {arg: T_ARG, inited: ()=> void}) {
 	// [event]で予約したキー名は「KeyboardEvent.keyの小文字」、クリックは'click'という取り決め
 	//	（本家 EventMng が 'enter'/'arrowdown'/'click' 等の小文字キーで引くのに合わせた）。
 	//	予約があればそちらを発火し、読み進め・読み戻りは行わない
+	// 押しっぱなしの早送り中は、[save]を間引く（ScriptMng #isFastReading）
+	useEffectOnce(()=> {
+		const off = ()=> {scrMng.isKeyRepeat = false};
+		document.addEventListener('keyup', off);
+		globalThis.addEventListener('blur', off);
+		return ()=> {
+			document.removeEventListener('keyup', off);
+			globalThis.removeEventListener('blur', off);
+		};
+	});
 	useKey(()=> true, e=> {
+		scrMng.isKeyRepeat = e.repeat;
 		scrMng.cancelAuto();	// 手動操作が入ったらオート読み・既読スキップは止める（本家 cancelAutoSkip）
 		scrMng.unlockAudio();	// ブラウザの自動再生ポリシー対策。ユーザー操作のたびに呼んでおけば十分軽い
 		const key = keyName(e);
+		// urlの予約は位置を動かさないので、押しっぱなしの繰り返しで何枚も開かないようにする
+		if (e.repeat && scrMng.isUrlEvent(key)) {e.stopPropagation(); e.preventDefault(); return}
 		// [toggle_full_screen key=…]は[event]とは別枠（ラベルへ飛ばず全画面を切り替えるだけ）なので先に見る
 		if (scrMng.fireFullScrKey(key)) {e.stopPropagation(); e.preventDefault(); return}
 		if (scrMng.fireEvent(key)) {e.stopPropagation(); e.preventDefault(); return}
@@ -162,22 +186,39 @@ export function Main({arg, inited}: {arg: T_ARG, inited: ()=> void}) {
 			case 'Enter':
 			case 'Space':
 			case 'ArrowDown':
-			case 'PageDown':	e.stopPropagation(); e.preventDefault(); next();	break;
+			case 'PageDown':
+				e.stopPropagation(); e.preventDefault();
+				// 押しっぱなしの繰り返しは、読み込み中なら捨てる。進行要求は予約に数えられるので、
+				//	貯まるとキーを離した後も読み進み続ける
+				if (! (e.repeat && scrMng.isBusy)) next();
+				break;
 			case 'PageUp':		e.stopPropagation(); e.preventDefault(); prev();	break;
 		}
 	});
 
-	function onClick() {
+	function onClick(e: ReactMouseEvent) {
 		if (isClickSuppressed) {isClickSuppressed = false; return}
 		if (isDesignMode) return;
 		scrMng.cancelAuto();	// 手動クリックでオート読み・既読スキップを止める
 		scrMng.unlockAudio();	// ブラウザの自動再生ポリシー対策
+		// 修飾キー付きの予約（shift+click等）を先に見る。無ければ素のクリックと同じ
+		const mod = modKeyName(e.nativeEvent);
+		if (mod && scrMng.fireEvent(mod + 'click')) return;
 		if (scrMng.fireEvent('click')) return;
 		next();
 	}
+	// 中ボタンはclickが来ない。予約の実行だけ（本家も読み進めには使わない）
+	function onAuxClick(e: ReactMouseEvent) {
+		if (e.button !== 1) return;
+		if (isClickSuppressed) {isClickSuppressed = false; return}	// 中ボタンのドラッグ＝スワイプ済み
+		if (isDesignMode) return;
+		scrMng.cancelAuto();
+		scrMng.unlockAudio();
+		scrMng.fireEvent(modKeyName(e.nativeEvent) + 'middleclick');
+	}
 
 	return <Suspense fallback={<>Loading</>}>
-		<Stage arg={arg} next={next} prev={prev} onClick={onClick} />
+		<Stage arg={arg} next={next} prev={prev} onClick={onClick} onAuxClick={onAuxClick} />
 	</Suspense>;
 };
 
@@ -199,3 +240,4 @@ export const setDesignMode = (b: boolean)=> isDesignMode = b;
 //	同じ目的で呼ぶため汎用名にした）
 let isClickSuppressed = false;
 export function suppressClick() {isClickSuppressed = true}
+export function allowClick() {isClickSuppressed = false}

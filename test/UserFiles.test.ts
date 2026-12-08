@@ -10,7 +10,8 @@
 import {UserFiles} from '../src/UserFiles';
 
 import {afterEach, beforeEach, expect, it} from 'bun:test';
-import {chmodSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
+import {existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
+import {readFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 
@@ -21,6 +22,13 @@ afterEach(()=> {rmSync(root, {recursive: true, force: true})});
 const PNG = `data:image/png;base64,${Buffer.from('89504e470d0a1a0a', 'hex').toString('base64')}`;
 const swap = async (uf: UserFiles, all: {[fn: string]: string})=> {await uf.replace(all); await uf.commit()};
 const JPG = `data:image/jpeg;base64,${Buffer.from('ffd8ffe000104a46', 'hex').toString('base64')}`;
+// locked.png だけ読めないようにする（chmodはWindowsで読み取りを禁止できない）
+const lock = (uf: UserFiles)=> {
+	uf.readBytes = async p=> {
+		if (p.endsWith('locked.png')) throw new Error('EBUSY');
+		return readFile(p);
+	};
+};
 
 it('load_emptyWhenNoDir', async ()=> {
 	expect(await new UserFiles(join(root, 'storage')).load()).toEqual({});
@@ -101,7 +109,7 @@ it('load_1枚読めなくても残りは読む。読めなかった物は[import
 	const uf = new UserFiles(dir);
 	await uf.put('1/locked.png', PNG);
 	await uf.put('1/ok.png', PNG);
-	chmodSync(join(dir, '1/locked.png'), 0o000);
+	lock(uf);
 	const org = console.error;
 	console.error = ()=> { /* 想定した知らせ */ };
 	try {expect(Object.keys(await uf.load())).toEqual(['1/ok.png'])}
@@ -110,7 +118,6 @@ it('load_1枚読めなくても残りは読む。読めなかった物は[import
 	await swap(uf, {'2/new.png': PNG});
 	expect(existsSync(join(dir, '1/locked.png'))).toBe(true);
 	expect(existsSync(join(dir, '1/ok.png'))).toBe(false);
-	chmodSync(join(dir, '1/locked.png'), 0o600);
 });
 
 it('replace_途中で書けなければ、前の中身を残して失敗にする', async ()=> {
@@ -127,7 +134,7 @@ it('replace_入れ替えの途中で失敗しても、前の中身へ戻す', as
 	const uf = new UserFiles(dir);
 	await uf.put('1/locked.png', PNG);
 	await uf.put('1/old.png', PNG);
-	chmodSync(join(dir, '1/locked.png'), 0o000);	// 読めない物は残るので、その下には置けない
+	lock(uf);	// 読めない物は残るので、その下には置けない
 	const org = console.error;
 	console.error = ()=> { /* 想定した知らせ */ };
 	try {await uf.load()}
@@ -137,7 +144,6 @@ it('replace_入れ替えの途中で失敗しても、前の中身へ戻す', as
 	expect(existsSync(join(dir, '1/old.png'))).toBe(true);
 	expect(existsSync(join(dir, '0/new.png'))).toBe(false);
 	expect(readdirSync(root)).toEqual(['storage']);	// 作業用のフォルダを残さない
-	chmodSync(join(dir, '1/locked.png'), 0o600);
 });
 
 it('replace_読めなかったファイルと同じ名前を含むなら、何も変えずに失敗にする', async ()=> {
@@ -145,7 +151,7 @@ it('replace_読めなかったファイルと同じ名前を含むなら、何�
 	const uf = new UserFiles(dir);
 	await uf.put('1/locked.png', PNG);
 	await uf.put('1/old.png', PNG);
-	chmodSync(join(dir, '1/locked.png'), 0o000);
+	lock(uf);
 	const org = console.error;
 	console.error = ()=> { /* 想定した知らせ */ };
 	try {await uf.load()}
@@ -153,7 +159,6 @@ it('replace_読めなかったファイルと同じ名前を含むなら、何�
 
 	await expect(uf.replace({'1/Locked.png': PNG})).rejects.toThrow('同じ名前');
 	expect(existsSync(join(dir, '1/old.png'))).toBe(true);
-	chmodSync(join(dir, '1/locked.png'), 0o600);
 });
 
 it('replace_入れ替えた後の片付けに失敗しても、成功とする', async ()=> {

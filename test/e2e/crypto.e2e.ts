@@ -281,7 +281,7 @@ test('差分絵の復号に失敗しても、基本の絵は表示する', async
 	await page.keyboard.press('f');
 	await seeText(page, 'ふぇいす。');
 	await expect.poll(()=> bgState(page)).toEqual({fn: 'pic', blob: true});
-	expect(await traceText(page)).toContain('slow');
+	await expect.poll(()=> traceText(page)).toContain('slow');	// 差分の失敗は、基本の絵より後に届くことがある
 });
 
 test('使ったことのあるルール画像は、先読みで取り直さない', async ({page})=> {

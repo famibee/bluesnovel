@@ -79,36 +79,42 @@ var c = (e) => Object.fromEntries(Object.entries(e).map(([e, t]) => [s(e), t])),
 			storage: await t(e.storage)
 		};
 	}
-	flush() {
-		!this.#t || this.#s || (this.#a ? this.#o = !0 : (this.#l(), this.#a = setTimeout(() => {
+	flush(e = !1) {
+		!this.#t || this.#s || (e ? (this.#o = !1, this.#l(!0)) : this.sys.storeThrottles ? this.#o || (this.#o = !0, queueMicrotask(this.flushRsv)) : this.#a ? (this.#o = !0, globalThis.addEventListener("pagehide", this.flushRsv)) : (this.#l(), this.#a = setTimeout(() => {
 			this.#a = void 0, this.#o && (this.#o = !1, this.flush());
 		}, 500)));
 	}
 	#a;
 	#o = !1;
+	flushRsv = () => {
+		!this.#o || this.#s || (this.#o = !1, this.#l());
+	};
+	destroy() {
+		this.flushRsv(), globalThis.removeEventListener("pagehide", this.flushRsv);
+	}
 	#s = !1;
 	flushed() {
 		return this.#c;
 	}
 	#c = Promise.resolve();
-	#l() {
-		this.#d(this.#u(this.#e));
+	#l(e = !1) {
+		this.#d(this.#u(this.#e, e));
 	}
-	#u(e) {
-		let t = JSON.stringify(e.sys), n = JSON.stringify(e.mark), r = JSON.stringify(e.kidoku), { crypto: i, userFiles: a } = this.sys, o = a ? "{}" : JSON.stringify(e.storage);
+	#u(e, t) {
+		let n = JSON.stringify(e.sys), r = JSON.stringify(e.mark), i = JSON.stringify(e.kidoku), { crypto: a, userFiles: o } = this.sys, s = o ? "{}" : JSON.stringify(e.storage);
 		return async () => {
-			let e = i ? {
-				sys: await this.sys.enc(t),
-				mark: await this.sys.enc(n),
-				kidoku: await this.sys.enc(r),
-				storage: await this.sys.enc(o)
+			let e = a ? {
+				sys: await this.sys.enc(n),
+				mark: await this.sys.enc(r),
+				kidoku: await this.sys.enc(i),
+				storage: await this.sys.enc(s)
 			} : {
-				sys: JSON.parse(t),
-				mark: JSON.parse(n),
-				kidoku: JSON.parse(r),
-				storage: JSON.parse(o)
+				sys: JSON.parse(n),
+				mark: JSON.parse(r),
+				kidoku: JSON.parse(i),
+				storage: JSON.parse(s)
 			};
-			await this.sys.storeFlush(this.ns, e);
+			await this.sys.storeFlush(this.ns, e, t);
 		};
 	}
 	#d(e) {
@@ -125,24 +131,24 @@ var c = (e) => Object.fromEntries(Object.entries(e).map(([e, t]) => [s(e), t])),
 	getMark(e) {
 		return this.#e.mark[String(e)];
 	}
-	setMark(e, t) {
-		this.#e.mark[String(e)] = t, this.flush();
+	setMark(e, t, n = !0) {
+		this.#e.mark[String(e)] = t, this.flush(n);
 	}
 	eraseMark(e) {
 		delete this.#e.mark[String(e)];
 		let t = o(e);
 		for (let e of this.#f(t)) delete this.#e.storage[e];
 		let { userFiles: n } = this.sys;
-		n && this.#d(() => n.remove(t)), this.flush();
+		n && this.#d(() => n.remove(t)), this.flush(!0);
 	}
-	copyMark(e, t) {
-		let n = this.getMark(e);
-		if (!n) throw `from:${String(e)} のセーブデータは存在しません`;
-		if (i(n)) throw `from:${String(e)} ${a}`;
-		let r = o(e), s = o(t);
-		for (let e of this.#f(r)) this.#e.storage[s + e.slice(r.length)] = this.#e.storage[e];
-		let { userFiles: c } = this.sys;
-		c && this.#d(() => c.copy(r, s)), this.setMark(t, { ...n });
+	copyMark(e, t, n = !0) {
+		let r = this.getMark(e);
+		if (!r) throw `from:${String(e)} のセーブデータは存在しません`;
+		if (i(r)) throw `from:${String(e)} ${a}`;
+		let s = o(e), c = o(t);
+		for (let e of this.#f(s)) this.#e.storage[c + e.slice(s.length)] = this.#e.storage[e];
+		let { userFiles: l } = this.sys;
+		l && this.#d(() => l.copy(s, c)), this.setMark(t, { ...r }, n);
 	}
 	#f(e) {
 		return Object.keys(this.#e.storage).filter((t) => t.startsWith(e + "/"));
@@ -154,24 +160,42 @@ var c = (e) => Object.fromEntries(Object.entries(e).map(([e, t]) => [s(e), t])),
 		})));
 	}
 	async export() {
-		let { crypto: e, enc: t } = this.sys, r = JSON.stringify(this.#e), i = new Blob([e ? await t(r) : r], { type: "text/json" }), a = URL.createObjectURL(i), o = document.createElement("a");
-		o.href = a, o.download = `${e ? "" : "no_crypto_"}${this.ns}${u()}${n}`, o.click(), URL.revokeObjectURL(a);
+		let { crypto: e, enc: t, playData: r } = this.sys, i = `${e ? "" : "no_crypto_"}${this.ns}${u()}`;
+		if (r) {
+			this.#t && !this.#s && this.#l(!0), await this.#c, await r.export(`${i}.spd`);
+			return;
+		}
+		let a = JSON.stringify(this.#e), o = new Blob([e ? await t(a) : a], { type: "text/json" }), s = URL.createObjectURL(o), c = document.createElement("a");
+		c.href = s, c.download = i + n, c.click(), URL.revokeObjectURL(s);
 	}
-	async import(e) {
-		let t = await (await new Promise((e, t) => {
+	async import(r) {
+		let { playData: i } = this.sys;
+		if (i) {
+			let n = await i.import();
+			if (!n) return new Promise(() => {});
+			if (!n.files) return this.importData(await this.#p(n.tx), r);
+			let a = JSON.parse(n.tx), o = await this.#i({
+				...t(),
+				...a,
+				storage: {}
+			});
+			return o.storage = Object.fromEntries(Object.entries(n.files).map(([t, n]) => [e + t, n])), o.sys["const.sn.cfg.ns"] === "" && (o.sys["const.sn.cfg.ns"] = this.ns), this.importData(o, r);
+		}
+		let a = await new Promise((e, t) => {
 			let r = document.createElement("input");
 			r.type = "file", r.accept = `${n}, text/plain`, r.onchange = () => {
 				let n = r.files?.[0];
 				n ? e(n) : t(/* @__PURE__ */ Error("ファイル選択に失敗しました"));
 			}, r.click();
-		})).text(), r = await (async () => {
-			try {
-				return JSON.parse(t);
-			} catch {
-				return JSON.parse(await this.sys.dec("json", t));
-			}
-		})();
-		return this.importData(r, e);
+		});
+		return this.importData(await this.#p(await a.text()), r);
+	}
+	async #p(e) {
+		try {
+			return JSON.parse(e);
+		} catch {
+			return JSON.parse(await this.sys.dec("json", e));
+		}
 	}
 	async importData(e, n) {
 		let r = e?.sys?.["const.sn.cfg.ns"];
@@ -186,18 +210,18 @@ var c = (e) => Object.fromEntries(Object.entries(e).map(([e, t]) => [s(e), t])),
 			try {
 				await i?.replace(e.storage);
 				try {
-					await this.#u(e)(), await i?.commit();
+					await this.#u(e, !0)(), await i?.commit();
 				} catch (e) {
 					let t = "";
 					throw await i?.revert().catch((e) => {
 						t = ` ／ ${String(e)}`;
-					}), await this.#u(this.#e)().catch((e) => console.error(e)), `${String(e)}${t}`;
+					}), await this.#u(this.#e, !0)().catch((e) => console.error(e)), `${String(e)}${t}`;
 				}
 			} catch (e) {
 				a = { e };
 			}
-		}), await this.#c, this.#s = !1, a) throw this.flush(), `プレイデータを書けないので、読み込みを中止しました ${String(a.e)}`;
-		return this.#e = e, this.#l(), e;
+		}), await this.#c, this.#s = !1, this.#o = !1, a) throw this.flush(), `プレイデータを書けないので、読み込みを中止しました ${String(a.e)}`;
+		return this.#e = e, this.#l(!0), e;
 	}
 };
 function u() {

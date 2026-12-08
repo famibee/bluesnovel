@@ -47,7 +47,7 @@ SysWeb (web.ts) ─▶ SysBase.loaded ─▶ ScriptMng.load(fn)
   `searchPath` は見つからないと throw し、render 中の throw は React ごと落とすため。画像欠損は
   `'E'`（表示のみ）、スクリプト欠損は致命的。
   **停止/再開の中枢**でもあり、`[s]` 停止（`#stopped`）・DOM 非同期（`#procing`）・本編 step 実行中
-  （`#busy`）・ホバーコール中（`#hovering`）に加え、**待ち合わせタグ 8 種**
+  （`#busy`）に加え、**待ち合わせタグ 8 種**
   （`[wt]`/`[wait]`/`[wait_tsy]`/`[wait_fx]`/`[wq]`/`[ws]`-`[wl]`/`[wf]`-`[wb]`/`[wv]`）は
   `#curWait` 単一トークン（`T_WAIT`）で表す。各サブシステムの `#beginXxx`/`#finishXxx`
   （タイマー・`#hTw`・rAF ポーリング等）は個別に残るが、「今なにを待っているか」はこの 1 個で、
@@ -89,8 +89,9 @@ SysWeb (web.ts) ─▶ SysBase.loaded ─▶ ScriptMng.load(fn)
   純粋部分。本家のフラグメントシェーダ（`LayerMng.ts` の `#srcRuleTransFragment`）を、WebGL を
   使わず SVG フィルタ＋CSS マスクへ置き換えるための「進度→見た目」計算だけを切り出してある。
 - **`src/ts/Swipe.ts`** — スワイプ判定（`swipeleft`/`swiperight`/`swipeup`/`swipedown`）の純粋関数
-  `detectSwipe`。tinygesture 等の一括処理ライブラリは積まず、tap/longpress を React 標準/
-  `react-use` で代替済みのため未実装だったスワイプ判定だけを自作した（2026-08-19）。本家は当時
+  `detectSwipe`。tinygesture 等の一括処理ライブラリは積まず、tap は React 標準で代替し、
+  スワイプ判定だけを自作した（2026-08-19）。本家の `longpress` の予約は無い
+  （`react-use` の `useLongPress` は無効化中のデザインモード用）。本家は当時
   `tinygesture` に依存していたが、その後 `tinygesture` を撤去し、この `Swipe.ts` を移植する形で
   自作判定へ切り替えている（本家 `skynovel_esm/src/sn/Swipe.ts` のコメント参照）。
 - **本家互換プラグイン機構（`[add_lay class=…]`→`addLayCls`）** — 本家では Pixi 前提の 3D/Live2D 等の

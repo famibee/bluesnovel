@@ -483,3 +483,103 @@ it('importは、中身の欠けたファイルでも落ちない', async ()=> {
 	expect(o.mark).toEqual({});
 	expect(sm.getMark(1)).toBeUndefined();
 });
+
+
+// ===== 保存の間引きと、閉じる前の書き切り =====
+function creCounting(storeThrottles = false) {
+	const aLog: {mark: string[]; sys: unknown; isNow: boolean}[] = [];
+	const sys: T_SaveStore = {
+		...fakeSys,
+		...storeThrottles ?{storeThrottles} :{},
+		storeFlush: async (_ns, d, isNow)=> {
+			aLog.push({mark: Object.keys(d.mark), sys: structuredClone(d.sys), isNow: Boolean(isNow)});
+		},
+	};
+	return {aLog, sys};
+}
+async function creLoaded(storeThrottles = false) {
+	const {aLog, sys} = creCounting(storeThrottles);
+	const sm = new SaveMng(sys, 'prj');
+	await sm.load();
+	return {sm, aLog};
+}
+
+it('setMark_writesAtOnceEvenWhileThrottled', async ()=> {
+	const {sm, aLog} = await creLoaded();
+	sm.flush();	// 以後500msは後回し
+	sm.setMark(1, mark('a'));
+	await sm.flushed();
+	expect(aLog.map(o=> o.mark)).toEqual([[], ['1']]);
+	expect(aLog[1]!.isNow).toBe(true);
+});
+
+it('setMark_fastReadingIsThrottled', async ()=> {
+	const {sm, aLog} = await creLoaded();
+	sm.flush();
+	sm.setMark(1, mark('a'), false);
+	await sm.flushed();
+	expect(aLog.length).toBe(1);
+	sm.destroy();
+});
+
+it('eraseMark_writesAtOnce', async ()=> {
+	const {sm, aLog} = await creLoaded();
+	sm.setMark(1, mark('a'));
+	sm.flush();
+	sm.eraseMark(1);
+	await sm.flushed();
+	expect(aLog.at(-1)).toMatchObject({mark: [], isNow: true});
+});
+
+for (const [nm, fnc] of [
+	['pagehide', ()=> {globalThis.dispatchEvent(new Event('pagehide'))}],
+	['destroy', (sm: SaveMng)=> sm.destroy()],
+] as const) {
+	it(`${nm}_writesReserved`, async ()=> {
+		const {sm, aLog} = await creLoaded();
+		sm.flush();
+		sm.data.sys = {a: 1};
+		sm.flush();	// 後回し
+		await sm.flushed();
+		expect(aLog.length).toBe(1);
+		fnc(sm);
+		await sm.flushed();
+		expect(aLog.length).toBe(2);
+		expect(aLog[1]!.sys).toEqual({a: 1});
+		sm.destroy();
+	});
+}
+
+// アプリ版：時間は置かず（mainが間引く）、続けて呼んだ分だけをまとめる
+it('storeThrottles_coalescesOnlyWithinSameTurn', async ()=> {
+	const {sm, aLog} = await creLoaded(true);
+	sm.flush();
+	sm.data.sys = {a: 1};
+	sm.flush();
+	await Promise.resolve();
+	await sm.flushed();
+	expect(aLog.map(o=> o.sys)).toEqual([{a: 1}]);
+	sm.data.sys = {a: 2};
+	sm.flush();
+	await Promise.resolve();
+	await sm.flushed();
+	expect(aLog.map(o=> o.sys)).toEqual([{a: 1}, {a: 2}]);
+});
+
+
+// ===== アプリ版の[import]（.spd） =====
+async function importSpd(ns: string) {
+	const tx = JSON.stringify({sys: {'const.sn.cfg.ns': ns, a: 1}, mark: {}, kidoku: {}});
+	const sm = new SaveMng({...fakeSys, playData: {export: async ()=> {}, import: async ()=> ({tx, files: {}})}}, 'prj');
+	await sm.load();
+	return sm.import();
+}
+
+// 本家アプリ版が書く.spdは、目印が空
+it('importSpd_acceptsEmptyNs', async ()=> {
+	expect((await importSpd('')).sys).toEqual({'const.sn.cfg.ns': 'prj', a: 1});
+});
+
+it('importSpd_rejectsOtherNs', async ()=> {
+	expect(importSpd('other')).rejects.toContain('別のゲーム');
+});

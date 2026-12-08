@@ -29,6 +29,9 @@ var a = "skynovel", o = class {
 	constructor(e = {}, t) {
 		this.hPlg = e, this.arg = t;
 	}
+	openURL(e) {
+		globalThis.open(e, "_blank");
+	}
 	async loaded(...[e]) {
 		let n = e.snsys_pre;
 		delete e.snsys_pre, await n?.init({
@@ -143,6 +146,8 @@ var a = "skynovel", o = class {
 	fetch = (e, t) => fetch(e, t);
 	hash = (e) => "";
 	userFiles;
+	playData;
+	storeThrottles;
 	async outputFile(e, t) {}
 	async appendFile(e, t) {}
 	get crypto() {
@@ -200,9 +205,9 @@ var a = "skynovel", o = class {
 			throw e;
 		}
 	}
-	storeFlush(e, t) {
-		let n = (t) => `skynovel.${e} - ${t}${this.arg.crypto ? "_enc" : ""}`;
-		return i.set(n("sys"), t.sys), i.set(n("mark"), t.mark), i.set(n("kidoku"), t.kidoku), i.set(n("storage"), t.storage), Promise.resolve();
+	storeFlush(e, t, n) {
+		let r = (t) => `skynovel.${e} - ${t}${this.arg.crypto ? "_enc" : ""}`;
+		return i.set(r("sys"), t.sys), i.set(r("mark"), t.mark), i.set(r("kidoku"), t.kidoku), i.set(r("storage"), t.storage), Promise.resolve();
 	}
 	isApp = !1;
 	isDebugger = !1;
@@ -357,6 +362,14 @@ var v = class {
 	}
 	isApp = !0;
 	isDebugger = !1;
+	openURL(e) {
+		let { protocol: t, href: n } = new URL(e, location.href);
+		[
+			"http:",
+			"https:",
+			"mailto:"
+		].includes(t) && !n.startsWith(location.origin + "/") ? this.#e.invoke("navigate_to", n) : super.openURL(e);
+	}
 	#e = new v();
 	#t = new y();
 	userFiles = {
@@ -382,6 +395,12 @@ var v = class {
 		remove: async (e) => {
 			await this.#e.invoke("userFiles_remove", e.slice(r.length));
 		}
+	};
+	playData = {
+		export: async (e) => {
+			await this.#e.invoke("playData_export", e);
+		},
+		import: async () => this.#e.invoke("playData_import")
 	};
 	#n = {
 		getAppPath: "",
@@ -473,8 +492,9 @@ var v = class {
 	async storeBackup(e) {
 		await this.#e.invoke("Store_backup");
 	}
-	async storeFlush(e, t) {
-		await this.#e.invoke("flush", t);
+	storeThrottles = !0;
+	async storeFlush(e, t, n) {
+		await this.#e.invoke("flush", t, n);
 	}
 };
 export { b as SysApp };

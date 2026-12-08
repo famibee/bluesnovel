@@ -21,38 +21,18 @@
 
 ## 不具合・確認したい事項
 
-### 確認したい（実機・実ブラウザ）
-
-- [ ] `ruby.e2e.ts`「[link url=…]はジャンプせずURLを開く」が、Winの全体実行3回のうち1回だけ180秒タイムアウト
-      （残り2回と単独の`--repeat-each=3`は通る。macでは`--repeat-each=24 --workers=12`も全体`--workers=16`も再現せず。
-      落ちた時の`mesStr`と`store.wait`は未取得。原因は未特定。再び落ちたら、その値を取る）
-
-### 後回し（リリースを止めない）
-
-- [ ] アプリ版の起動ログに`Error: net::ERR_FILE_NOT_FOUND`が2回出る（tmp_bluesで確認）。
-      npm版0.18.1でも同じ位置で出る既存の事象で、画面・保存・再開は正常。メイン側のnetが
-      存在しないファイルを取りに行っている（原因の特定はこれから。渡している`app://`のどのパスか）
-- [ ] ビルド時の警告「`FocusMng.js`が未参照の疑い」。コード本体は`keyName.js`側に入っており、
-      `dist/FocusMng.js`・`dist_app/FocusMng.js`（約3.7KB）は読み込まれない重複チャンク。実害なし。
-      出ないようにするか、警告を許容するかを決める
-
 ## 保留
 
-- [ ] アプリ版の`[export]`の形式：本家は`storage`フォルダをzipにした`.spd`、分家はweb版と同じ`.swpd`（JSON）。
-      揃えるかは未定（迷っているので後で）
-- [ ] デザインモード再開（`Stage.tsx` の `ENA_DESIGN_MODE=false`） → [deferred-infra.md](deferred-infra.md)
+- [ ] タッチ端末：スワイプの予約、長押し（`rightclick`）後のドラッグ（合成イベントでしか確認していない。
+      試し方は [dev-notes.md](dev-notes.md)）
 - [ ] ESLint 復活（TS 7.1 対応待ち）時に `eslint-plugin-import` → `-import-x` へ切替
       → [deferred-infra.md](deferred-infra.md)
-
-- BlueSNovel 拡張機能( https://github.com/famibee/SKYNovel-vscode-extension )のLSP部分にmcpサーバー機能を追加したい。いずれはAIに接続し、マクロ定義位置などわかるようにしたい
-- 「MCPサーバーをVSCode拡張そのものに埋め込む」よりも、VSCode拡張とMCPをメッセージでつなぐ（IPC / stdio / WebSocket）構成で保守しやすく
-
-- 【ARINovelプロジェクトをBlueSNovelに移行するツール】とか？
 
 ## 凍結
 
 詳細・理由は各ドキュメントへ。再検討はそちらの実測値を見てから。
 
+- デザインモード（`Stage.tsx` の `ENA_DESIGN_MODE=false`） → [deferred-infra.md](deferred-infra.md)
 - `max_row` / `sys:sn.tagCh.canskip`（本家自体が死んだ属性） → [tag-notes.md](tag-notes.md)
 - `[tsy] arrive`（常に `true` 相当固定） → [tag-notes.md](tag-notes.md)
 - `[quake]` の `delay`/`repeat`/`ease`/`yoyo` → [tag-notes.md](tag-notes.md)

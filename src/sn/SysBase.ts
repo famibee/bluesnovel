@@ -8,7 +8,7 @@
 import type {T_HPlugin, T_SysBase, T_SysBaseLoadedParams} from './CmnInterface';
 import { T_Config, T_SysRoots } from './ConfigBase';
 import {CmnLib} from './CmnLib';
-import type {T_DATA4VARI_TRANSPORT, T_DATA4VARI_LOADED, T_USER_FILES} from '../ts/SaveMng';
+import type {T_DATA4VARI_TRANSPORT, T_DATA4VARI_LOADED, T_USER_FILES, T_PLAY_DATA_IO} from '../ts/SaveMng';
 import type {ScriptMng} from '../ts/ScriptMng';
 import type {Root} from 'react-dom/client';
 import store from './localStore';
@@ -34,6 +34,8 @@ const	SN_ID	= 'skynovel';
 
 export class SysBase implements T_SysRoots, T_SysBase {
 	constructor(readonly hPlg: T_HPlugin = {}, readonly arg: HSysBaseArg) {}
+	// ＵＲＬを開く。アプリ版は既定のブラウザへ渡す（SysApp）
+	openURL(url: string) {globalThis.open(url, '_blank')}
 	protected async loaded(...[hPlg,]: T_SysBaseLoadedParams) {
 		// 暗号化・改竄検査のロジックはコアに持たず、プラグイン（snsys_pre）から注入する
 		//	（本家 SysBase.ts:49-50 と同じ扱い。秘匿性のため）。prj.json/path.jsonの読込
@@ -229,6 +231,10 @@ export class SysBase implements T_SysRoots, T_SysBase {
 
 	// userdata:/ の中身の置き場。ブラウザ版は持たず保存データへ入れる（SaveMng）。SysAppが定義する
 	readonly userFiles?: T_USER_FILES;
+	// [export]/[import]の形式（本家アプリ版の`.spd`）。無ければweb版の`.swpd`。SysAppが定義する
+	readonly playData?: T_PLAY_DATA_IO;
+	// 保存先が書き込みを間引く（アプリ版のmain側）。SysAppがtrueにする
+	readonly storeThrottles?: boolean;
 
 	async outputFile(_path: string, _data: string) { /* SysAppが上書き（debug.dumpHtm用） */ }
 	async appendFile(_path: string, _data: string) { /* SysApp/SysWebが上書き（本家 SysBase.ts:583） */ }
@@ -294,7 +300,7 @@ export class SysBase implements T_SysRoots, T_SysBase {
 			throw e;
 		}
 	}
-	storeFlush(ns: string, data: T_DATA4VARI_TRANSPORT): Promise<void> {
+	storeFlush(ns: string, data: T_DATA4VARI_TRANSPORT, _isNow?: boolean): Promise<void> {
 		const key = (kind: string)=> `skynovel.${ns} - ${kind}${this.arg.crypto ? '_enc' : ''}`;
 		store.set(key('sys'), data.sys);
 		store.set(key('mark'), data.mark);

@@ -79,7 +79,7 @@ var le = class e {
 		if (this.#r[t]) throw `[add_frame] frame【${t}】はすでにあります`;
 		let i = this.#e ?? await this.#n, a = this.searchPath(n, f.HTML), o = await this.fetch(a);
 		if (!o.ok) throw `[add_frame] HTMLの読込に失敗しました src:${n} ${o.statusText}`;
-		let s = e.#_(await this.dec(a, await o.text()), a), c = document.createElement("iframe");
+		let s = e.#v(await this.dec(a, await o.text()), a), c = document.createElement("iframe");
 		c.id = t, c.style.cssText = "position: absolute; border: 0; overflow: hidden; pointer-events: auto;", i.appendChild(c), this.#r[t] = c, this.#i[t] = !1, this.#f(c, this.#a[t] = {
 			visible: !0,
 			alpha: 1,
@@ -99,7 +99,7 @@ var le = class e {
 		} catch (e) {
 			throw c.remove(), delete this.#r[t], delete this.#i[t], delete this.#a[t], e;
 		}
-		let l = e.#m(a);
+		let l = e.#h(a);
 		this.#u(t, c, l), c.onload = () => this.#u(t, c, l);
 		let d = `const.sn.frm.${t}`;
 		return {
@@ -118,47 +118,68 @@ var le = class e {
 	#l = /* @__PURE__ */ new WeakSet();
 	#u(t, n, r) {
 		let i = n.contentDocument;
-		if (i?.body && !this.#l.has(i)) {
-			this.#l.add(i), this.#i[t] && e.#d(i, !0), n.contentWindow.sn_repRes?.((e) => {
-				this.#h(r, e.dataset.src ?? "").then((t) => {
-					e.src = t;
-				});
+		if (!i?.body || this.#l.has(i)) return;
+		this.#l.add(i), this.#i[t] && e.#d(i, !0), n.contentWindow.sn_repRes?.((e) => {
+			this.#g(r, e.dataset.src ?? "").then((t) => {
+				e.src = t;
 			});
-			for (let e of ["keydown", "keyup"]) i.addEventListener(e, (t) => {
-				let n = e === "keydown" && t.isTrusted ? E(t.target, t.key) : void 0;
-				if (n) {
-					if (n === "always" || !this.hook.isRsvKey(_(t))) {
-						this.hook.onNative();
-						return;
-					}
-					t.preventDefault();
+		});
+		for (let e of ["keydown", "keyup"]) i.addEventListener(e, (t) => {
+			let n = e === "keydown" && t.isTrusted ? E(t.target, t.key) : void 0;
+			if (n) {
+				if (n === "always" || !this.hook.isRsvKey(_(t))) {
+					this.hook.onNative();
+					return;
 				}
-				document.dispatchEvent(new KeyboardEvent(e, {
-					key: t.key,
-					code: t.code,
-					bubbles: !0,
-					altKey: t.altKey,
-					ctrlKey: t.ctrlKey,
-					metaKey: t.metaKey,
-					shiftKey: t.shiftKey
-				}));
-			});
-			i.defaultView?.addEventListener("blur", () => {
-				globalThis.dispatchEvent(new Event("blur"));
-			}), i.addEventListener("contextmenu", (e) => {
-				let t = e.target;
-				T(t) || T(t?.closest?.("label")?.control ?? null) ? this.hook.onNative() : (e.preventDefault(), document.dispatchEvent(new MouseEvent("contextmenu", {
-					bubbles: !0,
-					altKey: e.altKey,
-					ctrlKey: e.ctrlKey,
-					metaKey: e.metaKey,
-					shiftKey: e.shiftKey
-				})));
-			}), i.addEventListener("submit", (e) => {
-				let t = e.target, { submitter: n } = e;
-				(n?.getAttribute("formmethod") || (t.getAttribute("method") ?? "")).toLowerCase() === "dialog" || t.getAttribute("action") || n?.getAttribute("formaction") || e.preventDefault();
-			});
-		}
+				t.preventDefault();
+			}
+			document.dispatchEvent(new KeyboardEvent(e, {
+				key: t.key,
+				code: t.code,
+				bubbles: !0,
+				repeat: t.repeat,
+				altKey: t.altKey,
+				ctrlKey: t.ctrlKey,
+				metaKey: t.metaKey,
+				shiftKey: t.shiftKey
+			}));
+		});
+		for (let e of ["pointerdown", "keydown"]) i.addEventListener(e, () => this.hook.onNative(), { capture: !0 });
+		i.defaultView?.addEventListener("blur", () => {
+			globalThis.dispatchEvent(new Event("blur"));
+		}), i.addEventListener("contextmenu", (e) => {
+			let t = e.target;
+			T(t) || T(t?.closest?.("label")?.control ?? null) ? this.hook.onNative() : (e.preventDefault(), document.dispatchEvent(new MouseEvent("contextmenu", {
+				bubbles: !0,
+				altKey: e.altKey,
+				ctrlKey: e.ctrlKey,
+				metaKey: e.metaKey,
+				shiftKey: e.shiftKey
+			})));
+		});
+		let a = (e) => e.button === 1 && !T(e.target) && !e.target?.closest?.("a, button, input, select, textarea, label");
+		i.addEventListener("mousedown", (e) => {
+			a(e) && e.preventDefault();
+		}), i.addEventListener("auxclick", (e) => {
+			a(e) && document.dispatchEvent(new CustomEvent("sn_frame_middleclick", { detail: {
+				altKey: e.altKey,
+				ctrlKey: e.ctrlKey,
+				metaKey: e.metaKey,
+				shiftKey: e.shiftKey
+			} }));
+		}), i.addEventListener("wheel", (e) => {
+			T(e.target) ? this.hook.onNative() : document.dispatchEvent(new CustomEvent("sn_frame_wheel", { detail: {
+				deltaX: e.deltaX,
+				deltaY: e.deltaY,
+				altKey: e.altKey,
+				ctrlKey: e.ctrlKey,
+				metaKey: e.metaKey,
+				shiftKey: e.shiftKey
+			} }));
+		}, { passive: !0 }), i.addEventListener("submit", (e) => {
+			let t = e.target, { submitter: n } = e;
+			(n?.getAttribute("formmethod") || (t.getAttribute("method") ?? "")).toLowerCase() === "dialog" || t.getAttribute("action") || n?.getAttribute("formaction") || e.preventDefault();
+		});
 	}
 	static #d(e, t) {
 		for (let n of e.body.querySelectorAll("input, select, button, textarea")) n.disabled = t;
@@ -207,6 +228,10 @@ var le = class e {
 		};
 	}
 	#p = Object.create(null);
+	clearDomLsn() {
+		for (let e of Object.keys(this.#p)) this.resvDom("", e, !0, !1, () => {});
+	}
+	#m = !1;
 	resvDom(e, t, n, r, i) {
 		for (let { el: e, ev: n, fnc: r } of this.#p[t] ?? []) e.removeEventListener(n, r);
 		if (delete this.#p[t], n) return [];
@@ -218,7 +243,30 @@ var le = class e {
 		let c = s[0].type || "", l = c === "checkbox" || c === "range" ? ["input"] : c === "text" || c === "textarea" ? ["input", "change"] : ["click", "keydown"], u = [];
 		for (let e of s) for (let t of l) {
 			let n = (n) => {
-				this.getDisabled(a) || (t !== "keydown" || n.key === "Enter") && (t === "keydown" && (n.stopImmediatePropagation(), n.preventDefault()), i(e));
+				if (!this.getDisabled(a) && (t !== "keydown" || n.key === "Enter")) {
+					if (t === "keydown") {
+						n.stopImmediatePropagation(), n.preventDefault();
+						let { repeat: t } = n;
+						if (a === "") {
+							let n = e.control ?? e, r = n;
+							if (!n.matches(":disabled") && (r.type === "checkbox" || r.type === "radio" && !r.checked)) {
+								r.checked = r.type === "radio" || !r.checked;
+								for (let e of ["input", "change"]) r.dispatchEvent(new Event(e, { bubbles: !0 }));
+							}
+							i(e, n, t);
+							return;
+						}
+						this.#m = t;
+						try {
+							typeof e.click == "function" ? e.click() : e.dispatchEvent(new MouseEvent("click", {
+								bubbles: !0,
+								cancelable: !0
+							}));
+						} finally {
+							this.#m = !1;
+						}
+					} else i(e, n.target, this.#m);
+				}
 			};
 			e.addEventListener(t, n), u.push({
 				el: e,
@@ -233,10 +281,10 @@ var le = class e {
 		if (r.length === 0 && t) throw `[set_focus] HTML内にセレクタ（${n}）に対応する要素が見つかりません。存在しない場合を許容するなら、need_err=false と指定してください`;
 		return r;
 	}
-	static #m(e) {
+	static #h(e) {
 		return e.slice(0, e.lastIndexOf("/") + 1);
 	}
-	async #h(e, t) {
+	async #g(e, t) {
 		if (!t) return "";
 		if (t.startsWith("userdata:/")) return this.getUserData(t.replace(/\?.*$/, "")) ?? "";
 		if (/^(?:[a-z][a-z\d+\-.]*:|\/)/i.test(t)) return t;
@@ -252,10 +300,10 @@ var le = class e {
 			return console.error(`フレーム内の画像を読めません src:${t}`, e), n();
 		}
 	}
-	static #g = /\s(?:src|href)=(["'])(\S+?)\1/g;
-	static #_(t, n) {
-		let r = e.#m(n);
-		return t.replaceAll(e.#g, (e, t, n) => e.replace(t + n + t, () => t + ae(n, r) + t));
+	static #_ = /\s(?:src|href)=(["'])(\S+?)\1/g;
+	static #v(t, n) {
+		let r = e.#h(n);
+		return t.replaceAll(e.#_, (e, t, n) => e.replace(t + n + t, () => t + ae(n, r) + t));
 	}
 }, ue = class {
 	#e = Object.create(null);
@@ -3922,19 +3970,19 @@ var Bc = class _ {
 	sys;
 	#e;
 	constructor(e) {
-		this.sys = e, this.#x = new ee(e, ""), this.#I = new le((t, n) => e.cfg.searchPath(t, n), (t, n) => e.fetch(t, n), (t, n) => e.dec(t, n), (t) => e.decAB(t), e.crypto, (e) => this.#x.getFile(e), {
-			isRsvKey: (e) => this.#r?.getEvent(e) !== void 0,
+		this.sys = e, this.#S = new ee(e, ""), this.#z = new le((t, n) => e.cfg.searchPath(t, n), (t, n) => e.fetch(t, n), (t, n) => e.dec(t, n), (t) => e.decAB(t), e.crypto, (e) => this.#S.getFile(e), {
+			isRsvKey: (e) => this.hasEvent(e),
 			onNative: () => this.cancelAuto()
 		}), this.#e = document.createElement("span"), this.#e.hidden = !0, this.#e.textContent = "", this.#e.style.cssText = `	z-index: ${2 ** 53 - 1};
 			position: absolute; left: 0; top: 0;
 			color: black;
-			background-color: rgba(255, 255, 255, 0.7);`, document.body.appendChild(this.#e), this.#t.trace = (e) => this.#At(e), this.#t.log = (e) => this.#Mt(e, this.#r?.fn ?? "", this.#r?.lineNum ?? NaN);
+			background-color: rgba(255, 255, 255, 0.7);`, document.body.appendChild(this.#e), this.#t.trace = (e) => this.#Vt(e), this.#t.log = (e) => this.#Ut(e, this.#r?.fn ?? "", this.#r?.lineNum ?? NaN);
 	}
 	destroy() {
-		this.#P = !0, ++this.#ft, this.#s.abort(), this.cancelAuto(), clearTimeout(this.#ce), clearTimeout(this.#me), clearTimeout(this.#ye), this.#ze(() => !0);
-		for (let { tw: e } of Object.values(this.#Se)) e.kill();
-		for (let { tw: e } of Object.values(this.#Ye)) e.kill();
-		this.#z.stopAll(), this.#ee = void 0, this.#e.remove(), this.#L.destroy(), g.clear();
+		this.#L = !0, ++this.#Ct, this.#s.abort(), this.cancelAuto(), this.#S.destroy(), clearTimeout(this.#_e), clearTimeout(this.#Ce), clearTimeout(this.#Oe), this.#Je(() => !0);
+		for (let { tw: e } of Object.values(this.#je)) e.kill();
+		for (let { tw: e } of Object.values(this.#it)) e.kill();
+		this.#H.stopAll(), this.#oe = void 0, this.#e.remove(), this.#B.destroy(), g.clear(), this.#z.clearDomLsn();
 	}
 	attachTsx(e, t, n) {
 		this.$trgNext = e, this.$fncs = t, this.#t = n, this.#t.title = ({ text: e }) => {
@@ -3955,40 +4003,41 @@ var Bc = class _ {
 		this.#o(e).catch(this.#i);
 	}
 	async #o(t) {
-		let n = await this.#j(t);
+		let n = await this.#P(t);
 		if (this.#r) this.#r.switchScript(n);
 		else {
 			let t = this.#r = new e(n);
-			this.#m(t);
+			this.#h(t);
 			let { init: r, debug: i } = this.sys.cfg.oCfg;
 			t.setCfgInit(r), t.setDebugLog(i), i.variable && sessionStorage.clear(), this.#c(), t.defSetTrigger("sys:sn.sound.global_volume", (e) => {
-				this.#z.setGlobalVol(Number(e)), this.#V();
+				this.#H.setGlobalVol(Number(e)), this.#W();
 			}), t.defSetTriggerSoundVol((e, n) => {
 				let r = Number(t.getVal(`save:const.sn.sound.${e}.volume`) ?? 1);
-				this.#Ze(e, r * Number(n));
-			}), t.defSetTrigger("sys:sn.sound.movie_volume", () => this.#V()), t.defSetTrigger("save:sn.userFnTail", (e) => {
+				this.#ot(e, r * Number(n));
+			}), t.defSetTrigger("sys:sn.sound.movie_volume", () => this.#W()), t.defSetTrigger("save:sn.userFnTail", (e) => {
 				let t = String(e);
 				if (t.includes("@")) throw "この変数では文字「@」は禁止です";
 				this.sys.cfg.userFnTail = t;
-			}), await this.#C(t), fe(this.sys.cfg);
+			}), await this.#w(t), fe(this.sys.cfg);
 		}
-		this.go = () => this.#G(), this.$trgNext();
+		this.go = () => this.#Z(), this.$trgNext();
 	}
 	#s = new AbortController();
 	#c() {
 		let { signal: e } = this.#s;
 		globalThis.addEventListener("languagechange", () => {
-			this.#u("sn:chgNavLang");
+			this.#d("sn:chgNavLang");
 		}, { signal: e }), globalThis.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
-			this.#u("sn:chgDarkMode");
+			this.#d("sn:chgDarkMode");
 		}, { signal: e });
 	}
 	#l = {};
-	#u(e) {
-		return clearTimeout(this.#l[e]), this.#P ? !1 : this.#it || this.#q || this.#Y || this.#F || this.#ee && !this.#ee.bypassOnCall ? (this.#l[e] = setTimeout(() => this.#u(e), 100), !1) : this.fireEvent(e);
-	}
+	#u = /* @__PURE__ */ new WeakMap();
 	#d(e) {
-		let t = this.sys.cfg.oCfg.save_ns, { tmp: n, game: r, sys: i, mp: a } = e.dumpVars(), { mark: o, kidoku: s } = this.#x.data;
+		return clearTimeout(this.#l[e]), this.#L ? !1 : this.#J || this.#te || this.#R || this.#oe && !this.#oe.bypassOnCall ? (this.#l[e] = setTimeout(() => this.#d(e), 100), !1) : this.fireEvent(e);
+	}
+	#f(e) {
+		let t = this.sys.cfg.oCfg.save_ns, { tmp: n, game: r, sys: i, mp: a } = e.dumpVars(), { mark: o, kidoku: s } = this.#S.data;
 		try {
 			for (let [e, c] of Object.entries({
 				sys: i,
@@ -4002,18 +4051,18 @@ var Bc = class _ {
 			console.warn(`debug.variable の書き出しに失敗しました ${String(e)}`);
 		}
 	}
-	#f = {};
-	#p(e, t) {
+	#p = {};
+	#m(e, t) {
 		setTimeout(() => {
-			if (!this.#P) for (let n of this.#B?.querySelectorAll("[data-page] [data-lay-txt]") ?? []) {
+			if (!this.#L) for (let n of this.#U?.querySelectorAll("[data-page] [data-lay-txt]") ?? []) {
 				let r = `layer=${n.dataset.layTxt ?? ""} page=${n.closest("[data-page]")?.dataset.page ?? ""}`, i = n.innerHTML;
-				if (this.#f[r] === i || (this.#f[r] = i, n.textContent === "")) continue;
+				if (this.#p[r] === i || (this.#p[r] = i, n.textContent === "")) continue;
 				let a = `dumpHtm ${r}(fn=${e} line=${String(t)})`;
 				this.sys.outputFile(this.sys.path_downloads + a + ".htm", `<!doctype html><html><head><meta charset=utf-8><title>${a}</title>\n<h1>${a}</h1>\n${i.replaceAll(/(<\/?ruby>)/g, "\n$1\n").replaceAll(/<(br|\/span)>/g, "<$1>\n")}`);
 			}
 		}, 100);
 	}
-	#m(e) {
+	#h(e) {
 		let { oCfg: t } = this.sys.cfg, n = {
 			"const.sn.config.window.width": () => u.stageW,
 			"const.sn.config.window.height": () => u.stageH,
@@ -4027,14 +4076,14 @@ var Bc = class _ {
 			"const.sn.isDbg": () => u.isDbg,
 			"const.sn.isDebugger": () => this.sys.isDebugger,
 			"const.sn.isPackaged": () => u.isPackaged,
-			"const.sn.isFirstBoot": () => this.#S,
-			"const.sn.needClick2Play": () => this.#z.needClick2Play(),
-			"const.sn.sound.codecs": () => this.#z.codecs(),
-			"const.sn.bookmark.json": () => this.#x.bookmarkJson(),
+			"const.sn.isFirstBoot": () => this.#C,
+			"const.sn.needClick2Play": () => this.#H.needClick2Play(),
+			"const.sn.sound.codecs": () => this.#H.codecs(),
+			"const.sn.bookmark.json": () => this.#S.bookmarkJson(),
 			"const.sn.isDarkMode": () => globalThis.matchMedia("(prefers-color-scheme: dark)").matches,
 			"const.sn.platform": () => globalThis.navigator.userAgent,
-			"const.sn.isPaging": () => this.#h.isPaging,
-			"const.sn.aPageLog": () => this.#h.json()
+			"const.sn.isPaging": () => this.#g.isPaging,
+			"const.sn.aPageLog": () => this.#g.json()
 		};
 		for (let [t, r] of Object.entries(n)) e.defBuiltin(t, r);
 		e.defBuiltin("const.sn.lay", () => {
@@ -4071,144 +4120,150 @@ var Bc = class _ {
 			return JSON.stringify(r);
 		});
 	}
-	#h = new ie(() => this.sys.cfg.oCfg.log.max_len);
-	#g;
-	#_ = [];
-	#v = !1;
-	#y() {
-		this.$fncs.setReadBack(this.#h.isPaging || this.#v), this.$fncs.setStyPaging(String(this.#r?.getVal("save:const.sn.styPaging") ?? "") || "color: yellow; text-shadow: 1px 1px 0 #000, -1px 1px 0 #000, 1px -1px 0 #000, -1px -1px 0 #000;");
+	#g = new ie(() => this.sys.cfg.oCfg.log.max_len);
+	#_;
+	#v = [];
+	#y = !1;
+	#b() {
+		this.$fncs.setReadBack(this.#g.isPaging || this.#y), this.$fncs.setStyPaging(String(this.#r?.getVal("save:const.sn.styPaging") ?? "") || "color: yellow; text-shadow: 1px 1px 0 #000, -1px 1px 0 #000, 1px -1px 0 #000, -1px -1px 0 #000;");
 	}
 	page(e) {
-		this.#q || this.#Y || (this.#q = !0, this.#b(e).catch(this.#i));
+		this.#J || this.#te || (this.#$ = !0, this.#x(e).catch(this.#i));
 	}
-	async #b(e) {
-		this.#J = !0;
+	async #x(e) {
+		this.#ee = !0;
 		let t = this.#r;
-		if (!t) this.#$();
+		if (!t) this.#ae();
 		else {
 			try {
-				let n = this.#h.move(e);
+				let n = this.#g.move(e);
 				if (!n) {
-					this.#y(), this.#$();
+					this.#b(), this.#ae();
 					return;
 				}
-				this.#v = !0, this.#y();
-				let r = this.sys.crypto ? await this.#dt(n.mark.sPages, "page", !0) : n.mark.sPages;
-				if (this.#P) return;
+				this.#y = !0, this.#b();
+				let r = this.sys.crypto ? await this.#St(n.mark.sPages, "page", !0) : n.mark.sPages;
+				if (this.#L) return;
 				t.restoreMarkPart({
 					...n.mark,
 					hLayCls: zc(r)
-				}), this.$fncs.setAutowc(t.nowAutowc()), t.clearOnResume = n.clearOnResume, this.#pt(r), this.#L.setPageState(this.$fncs.getForeIdx(), !1), this.#L.playback(n.mark.hPlgLay, []), this.#K = !1, this.#g = void 0, t.switchScript(await this.#j(n.fn), "", n.idx);
+				}), this.$fncs.setAutowc(t.nowAutowc()), t.clearOnResume = n.clearOnResume, this.#wt(r), this.#B.setPageState(this.$fncs.getForeIdx(), !1), this.#B.playback(n.mark.hPlgLay, []), this.#Q = !1, this.#_ = void 0, t.switchScript(await this.#P(n.fn), "", n.idx);
 			} catch (e) {
-				this.#v = !1, this.#$(), this.myTrace(`[page] ${String(e)}`, "ET");
+				this.#y = !1, this.#ae(), this.myTrace(`[page] ${String(e)}`, "ET");
 				return;
 			}
-			this.#$(), this.#G();
+			this.#ae(), this.#Z();
 		}
 	}
-	#x;
-	#S = !0;
-	async #C(e) {
-		this.#x = new ee(this.sys, this.sys.cfg.oCfg.save_ns);
+	#S;
+	#C = !0;
+	async #w(e) {
+		this.#S = new ee(this.sys, this.sys.cfg.oCfg.save_ns);
 		try {
-			this.#S = await this.#x.load();
+			this.#C = await this.#S.load();
 		} catch (e) {
-			this.myTrace(`セーブデータを読めません。初期状態で起動し、今回は保存しません ${String(e)}`, "E"), this.#S = !0;
+			this.myTrace(`セーブデータを読めません。初期状態で起動し、今回は保存しません ${String(e)}`, "E"), this.#C = !0;
 		}
-		for (let e of [this.sys.storeNotice, this.#x.notice]) e && this.myTrace(e, "W");
-		this.sys.storeNotice = "", this.#S ? e.setKidoku(this.#x.data.kidoku) : (e.setSys(this.#x.data.sys), e.setKidoku(this.#x.data.kidoku), this.#w(e)), e.setValNochk("sys:const.sn.cfg.ns", this.sys.cfg.oCfg.save_ns), this.#D(e), this.#T = !0, this.#O();
+		for (let e of [this.sys.storeNotice, this.#S.notice]) e && this.myTrace(e, "W");
+		this.sys.storeNotice = "", this.#C ? e.setKidoku(this.#S.data.kidoku) : (e.setSys(this.#S.data.sys), e.setKidoku(this.#S.data.kidoku), this.#T(e)), e.setValNochk("sys:const.sn.cfg.ns", this.sys.cfg.oCfg.save_ns), this.#O(e), this.#E = !0, this.#k();
 	}
-	#w(e) {
-		this.#z.setGlobalVol(Number(e.getVal("sys:sn.sound.global_volume") ?? 1)), this.#V();
+	#T(e) {
+		this.#H.setGlobalVol(Number(e.getVal("sys:sn.sound.global_volume") ?? 1)), this.#W();
 	}
-	#T = !1;
-	#E;
+	#E = !1;
+	#D;
 	setWinInf(e, t, n, r) {
-		this.#E = [
+		this.#D = [
 			e,
 			t,
 			n,
 			r
 		];
 		let i = this.#r;
-		i && this.#T && (this.#D(i), this.#O());
+		i && this.#E && (this.#O(i), this.#k());
 	}
-	#D(e) {
-		if (!this.#E) return;
-		let [t, n, r, i] = this.#E;
+	#O(e) {
+		if (!this.#D) return;
+		let [t, n, r, i] = this.#D;
 		e.setValNochk("sys:const.sn.nativeWindow.x", t), e.setValNochk("sys:const.sn.nativeWindow.y", n), e.setValNochk("sys:const.sn.nativeWindow.w", r), e.setValNochk("sys:const.sn.nativeWindow.h", i);
 	}
-	#O() {
-		let e = this.#r;
-		e && (this.#x.data.sys = e.cloneSys(), this.#x.data.kidoku = e.getKidoku(), this.sys.cfg.oCfg.debug.variable && this.#d(e), this.#x.flush());
+	#k() {
+		this.#A() && this.#S.flush();
 	}
-	#k(e = {}, t = this.#r.nowMarkPart()) {
+	#A() {
+		let e = this.#r;
+		return e ? (this.#S.data.sys = e.cloneSys(), this.#S.data.kidoku = e.getKidoku(), this.sys.cfg.oCfg.debug.variable && this.#f(e), !0) : !1;
+	}
+	async #j() {
+		await Promise.resolve(), this.#S.flushRsv(), await this.#S.flushed(), this.sys.close();
+	}
+	#M(e = {}, t = this.#r.nowMarkPart()) {
 		return {
 			...t,
 			sPages: this.$fncs.getPagesJson(),
-			hPlgLay: this.#L.record(this.#le ? {
-				aLayNm: this.#ue,
+			hPlgLay: this.#B.record(this.#ve ? {
+				aLayNm: this.#ye,
 				oldForeIdx: this.$fncs.getForeIdx()
 			} : void 0),
 			json: e
 		};
 	}
-	#A;
-	async #j(e) {
-		return this.#n[e] ??= new n(e, await this.#kt(e), this.#N());
+	#N;
+	async #P(e) {
+		return this.#n[e] ??= new n(e, await this.#Bt(e), this.#I());
 	}
-	#M;
-	#N() {
-		if (this.#M) return this.#M;
-		let e = this.#M = new i(this.sys.cfg);
+	#F;
+	#I() {
+		if (this.#F) return this.#F;
+		let e = this.#F = new i(this.sys.cfg);
 		return e.setEscape(this.sys.cfg.oCfg.init.escape), r(this.sys.cfg.oCfg.init.escape), e;
 	}
 	go() {}
-	#P = !1;
+	#L = !1;
 	resumePlg() {
-		this.#P || (this.#q = !1, this.#G());
+		this.#L || (this.#$ = !1, this.#Z());
 	}
 	navigateTo(e) {
-		globalThis.open(e, "_blank");
+		this.sys.openURL(e);
 	}
 	jumpToLabelAndGo(e, t, n = "", r) {
-		this.#J || this.#Y || this.#U || (this.#r?.setValNochk("tmp:sn.eventArg", r ?? ""), this.#r?.setValNochk("tmp:sn.eventLabel", e), this.#W(e, t, n).catch(this.#i));
+		this.#ee || this.#te || this.#J || (this.#r?.setValNochk("tmp:sn.eventArg", r ?? ""), this.#r?.setValNochk("tmp:sn.eventLabel", e), this.#X(e, t, n).catch(this.#i));
 	}
-	#F = !1;
+	#R = !1;
 	hoverCall(e, t = "") {
 		let n = this.#r;
-		n && e && (this.#F || this.#it || this.#q || this.#Y || this.#U || this.#ee && !this.#ee.bypassOnCall || (this.#F = !0, n.setValNochk("tmp:sn.eventArg", ""), n.setValNochk("tmp:sn.eventLabel", e), this.#W(e, !0, t).catch(this.#i).finally(() => {
-			this.#F = !1;
+		n && e && (this.#R || this.#pt || this.#$ || this.#te || this.#q || this.#oe && !this.#oe.bypassOnCall || (this.#R = !0, n.setValNochk("tmp:sn.eventArg", ""), n.setValNochk("tmp:sn.eventLabel", e), this.#X(e, !0, t).catch(this.#i).finally(() => {
+			this.#R = !1;
 		})));
 	}
-	#I;
+	#z;
 	attachFrameBox(e) {
-		this.#I.attachBox(e);
+		this.#z.attachBox(e);
 	}
-	#L = new ue();
+	#B = new ue();
 	attachPlgBox(e, t, n) {
-		this.#L.attachBox(e, t, n);
+		this.#B.attachBox(e, t, n);
 	}
 	getVal(e, t) {
 		return this.#r?.getVal(e) ?? t;
 	}
-	#R(e) {
+	#V(e) {
 		let t = this.$fncs.getForeIdx();
 		return e === "fore" ? t : 1 - t;
 	}
-	#z = new ye((e, t) => this.myTrace(e, t), (e, t) => this.sys.fetch(e, t), (e) => this.sys.decAB(e));
+	#H = new ye((e, t) => this.myTrace(e, t), (e, t) => this.sys.fetch(e, t), (e) => this.sys.decAB(e));
 	unlockAudio() {
-		this.#z.unlock();
+		this.#H.unlock();
 	}
 	needClick2Play() {
-		return this.#z.needClick2Play();
+		return this.#H.needClick2Play();
 	}
 	playButtonSe(e, t) {
 		if (!e) return;
-		let n = this.#Ct("button", e);
+		let n = this.#Pt("button", e);
 		if (!n) return;
 		let r = Number(this.#r?.getVal(`sys:const.sn.sound.${t}.volume`) ?? 1);
-		this.#z.play(t, n, {
+		this.#H.play(t, n, {
 			loop: !1,
 			volume: r,
 			speed: 1,
@@ -4218,23 +4273,23 @@ var Bc = class _ {
 			ret_ms: 0
 		}).catch(this.#i);
 	}
-	#B;
+	#U;
 	attachStageBox(e) {
-		this.#B = e;
+		this.#U = e;
 	}
 	getMovieVolume() {
 		let e = Number(this.#r?.getVal("sys:sn.sound.movie_volume") ?? 1) * Number(this.#r?.getVal("sys:sn.sound.global_volume") ?? 1);
 		return e < 0 ? 0 : e > 1 ? 1 : e;
 	}
-	#V() {
-		let e = this.#B;
+	#W() {
+		let e = this.#U;
 		if (!e) return;
 		let t = this.getMovieVolume();
 		for (let n of e.querySelectorAll("video")) n.volume = t;
 	}
-	#H = /* @__PURE__ */ new Set();
+	#G = /* @__PURE__ */ new Set();
 	fireFullScrKey(e) {
-		return this.#H.has(e) ? (this.$fncs.toggleFullScr(), !0) : !1;
+		return this.#G.has(e) ? (this.$fncs.toggleFullScr(), !0) : !1;
 	}
 	setFullScr(e) {
 		this.#r?.setFullScr(e);
@@ -4245,26 +4300,40 @@ var Bc = class _ {
 	clearKeyDown() {
 		this.#r?.clearKeyDown();
 	}
+	hasEvent(e) {
+		return !this.#K(e) && !!this.#r?.getEvent(e);
+	}
+	#K(e) {
+		return this.#g.isPaging && this.#v.length > 0 && !this.#v.includes(e);
+	}
+	isUrlEvent(e) {
+		return this.hasEvent(e) && !!this.#r?.getEvent(e)?.url;
+	}
 	fireEvent(e) {
 		let t = this.#r;
-		if (this.#Y) return !0;
-		if (!t || this.#J || this.#h.isPaging && this.#_.length > 0 && !this.#_.includes(e)) return !1;
-		let n = t.beginEvent(e);
-		return n ? n.url ? (this.navigateTo(n.url), !0) : (this.jumpToLabelAndGo(n.label, n.call, n.fn, n.arg), !0) : !1;
+		if (this.#te) return !0;
+		if (!t || this.#ee || this.#K(e)) return !1;
+		let n = this.#J ? t.getEvent(e) : void 0;
+		if (n) return n.url && this.navigateTo(n.url), !0;
+		let r = t.beginEvent(e);
+		return r ? r.url ? (this.navigateTo(r.url), !0) : (this.jumpToLabelAndGo(r.label, r.call, r.fn, r.arg), !0) : !1;
 	}
-	#U = !1;
-	async #W(e, t, n) {
+	#q = !1;
+	get #J() {
+		return this.#pt || this.#$ || this.#q || this.#oe !== void 0 && this.#oe === this.#Y;
+	}
+	#Y;
+	async #X(e, t, n) {
 		let r = this.#r;
 		if (r) {
-			this.#K = !1;
 			try {
 				if (n && (n !== r.fn || !e)) {
-					this.#U = !0;
+					this.#q = !0;
 					let i;
 					try {
-						i = await this.#j(n);
+						i = await this.#P(n);
 					} finally {
-						this.#U = !1;
+						this.#q = !1;
 					}
 					t ? r.callToScript(i, e) : r.switchScript(i, e);
 				} else t ? r.callToLabel(e) : r.jumpToLabel(e);
@@ -4272,137 +4341,143 @@ var Bc = class _ {
 				this.myTrace(`[button]/[event] ジャンプ先エラー fn:${n || r.fn} ${String(e)}`, "ET");
 				return;
 			}
-			this.#ee?.bypassOnCall && (this.#ee = void 0), this.#G(!0);
+			this.#Q = !1, this.#oe?.bypassOnCall ? this.#oe = void 0 : this.#oe && !this.#oe.canskip && (this.#Y = this.#oe), this.#Z(!0);
 		}
 	}
-	#G(e = !1) {
-		if (this.#Y) {
-			this.#X = this.#X === !0 || e;
+	#Z(e = !1) {
+		if (this.#te) {
+			this.#ne = this.#ne === !0 || e;
 			return;
 		}
-		if (this.#U || this.#K) return;
-		let t = this.#ee;
-		this.#F && !e || (t && !(e && t.bypassOnCall) ? t.canskip && t.skip() : this.#q || this.#ot().catch(this.#i));
+		if (this.#q || this.#Q) return;
+		let t = this.#oe;
+		t && !(e && t.bypassOnCall) ? t.canskip && t.skip() : this.#$ || this.#_t().catch(this.#i);
 	}
-	#K = !1;
-	#q = !1;
-	#J = !1;
-	#Y = !1;
-	#X;
-	async #Z() {
-		for (this.#Y = !0; (this.#it || this.#q) && !this.#P;) await new Promise((e) => setTimeout(e, 20));
+	#Q = !1;
+	#$ = !1;
+	#ee = !1;
+	#te = !1;
+	#ne;
+	async #re() {
+		for (this.#te = !0; (this.#pt || this.#$) && !this.#L;) await new Promise((e) => setTimeout(e, 20));
 	}
-	#Q() {
-		this.#Y = !1;
-		let e = this.#X;
-		this.#X = void 0, e !== void 0 && this.#G(e);
+	#ie() {
+		this.#te = !1;
+		let e = this.#ne;
+		this.#ne = void 0, e !== void 0 && this.#Z(e);
 	}
-	#$() {
-		this.#q = !1, this.#J = !1;
+	#ae() {
+		this.#$ = !1, this.#ee = !1;
 	}
-	#ee;
-	#te(e) {
-		e ? (this.#ee = e, this.#Rt(!0)) : this.#ne();
+	#oe;
+	#se(e) {
+		e ? (e.canskip || (this.#mt = 0), this.#oe = e, this.#Yt(!0)) : this.#le();
 	}
-	#ne() {
-		let e = this.#ft;
-		setTimeout(() => {
-			e === this.#ft && this.#G();
+	#ce = 0;
+	#le() {
+		let e = this.#Ct, t = this.#gt = this.#ht;
+		++this.#ce, setTimeout(() => {
+			--this.#ce, e === this.#Ct && t === this.#ht && this.#Z();
 		}, 0);
 	}
-	#re(e, t, n) {
-		let r = this.#ee;
-		r?.kind === e && r.key === t && (this.#ee = void 0, n ? this.#ne() : this.#G());
+	#ue(e, t, n) {
+		let r = this.#oe;
+		r?.kind === e && r.key === t && (this.#oe = void 0, n ? this.#le() : this.#Z());
 	}
-	#ie;
-	#ae;
-	#oe(e, t) {
-		clearTimeout(this.#ie), this.#ae = void 0, this.$fncs.setSkipping(e === "skip"), this.$fncs.isTyping() ? this.#ae = {
+	#de;
+	#fe;
+	isKeyRepeat = !1;
+	#pe = !1;
+	get #me() {
+		return this.#pe || this.isKeyRepeat;
+	}
+	#he(e, t) {
+		clearTimeout(this.#de), this.#fe = void 0, this.#pe = e === "skip", this.$fncs.setSkipping(this.#pe), this.$fncs.isTyping() ? this.#fe = {
 			mode: e,
 			msec: t
-		} : this.#se(e, t);
+		} : this.#ge(e, t);
 	}
-	#se(e, t) {
-		this.#ie = setTimeout(() => {
-			this.#ie = void 0, e === "skip" && this.$fncs.requestSkip(), this.#G();
+	#ge(e, t) {
+		this.#de = setTimeout(() => {
+			this.#de = void 0, e === "skip" && this.$fncs.requestSkip(), this.#Z();
 		}, t);
 	}
 	onTypingDone() {
-		if (!this.#ae) return;
-		let { mode: e, msec: t } = this.#ae;
-		this.#ae = void 0, this.#se(e, t);
+		if (!this.#fe) return;
+		let { mode: e, msec: t } = this.#fe;
+		this.#fe = void 0, this.#ge(e, t);
 	}
 	get isAutoPending() {
-		return this.#ae !== void 0 || this.#ie !== void 0;
+		return this.#fe !== void 0 || this.#de !== void 0;
 	}
 	cancelAuto() {
-		clearTimeout(this.#ie), this.#ie = void 0, this.#ae = void 0, this.$fncs?.setSkipping(!1), this.#r?.cancelAutoSkip();
+		clearTimeout(this.#de), this.#de = void 0, this.#fe = void 0, this.#pe = !1, this.$fncs?.setSkipping(!1), this.#r?.cancelAutoSkip();
 	}
-	#ce;
-	#le = !1;
-	#ue = null;
-	#de(e, t) {
-		clearTimeout(this.#ce), this.#le = e > 0, this.#ue = t, this.#ce = this.#le ? setTimeout(() => this.#fe(), e) : void 0, this.#le && this.#L.setPageState(this.$fncs.getForeIdx(), !0);
+	#_e;
+	#ve = !1;
+	#ye = null;
+	#be(e, t) {
+		clearTimeout(this.#_e), this.#ve = e > 0, this.#ye = t, this.#_e = this.#ve ? setTimeout(() => this.#xe(), e) : void 0, this.#ve && this.#B.setPageState(this.$fncs.getForeIdx(), !0);
 	}
-	#fe(e = !1) {
-		clearTimeout(this.#ce), this.#ce = void 0;
-		let t = this.#le;
-		this.#le = !1;
+	#xe(e = !1) {
+		clearTimeout(this.#_e), this.#_e = void 0;
+		let t = this.#ve;
+		this.#ve = !1;
 		let n = this.$fncs.getForeIdx();
-		this.$fncs.finishTrans(), t && (e || this.#r?.finishTransTxt(), this.#L.finishTrans(this.#ue, n, [])), this.#re("trans", void 0, !1);
+		this.$fncs.finishTrans(), t && (e || this.#r?.finishTransTxt(), this.#B.finishTrans(this.#ye, n, [])), this.#ue("trans", void 0, !1);
 	}
-	#pe(e) {
-		this.#te(this.#le ? {
+	#Se(e) {
+		this.#se(this.#ve ? {
 			kind: "trans",
 			key: void 0,
 			canskip: e,
 			bypassOnCall: !1,
 			skip: () => {
-				this.#fe(), this.$fncs.requestSkip();
+				this.#xe(), this.$fncs.requestSkip();
 			}
 		} : void 0);
 	}
-	#me;
-	#he = !1;
-	#ge(e) {
-		clearTimeout(this.#me), this.#he = !0, this.#me = setTimeout(() => this.#_e(), e.msec), this.$fncs.startQuake({
+	#Ce;
+	#we = !1;
+	#Te(e) {
+		clearTimeout(this.#Ce), this.#we = !0, this.#Ce = setTimeout(() => this.#Ee(), e.msec), this.$fncs.startQuake({
 			hmax: e.hmax,
 			vmax: e.vmax
 		});
 	}
-	#_e() {
-		clearTimeout(this.#me), this.#me = void 0, this.#he = !1, this.$fncs.finishQuake(), this.#re("quake", void 0, !1);
+	#Ee() {
+		clearTimeout(this.#Ce), this.#Ce = void 0, this.#we = !1, this.$fncs.finishQuake(), this.#ue("quake", void 0, !1);
 	}
-	#ve(e) {
-		this.#te(this.#he ? {
+	#De(e) {
+		this.#se(this.#we ? {
 			kind: "quake",
 			key: void 0,
 			canskip: e,
 			bypassOnCall: !1,
-			skip: () => this.#_e()
+			skip: () => this.#Ee()
 		} : void 0);
 	}
-	#ye;
-	#be(e, t) {
-		clearTimeout(this.#ye), this.#ye = setTimeout(() => this.#xe(), Math.max(0, e)), this.#te({
+	#Oe;
+	#ke(e, t) {
+		clearTimeout(this.#Oe), this.#Oe = setTimeout(() => this.#Ae(), Math.max(0, e)), this.#se({
 			kind: "wait",
 			key: void 0,
 			canskip: t,
 			bypassOnCall: !1,
-			skip: () => this.#xe()
+			skip: () => this.#Ae()
 		});
 	}
-	#xe() {
-		clearTimeout(this.#ye), this.#ye = void 0, this.#re("wait", void 0, !1);
+	#Ae() {
+		clearTimeout(this.#Oe), this.#Oe = void 0, this.#ue("wait", void 0, !1);
 	}
-	#Se = Object.create(null);
-	#Ce(e) {
-		let t = this.$fncs.getLaySty(e.nm, e.page), { from: n, aTo: r, aPrp: i } = _.#Te(e, (e) => {
+	#je = Object.create(null);
+	#Me(e) {
+		let t = this.$fncs.getLaySty(e.nm, e.page), { from: n, aTo: r, aPrp: i } = _.#Pe(e, (e) => {
 			let n = t[e] ?? o[e];
 			if (n === void 0) throw `[tsy] ${e} は [lay ${e}=…] で寸法を明示したレイヤにしか使えません`;
 			return n;
 		}), a = [e.hTo, ...e.aPath ?? []], s = (e) => i.includes(e) && a.some((t) => t[e] && !t[e].rel), c = s("left"), l = s("top"), u = c ? l ? "xy" : "x" : l ? "y" : void 0;
-		this.#Ee(e, n, r, () => {
+		this.#Fe(e, n, r, () => {
 			let t = {};
 			for (let e of i) Object.assign(t, { [e]: n[e] });
 			this.$fncs.chgLay({
@@ -4422,15 +4497,15 @@ var Bc = class _ {
 			});
 		} : void 0);
 	}
-	#we(e) {
-		let t = this.#I.getSty(e.id), { from: n, aTo: r, aPrp: i } = _.#Te(e, (e) => t[e] ?? 0);
-		this.#Ee(e, n, r, () => {
+	#Ne(e) {
+		let t = this.#z.getSty(e.id), { from: n, aTo: r, aPrp: i } = _.#Pe(e, (e) => t[e] ?? 0);
+		this.#Fe(e, n, r, () => {
 			let t = {};
 			for (let e of i) Object.assign(t, { [e]: n[e] });
-			this.#vt(this.#I.frame(e.id, t));
+			this.#kt(this.#z.frame(e.id, t));
 		});
 	}
-	static #Te(e, t) {
+	static #Pe(e, t) {
 		let n = [e.hTo, ...e.aPath ?? []], r = [...new Set(n.flatMap((e) => Object.keys(e)))], i = {};
 		for (let e of r) i[e] = t(e);
 		return {
@@ -4443,29 +4518,29 @@ var Bc = class _ {
 			aPrp: r
 		};
 	}
-	#Ee(e, t, n, r, i) {
+	#Fe(e, t, n, r, i) {
 		let a = e.t === "tsy" ? {
 			nm: e.nm,
 			page: e.page
 		} : {};
 		if (e.chain === e.tw_nm) throw `chain=${e.chain} に自分自身は指定できません`;
-		let o = this.#Se[e.tw_nm];
-		o?.tw.kill(), delete this.#Se[e.tw_nm];
+		let o = this.#je[e.tw_nm];
+		o?.tw.kill(), delete this.#je[e.tw_nm];
 		let s = o?.aNext ? { aNext: o.aNext } : {}, l = {};
 		for (let e of n) Object.assign(l, e);
 		let u = () => {
 			Object.assign(t, l), r(), i?.();
 		};
 		if (e.msec <= 0 && e.delay <= 0) {
-			u(), this.#De(e.tw_nm);
+			u(), this.#Ie(e.tw_nm);
 			for (let e of o?.aNext ?? []) e.tw.start();
 			return;
 		}
 		let d = c(e.ease), f = n.map((n) => {
 			let i = new Pc(t).to(n, e.msec).delay(e.delay).easing(d).repeat(e.repeat).yoyo(e.yoyo).onUpdate(r);
 			return i.onStart(() => {
-				let t = this.#Se[e.tw_nm]?.aNext;
-				this.#Se[e.tw_nm] = {
+				let t = this.#je[e.tw_nm]?.aNext;
+				this.#je[e.tw_nm] = {
 					end: u,
 					tw: i,
 					...a,
@@ -4479,8 +4554,8 @@ var Bc = class _ {
 		}
 		let p = f[0];
 		if (f[f.length - 1].onComplete(() => {
-			u(), this.#De(e.tw_nm);
-		}), this.#Se[e.tw_nm] = {
+			u(), this.#Ie(e.tw_nm);
+		}), this.#je[e.tw_nm] = {
 			end: u,
 			tw: p,
 			...a,
@@ -4489,51 +4564,51 @@ var Bc = class _ {
 			p.start();
 			return;
 		}
-		let m = this.#Se[e.chain];
+		let m = this.#je[e.chain];
 		if (!m) throw `${e.chain}は存在しない・または終了したトゥイーンです`;
 		(m.aNext ??= []).push({
 			tw_nm: e.tw_nm,
 			tw: p
 		});
 	}
-	#De(e) {
-		let { aNext: t } = this.#Se[e] ?? {};
-		delete this.#Se[e];
+	#Ie(e) {
+		let { aNext: t } = this.#je[e] ?? {};
+		delete this.#je[e];
 		for (let e of t ?? []) e.tw.start();
-		this.#re("tsy", e, !0);
+		this.#ue("tsy", e, !0);
 	}
-	#Oe(e) {
-		let t = this.#Se[e];
-		t && (t.tw.kill(), t.end()), this.#De(e);
+	#Le(e) {
+		let t = this.#je[e];
+		t && (t.tw.kill(), t.end()), this.#Ie(e);
 	}
-	#ke(e, t) {
-		for (let [n, r] of Object.entries(this.#Se)) r.nm === void 0 || e && !e.includes(r.nm) || t !== "both" && r.page !== t || this.#je(n);
+	#Re(e, t) {
+		for (let [n, r] of Object.entries(this.#je)) r.nm === void 0 || e && !e.includes(r.nm) || t !== "both" && r.page !== t || this.#Be(n);
 	}
-	#Ae() {
-		for (let [e, t] of Object.entries(this.#Se)) t.nm === void 0 && this.#je(e);
+	#ze() {
+		for (let [e, t] of Object.entries(this.#je)) t.nm === void 0 && this.#Be(e);
 	}
-	#je(e) {
-		let t = this.#Se[e];
+	#Be(e) {
+		let t = this.#je[e];
 		if (t) {
-			t.tw.kill(), delete this.#Se[e];
-			for (let e of t.aNext ?? []) this.#Se[e.tw_nm]?.tw === e.tw && this.#je(e.tw_nm);
+			t.tw.kill(), delete this.#je[e];
+			for (let e of t.aNext ?? []) this.#je[e.tw_nm]?.tw === e.tw && this.#Be(e.tw_nm);
 		}
 	}
-	#Me(e, t) {
-		this.#te(this.#Se[e] ? {
+	#Ve(e, t) {
+		this.#se(this.#je[e] ? {
 			kind: "tsy",
 			key: e,
 			canskip: t,
 			bypassOnCall: !0,
-			skip: () => this.#Oe(e)
+			skip: () => this.#Le(e)
 		} : void 0);
 	}
-	#Ne = [];
-	#Pe = 0;
-	#Fe(e) {
+	#He = [];
+	#Ue = 0;
+	#We(e) {
 		if (e.fx.time <= 0) return;
-		let t = ++this.#Pe, n = setTimeout(() => this.#Le(t), e.fx.time);
-		this.#Ne.push({
+		let t = ++this.#Ue, n = setTimeout(() => this.#Ke(t), e.fx.time);
+		this.#He.push({
 			id: t,
 			timer: n,
 			endAt: Date.now() + e.fx.time,
@@ -4543,29 +4618,29 @@ var Bc = class _ {
 			name: e.fx.name
 		});
 	}
-	#Ie(e, t) {
+	#Ge(e, t) {
 		let n = Date.now();
-		for (let r of this.#Ne) if (e(r)) {
+		for (let r of this.#He) if (e(r)) {
 			if (t) {
 				if (r.paused) continue;
 				clearTimeout(r.timer), r.paused = { remainMs: Math.max(0, r.endAt - n) };
 			} else {
 				if (!r.paused) continue;
 				let { remainMs: e } = r.paused;
-				r.paused = null, r.endAt = n + e, r.timer = setTimeout(() => this.#Le(r.id), e);
+				r.paused = null, r.endAt = n + e, r.timer = setTimeout(() => this.#Ke(r.id), e);
 			}
 		}
 	}
-	#Le(e) {
-		let t = this.#Ne.findIndex((t) => t.id === e);
+	#Ke(e) {
+		let t = this.#He.findIndex((t) => t.id === e);
 		if (t >= 0) {
-			let e = this.#Ne[t];
-			clearTimeout(e.timer), this.#Ne.splice(t, 1), this.#Re(e);
+			let e = this.#He[t];
+			clearTimeout(e.timer), this.#He.splice(t, 1), this.#qe(e);
 		}
-		let n = this.#ee, r = n?.kind === "fx" ? n.key : void 0;
-		r && (r.delete(e), r.size > 0 || this.#re("fx", r, !0));
+		let n = this.#oe, r = n?.kind === "fx" ? n.key : void 0;
+		r && (r.delete(e), r.size > 0 || this.#ue("fx", r, !0));
 	}
-	#Re(e) {
+	#qe(e) {
 		this.$fncs.chgFx({
 			aLayNm: e.aLayNm ? [...e.aLayNm] : null,
 			page: e.page,
@@ -4573,67 +4648,67 @@ var Bc = class _ {
 			names: e.name ? [e.name] : null
 		});
 	}
-	#ze(e) {
-		for (let t = this.#Ne.length; --t >= 0;) {
-			let n = this.#Ne[t];
-			e(n) && (clearTimeout(n.timer), this.#Ne.splice(t, 1));
+	#Je(e) {
+		for (let t = this.#He.length; --t >= 0;) {
+			let n = this.#He[t];
+			e(n) && (clearTimeout(n.timer), this.#He.splice(t, 1));
 		}
 	}
-	#Be(e, t, n) {
-		let r = this.#Ne.filter((n) => _.#Ve(n, e, t));
-		this.#te(r.length === 0 ? void 0 : {
+	#Ye(e, t, n) {
+		let r = this.#He.filter((n) => _.#Xe(n, e, t));
+		this.#se(r.length === 0 ? void 0 : {
 			kind: "fx",
 			key: new Set(r.map((e) => e.id)),
 			canskip: n,
 			bypassOnCall: !0,
-			skip: () => this.#He()
+			skip: () => this.#Ze()
 		});
 	}
-	static #Ve(e, t, n) {
+	static #Xe(e, t, n) {
 		return !(n && (!e.name || !n.includes(e.name)) || t && e.aLayNm && !e.aLayNm.some((e) => t.includes(e)));
 	}
-	#He() {
-		let e = this.#ee, t = e?.kind === "fx" ? e.key : void 0;
+	#Ze() {
+		let e = this.#oe, t = e?.kind === "fx" ? e.key : void 0;
 		if (t) {
 			for (let e of t) {
-				let t = this.#Ne.findIndex((t) => t.id === e);
+				let t = this.#He.findIndex((t) => t.id === e);
 				if (t >= 0) {
-					let e = this.#Ne[t];
-					clearTimeout(e.timer), this.#Ne.splice(t, 1), this.#Re(e);
+					let e = this.#He[t];
+					clearTimeout(e.timer), this.#He.splice(t, 1), this.#qe(e);
 				}
 			}
-			this.#re("fx", t, !1);
+			this.#ue("fx", t, !1);
 		}
 	}
-	async #Ue(e) {
-		let t = e.buf === "BGM" ? "playbgm" : "playse", n = this.#Ct(t, e.fn);
+	async #Qe(e) {
+		let t = e.buf === "BGM" ? "playbgm" : "playse", n = this.#Pt(t, e.fn);
 		if (!n) return;
-		e.buf === "VOICE" && (this.#We = !0);
-		let r = this.#z.play(e.buf, n, e, (e) => {
-			this.#r?.setValNochk(`tmp:const.sn.sound.${e}.playing`, !1), e === "VOICE" && !this.#We && this.#Ge();
+		e.buf === "VOICE" && (this.#$e = !0);
+		let r = this.#H.play(e.buf, n, e, (e) => {
+			this.#r?.setValNochk(`tmp:const.sn.sound.${e}.playing`, !1), e === "VOICE" && !this.#$e && this.#et();
 		});
-		this.#We = !1, this.#r?.setValNochk(`tmp:const.sn.sound.${e.buf}.playing`, !0), await r;
+		this.#$e = !1, this.#r?.setValNochk(`tmp:const.sn.sound.${e.buf}.playing`, !0), await r;
 	}
-	#We = !1;
-	#Ge() {
+	#$e = !1;
+	#et() {
 		let e = this.#r;
 		if (!e?.isDuckingBgm) return;
 		e.resetVolMulTalking();
 		let t = "const.sn.sound.BGM.", n = Number(e.getVal(`save:${t}volume`) ?? 1), r = Number(e.getVal(`sys:${t}volume`) ?? 1);
-		this.#z.setVol("BGM", n * r);
+		this.#H.setVol("BGM", n * r);
 	}
-	#Ke(e) {
+	#tt(e) {
 		let t;
 		try {
 			t = JSON.parse(String(e.getVal("save:const.sn.loopPlaying") ?? "{}"));
 		} catch {
 			t = {};
 		}
-		for (let e of this.#z.bufs()) e in t || this.#z.stop(e);
+		for (let e of this.#H.bufs()) e in t || this.#H.stop(e);
 		for (let [n, r] of Object.entries(t)) {
 			if (!r) continue;
 			let t = `const.sn.sound.${n}.`, i = Number(e.getVal(`save:${t}volume`) ?? 1), a = Number(e.getVal(`sys:${t}volume`) ?? 1);
-			this.#Ue({
+			this.#Qe({
 				t: "playSnd",
 				buf: n,
 				fn: r,
@@ -4649,85 +4724,85 @@ var Bc = class _ {
 			}).catch(this.#i);
 		}
 	}
-	async #qe(e) {
+	async #nt(e) {
 		try {
-			await this.#Ue(e);
+			await this.#Qe(e);
 		} catch (t) {
-			this.#q = !1, this.myTrace(`[playse] エラー fn:${e.fn} ${String(t)}`, "E");
+			this.#$ = !1, this.myTrace(`[playse] エラー fn:${e.fn} ${String(t)}`, "E");
 			return;
 		}
-		this.#q = !1, this.#G();
+		this.#$ = !1, this.#Z();
 	}
-	#Je(e, t, n) {
-		this.#z.waitEnd(e, () => this.#re("snd", e, !1)) ? this.#te({
+	#rt(e, t, n) {
+		this.#H.waitEnd(e, () => this.#ue("snd", e, !1)) ? this.#se({
 			kind: "snd",
 			key: e,
 			canskip: t,
 			bypassOnCall: !1,
 			skip: () => {
-				this.#ee = void 0, this.#z.cancelWaitEnd(e), n && this.#z.stop(e), this.#G();
+				this.#oe = void 0, this.#H.cancelWaitEnd(e), n && this.#H.stop(e), this.#Z();
 			}
-		}) : this.#te(void 0);
+		}) : this.#se(void 0);
 	}
-	#Ye = Object.create(null);
-	#Xe(e) {
-		this.#Ye[e.buf]?.tw.kill(), delete this.#Ye[e.buf];
-		let t = this.#z.gainNode(e.buf), n = () => {
-			this.#z.gainNode(e.buf) === t && (this.#z.setVol(e.buf, e.volume), e.stop && this.#z.stop(e.buf));
+	#it = Object.create(null);
+	#at(e) {
+		this.#it[e.buf]?.tw.kill(), delete this.#it[e.buf];
+		let t = this.#H.gainNode(e.buf), n = () => {
+			this.#H.gainNode(e.buf) === t && (this.#H.setVol(e.buf, e.volume), e.stop && this.#H.stop(e.buf));
 		};
 		if (!t || e.msec <= 0 && e.delay <= 0) {
-			n(), this.#Qe(e.buf);
+			n(), this.#st(e.buf);
 			return;
 		}
 		let r = new Pc(t.gain).to({ value: e.volume }, e.msec).delay(e.delay).onComplete(() => {
-			n(), this.#Qe(e.buf);
+			n(), this.#st(e.buf);
 		}).start();
-		this.#Ye[e.buf] = {
+		this.#it[e.buf] = {
 			tw: r,
 			end: n,
 			act: e,
 			t0: performance.now()
 		};
 	}
-	#Ze(e, t) {
-		let n = this.#Ye[e];
+	#ot(e, t) {
+		let n = this.#it[e];
 		if (!n) {
-			this.#z.setVol(e, t);
+			this.#H.setVol(e, t);
 			return;
 		}
 		let { act: r } = n;
 		if (r.stop) return;
 		let i = performance.now() - n.t0;
-		this.#Xe({
+		this.#at({
 			...r,
 			volume: t,
 			delay: Math.max(0, r.delay - i),
 			msec: Math.max(0, r.msec - Math.max(0, i - r.delay))
 		});
 	}
-	#Qe(e) {
-		delete this.#Ye[e], this.#re("fade", e, !0);
+	#st(e) {
+		delete this.#it[e], this.#ue("fade", e, !0);
 	}
-	#$e(e, t) {
-		this.#te(this.#Ye[e] ? {
+	#ct(e, t) {
+		this.#se(this.#it[e] ? {
 			kind: "fade",
 			key: e,
 			canskip: t,
 			bypassOnCall: !1,
-			skip: () => this.#et(e)
+			skip: () => this.#lt(e)
 		} : void 0);
 	}
-	#et(e) {
-		let t = this.#Ye[e];
-		t && (t.tw.kill(), t.end()), this.#Qe(e);
+	#lt(e) {
+		let t = this.#it[e];
+		t && (t.tw.kill(), t.end()), this.#st(e);
 	}
-	#tt(e) {
-		return this.#B?.querySelector(`video[data-fn="${CSS.escape(e)}"]`) ?? void 0;
+	#ut(e) {
+		return this.#U?.querySelector(`video[data-fn="${CSS.escape(e)}"]`) ?? void 0;
 	}
-	#nt(e, t, n) {
-		let r = this.#tt(e);
+	#dt(e, t, n) {
+		let r = this.#ut(e);
 		if (r && (r.loop || r.ended)) {
-			r.ended && n && this.#rt(r), this.#G();
+			r.ended && n && this.#ft(r), this.#Z();
 			return;
 		}
 		r?.paused && r.play().catch(() => {});
@@ -4737,22 +4812,22 @@ var Bc = class _ {
 			canskip: t,
 			bypassOnCall: !1,
 			skip: () => {
-				if (this.#ee = void 0, n) {
-					let t = this.#tt(e);
-					t && this.#rt(t);
+				if (this.#oe = void 0, n) {
+					let t = this.#ut(e);
+					t && this.#ft(t);
 				}
-				this.#G();
+				this.#Z();
 			}
 		};
-		this.#te(i);
+		this.#se(i);
 		let a = !!r, o = 30, s = () => {
-			if (this.#ee !== i) return;
-			let t = this.#tt(e);
-			!t && !a && o > 0 ? (--o, requestAnimationFrame(s)) : !t || t.loop || t.ended ? (t?.ended && n && this.#rt(t), this.#re("video", e, !1)) : (a = !0, t.paused && t.play().catch(() => {}), requestAnimationFrame(s));
+			if (this.#oe !== i) return;
+			let t = this.#ut(e);
+			!t && !a && o > 0 ? (--o, requestAnimationFrame(s)) : !t || t.loop || t.ended || t.error ? (t?.ended && n && this.#ft(t), this.#ue("video", e, !1)) : (a = !0, t.paused && t.play().catch(() => {}), requestAnimationFrame(s));
 		};
 		requestAnimationFrame(s);
 	}
-	#rt(e) {
+	#ft(e) {
 		if (e.pause(), Number.isFinite(e.duration)) {
 			e.currentTime = e.duration;
 			return;
@@ -4762,21 +4837,26 @@ var Bc = class _ {
 			e.src === t && Number.isFinite(e.duration) && (e.currentTime = e.duration);
 		}, { once: !0 });
 	}
-	#it = !1;
-	#at = 0;
-	async #ot() {
+	#pt = !1;
+	#mt = 0;
+	#ht = 0;
+	#gt = 0;
+	get isBusy() {
+		return this.#pt || this.#te;
+	}
+	async #_t() {
 		let e = this.#r;
-		if (!(!e || this.#P)) {
-			if (this.#it) ++this.#at;
+		if (!(!e || this.#L)) {
+			if (this.#pt) ++this.#mt;
 			else {
-				this.#it = !0, this.#Rt(!1), this.#g ??= {
+				++this.#ht, this.#pt = !0, this.#Yt(!1), this.#_ ??= {
 					...e.nowScrIdx(),
-					mark: this.#k(),
+					mark: this.#M(),
 					clearOnResume: e.clearOnResume
 				};
 				try {
 					for (;;) {
-						this.$fncs.setWait(null), this.#xt = void 0;
+						this.$fncs.setWait(null), this.#Mt = void 0;
 						let t;
 						try {
 							t = e.step();
@@ -4784,168 +4864,168 @@ var Bc = class _ {
 							this.myTrace(`シナリオ解析エラー fn:${e.fn} ${String(t)}`, "ET");
 							return;
 						}
-						for (let e of t) this.#Ot(e);
+						for (let e of t) this.#zt(e);
 						let n = t.at(-1);
 						if (n?.t === "waitTrans") {
-							this.#pe(n.canskip);
+							this.#Se(n.canskip);
 							return;
 						}
 						if (n?.t === "wait") {
-							this.#be(n.msec, n.canskip);
+							this.#ke(n.msec, n.canskip);
 							return;
 						}
 						if (n?.t === "waitTsy") {
-							this.#Me(n.tw_nm, n.canskip);
+							this.#Ve(n.tw_nm, n.canskip);
 							return;
 						}
 						if (n?.t === "waitFx") {
-							this.#Be(n.aLayNm, n.names, n.canskip);
+							this.#Ye(n.aLayNm, n.names, n.canskip);
 							return;
 						}
 						if (n?.t === "waitQuake") {
-							this.#ve(n.canskip);
+							this.#De(n.canskip);
 							return;
 						}
 						if (n?.t === "waitSnd") {
-							this.#Je(n.buf, n.canskip, n.stop);
+							this.#rt(n.buf, n.canskip, n.stop);
 							return;
 						}
 						if (n?.t === "waitFade") {
-							this.#$e(n.buf, n.canskip);
+							this.#ct(n.buf, n.canskip);
 							return;
 						}
 						if (n?.t === "waitVideo") {
-							this.#nt(n.fn, n.canskip, n.stop);
+							this.#dt(n.fn, n.canskip, n.stop);
 							return;
 						}
 						if (n?.t === "playSnd" && n.join) {
-							this.#q = !0, this.#qe(n).catch(this.#i);
+							this.#$ = !0, this.#nt(n).catch(this.#i);
 							return;
 						}
 						if (n?.t === "addFrame" || n?.t === "letFrame") {
-							this.#q = !0, this.#lt(n).catch(this.#i);
+							this.#$ = !0, this.#bt(n).catch(this.#i);
 							return;
 						}
 						if (n?.t === "loadPlugin" || n?.t === "snapshot") {
-							this.#q = !0, this.#mt(n).catch(this.#i);
+							this.#$ = !0, this.#Tt(n).catch(this.#i);
 							return;
 						}
 						if (n?.t === "load" || n?.t === "reloadScript") {
-							this.#q = !0, this.#ut(n).catch(this.#i);
+							this.#$ = !0, this.#xt(n).catch(this.#i);
 							return;
 						}
 						if (n?.t === "pageTo") {
-							this.#q = !0, this.#b(n.to).catch(this.#i);
+							this.#$ = !0, this.#x(n.to).catch(this.#i);
 							return;
 						}
 						if (n?.t === "pageToPlace") {
-							this.#q = !0, this.#b({ placeKey: n.placeKey }).catch(this.#i);
+							this.#$ = !0, this.#x({ placeKey: n.placeKey }).catch(this.#i);
 							return;
 						}
 						if (n?.t === "plgTag") {
-							this.#st(n);
+							this.#vt(n);
 							return;
 						}
 						if (t.some((e) => e.t === "layPlg")) {
-							this.#ct(t);
+							this.#yt(t);
 							return;
 						}
 						if (n?.t !== "loadScript") {
-							this.sys.isApp && this.sys.cfg.oCfg.debug.dumpHtm && this.#p(e.fn, e.lineNum), e.atEnd ? this.myTrace(`スクリプト終端です fn:${e.fn}`, "I") : this.#Dt();
+							this.sys.isApp && this.sys.cfg.oCfg.debug.dumpHtm && this.#m(e.fn, e.lineNum), e.atEnd ? this.myTrace(`スクリプト終端です fn:${e.fn}`, "I") : this.#Rt();
 							return;
 						}
 						try {
-							e.switchScript(await this.#j(n.fn), n.label, n.idx);
+							e.switchScript(await this.#P(n.fn), n.label, n.idx);
 						} catch (e) {
 							this.myTrace(`[jump系] スクリプト切替エラー fn:${n.fn} ${String(e)}`, "ET");
 							return;
 						}
 					}
 				} finally {
-					this.#it = !1, this.#at > 0 && (--this.#at, this.#G());
+					this.#pt = !1, this.#mt > 0 && this.#gt !== this.#ht && (--this.#mt, this.#Z());
 				}
 			}
 		}
 	}
-	#st(e) {
+	#vt(e) {
 		let t = a(e.name);
 		if (!t) {
-			this.#G();
+			this.#Z();
 			return;
 		}
-		this.#q = !0;
+		this.#$ = !0;
 		let n;
 		try {
 			n = t(e.hArg);
 		} catch (t) {
-			this.#q = !1, this.myTrace(`[${e.name}] エラー ${String(t)}`, "ET");
+			this.#$ = !1, this.myTrace(`[${e.name}] エラー ${String(t)}`, "ET");
 			return;
 		}
-		n || (this.#q = !1, this.#G());
+		n || (this.#$ = !1, this.#Z());
 	}
-	#ct(e) {
-		this.#q = !0;
+	#yt(e) {
+		this.#$ = !0;
 		let t = !1;
 		try {
-			for (let n of e) n.t === "layPlg" && (t = this.#L.lay(n.nm, this.#R(n.page), n.hArg) || t);
+			for (let n of e) n.t === "layPlg" && (t = this.#B.lay(n.nm, this.#V(n.page), n.hArg) || t);
 		} catch (e) {
-			this.#q = !1, this.myTrace(`[lay] エラー ${String(e)}`, "ET");
+			this.#$ = !1, this.myTrace(`[lay] エラー ${String(e)}`, "ET");
 			return;
 		}
-		t || (this.#q = !1, this.#G());
+		t || (this.#$ = !1, this.#Z());
 	}
-	async #lt(e) {
+	async #bt(e) {
 		try {
-			e.t === "addFrame" ? this.#vt(await this.#I.add(e.id, e.src, e.sty)) : this.#vt({ [`const.sn.frm.${e.id}.${e.var_name}`]: this.#I.get(e.id, e.var_name, e.fnc) });
+			e.t === "addFrame" ? this.#kt(await this.#z.add(e.id, e.src, e.sty)) : this.#kt({ [`const.sn.frm.${e.id}.${e.var_name}`]: this.#z.get(e.id, e.var_name, e.fnc) });
 		} catch (t) {
-			this.#q = !1, this.myTrace(`[${e.t === "addFrame" ? "add_frame" : "let_frame"}] エラー id:${e.id} ${String(t)}`, "ET");
+			this.#$ = !1, this.myTrace(`[${e.t === "addFrame" ? "add_frame" : "let_frame"}] エラー id:${e.id} ${String(t)}`, "ET");
 			return;
 		}
-		this.#q = !1, this.#G();
+		this.#$ = !1, this.#Z();
 	}
-	async #ut(e) {
-		this.#J = !0;
+	async #xt(e) {
+		this.#ee = !0;
 		let t = this.#r;
-		if (!t) this.#$();
+		if (!t) this.#ae();
 		else {
 			try {
-				let n = e.t === "reloadScript" ? this.#A : this.#x.getMark(e.place);
+				let n = e.t === "reloadScript" ? this.#N : this.#S.getMark(e.place);
 				if (!n) throw e.t === "reloadScript" ? "[record_place]がまだ実行されていません" : `place=${String(e.place)} は存在しません`;
 				if (w(n)) {
-					this.myTrace(`[load] place=${String(e.t === "load" ? e.place : 0)} ${te}`, "W"), this.#$(), this.#G();
+					this.myTrace(`[load] place=${String(e.t === "load" ? e.place : 0)} ${te}`, "W"), this.#ae(), this.#Z();
 					return;
 				}
-				let r = this.sys.crypto ? await this.#dt(n.sPages, "load") : n.sPages;
-				if (this.#P) return;
+				let r = this.sys.crypto ? await this.#St(n.sPages, "load") : n.sPages;
+				if (this.#L) return;
 				if (t.restoreMarkPart({
 					...n,
 					hLayCls: zc(r)
-				}), this.$fncs.setAutowc(t.nowAutowc()), this.#Ke(t), this.#pt(r), this.#L.setPageState(this.$fncs.getForeIdx(), !1), this.#L.playback(n.hPlgLay, []), this.#h.clear(), this.#g = void 0, this.#K = !1, e.t === "load" && e.doRec !== !1 && (this.#A = {
+				}), this.$fncs.setAutowc(t.nowAutowc()), this.#tt(t), this.#wt(r), this.#B.setPageState(this.$fncs.getForeIdx(), !1), this.#B.playback(n.hPlgLay, []), this.#g.clear(), this.#_ = void 0, this.#Q = !1, e.t === "load" && e.doRec !== !1 && (this.#N = {
 					...n,
 					sPages: r
 				}), e.t === "load" && e.index !== void 0) {
-					let n = await this.#j(e.fn || t.fn);
-					t.switchScript(n, "", e.index), this.#$(), this.#G();
+					let n = await this.#P(e.fn || t.fn);
+					t.switchScript(n, "", e.index), this.#ae(), this.#Z();
 					return;
 				}
 				let i = String(t.getVal("save:const.sn.scriptFn") ?? ""), a = Number(t.getVal("save:const.sn.scriptIdx") ?? 0);
 				if (!i) throw "再開位置（save:const.sn.scriptFn）が空です";
 				delete this.#n[i];
-				let o = await this.#j(i);
+				let o = await this.#P(i);
 				if (e.t === "load" && e.label) {
 					t.switchScript(o, "", a);
-					let n = e.fn && e.fn !== i ? await this.#j(e.fn) : o;
+					let n = e.fn && e.fn !== i ? await this.#P(e.fn) : o;
 					t.callToScript(n, e.label, !1);
 				} else t.switchScript(o, "", a);
 			} catch (t) {
-				this.#$(), this.myTrace(`[${e.t === "reloadScript" ? "reload_script" : "load"}] ${String(t)}`, "ET");
+				this.#ae(), this.myTrace(`[${e.t === "reloadScript" ? "reload_script" : "load"}] ${String(t)}`, "ET");
 				return;
 			}
-			this.#$(), this.#G();
+			this.#ae(), this.#Z();
 		}
 	}
-	async #dt(e, t, n = !1) {
-		let r = JSON.parse(e), i = [], a = (e, n, r) => i.push(this.#Et(t, n, this.#Tt(this.#St(e, n))).then(r));
+	async #St(e, t, n = !1) {
+		let r = JSON.parse(e), i = [], a = (e, n, r) => i.push(this.#Lt(t, n, this.#It(this.#Nt(e, n))).then(r));
 		for (let e of r.aPage.flat()) if (re(e)) {
 			e.fn && !(n && e.src) && a("lay", e.fn, (t) => e.src = t);
 			for (let t of e.aFace) n && t.src || a("add_face", t.fn, (e) => t.src = e);
@@ -4955,7 +5035,7 @@ var Bc = class _ {
 			for (let { sty: t } of e.aBtn) t?.pic && !(n && t.src) && a("button pic", t.pic, (e) => t.src = e), t?.b_pic && !(n && t.b_src) && a("button b_pic", t.b_pic, (e) => t.b_src = e);
 		}
 		let o = setTimeout(() => {
-			this.#P || this.myTrace(`[${t}] 画像の取得に時間がかかっています`, "W");
+			this.#L || this.myTrace(`[${t}] 画像の取得に時間がかかっています`, "W");
 		}, 1e4);
 		try {
 			await Promise.all(i);
@@ -4964,28 +5044,28 @@ var Bc = class _ {
 		}
 		return JSON.stringify(r);
 	}
-	#ft = 0;
-	#pt(e) {
-		++this.#ft, this.#ee?.kind === "snd" && this.#z.cancelWaitEnd(String(this.#ee.key)), this.#ee = void 0, clearTimeout(this.#ye), clearTimeout(this.#ce), this.#ce = void 0, this.#le = !1, clearTimeout(this.#me), this.#me = void 0, this.#he = !1, this.#ke(null, "both"), this.#Ae(), this.#ze(() => !0), this.$fncs.replace(e);
+	#Ct = 0;
+	#wt(e) {
+		++this.#Ct, this.#oe?.kind === "snd" && this.#H.cancelWaitEnd(String(this.#oe.key)), this.#oe = void 0, clearTimeout(this.#Oe), clearTimeout(this.#_e), this.#_e = void 0, this.#ve = !1, clearTimeout(this.#Ce), this.#Ce = void 0, this.#we = !1, this.#Re(null, "both"), this.#ze(), this.#Je(() => !0), this.$fncs.replace(e);
 	}
-	async #mt(e) {
+	async #Tt(e) {
 		try {
-			e.t === "loadPlugin" ? await this.#ht(e.fn) : await this.#gt(e);
+			e.t === "loadPlugin" ? await this.#Et(e.fn) : await this.#Dt(e);
 		} catch (t) {
 			this.myTrace(`[${e.t === "loadPlugin" ? "loadplugin" : "snapshot"}] ${String(t)}`, "E");
 		}
-		this.#q = !1, this.#G();
+		this.#$ = !1, this.#Z();
 	}
-	async #ht(e) {
+	async #Et(e) {
 		let t = await this.sys.fetch(e);
 		if (!t.ok) throw `cssが取得できません fn:${e}`;
 		let n = document.createElement("style");
 		n.textContent = await t.text(), document.head.appendChild(n);
 	}
-	async #gt(e) {
-		let t = this.#B;
+	async #Dt(e) {
+		let t = this.#U;
 		if (!t) throw "ステージがまだ表示されていません";
-		let n = e.fn.startsWith(d), r = n ? e.fn : C(e.fn || "snapshot"), i = x(r), { stageW: a, stageH: o } = u, s = e.width || a, c = e.height || o, l = (e.aLayNm === null && e.page === "fore" && e.b_color === void 0 ? await this.sys.capturePage(this.#_t(t), s, c, i) : "") || await y({
+		let n = e.fn.startsWith(d), r = n ? e.fn : C(e.fn || "snapshot"), i = x(r), { stageW: a, stageH: o } = u, s = e.width || a, c = e.height || o, l = (e.aLayNm === null && e.page === "fore" && e.b_color === void 0 ? await this.sys.capturePage(this.#Ot(t), s, c, i) : "") || await y({
 			el: t,
 			sw: a,
 			sh: o,
@@ -4997,9 +5077,9 @@ var Bc = class _ {
 			mime: i,
 			smoothing: e.smoothing
 		});
-		n ? this.#x.putFile(r, l) : b(r, l);
+		n ? this.#S.putFile(r, l) : b(r, l);
 	}
-	#_t(e) {
+	#Ot(e) {
 		let t = e.getBoundingClientRect();
 		return {
 			x: Math.round(t.x),
@@ -5008,25 +5088,25 @@ var Bc = class _ {
 			height: Math.round(t.height)
 		};
 	}
-	#vt(e) {
+	#kt(e) {
 		for (let [t, n] of Object.entries(e)) this.#r?.setValNochk(t, n);
 	}
-	#yt = Object.create(null);
-	#bt(e) {
+	#At = Object.create(null);
+	#jt(e) {
 		let t = e === "l" ? "breakline" : "breakpage";
-		return this.#yt[e] ??= this.sys.cfg.matchPath(`^${t}$`, f.SP_GSM).length > 0 ? this.sys.cfg.searchPath(t, f.SP_GSM) : "";
+		return this.#At[e] ??= this.sys.cfg.matchPath(`^${t}$`, f.SP_GSM).length > 0 ? this.sys.cfg.searchPath(t, f.SP_GSM) : "";
 	}
-	#xt;
-	#St(e, t) {
+	#Mt;
+	#Nt(e, t) {
 		if (!t) return "";
-		if (t.startsWith("userdata:/")) return this.#x.getFile(t) || (this.myTrace(`[${e}] 保存された画像がありません fn:${t}`, "E"), "");
+		if (t.startsWith("userdata:/")) return this.#S.getFile(t) || (this.myTrace(`[${e}] 保存された画像がありません fn:${t}`, "E"), "");
 		try {
 			return this.sys.cfg.searchPath(t, f.SP_GSM);
 		} catch (n) {
 			return this.myTrace(`[${e}] 画像が見つかりません fn:${t} ${String(n)}`, "E"), "";
 		}
 	}
-	#Ct(e, t) {
+	#Pt(e, t) {
 		if (!t) return "";
 		try {
 			return this.sys.cfg.searchPath(t, f.SOUND);
@@ -5034,19 +5114,19 @@ var Bc = class _ {
 			return this.myTrace(`[${e}] 音声ファイルが見つかりません fn:${t} ${String(n)}`, "E"), "";
 		}
 	}
-	#wt = /* @__PURE__ */ new Map();
-	#Tt(e) {
+	#Ft = /* @__PURE__ */ new Map();
+	#It(e) {
 		if (e.startsWith("data:") || e.startsWith("blob:")) return Promise.resolve(e);
-		let t = this.#wt.get(e);
-		return t || (t = h(e, this.sys.crypto, this.sys.fetch, (e) => this.sys.decAB(e)), this.#wt.set(e, t), t.catch(() => this.#wt.delete(e))), t;
+		let t = this.#Ft.get(e);
+		return t || (t = h(e, this.sys.crypto, this.sys.fetch, (e) => this.sys.decAB(e)), this.#Ft.set(e, t), t.catch(() => this.#Ft.delete(e))), t;
 	}
-	#Et(e, t, n) {
+	#Lt(e, t, n) {
 		return n.catch((n) => (this.myTrace(`[${e}] 画像を復号できません fn:${t} ${String(n)}`, "E"), ""));
 	}
 	resolveRuleSrc(e) {
-		return this.#Tt(e);
+		return this.#It(e);
 	}
-	#Dt() {
+	#Rt() {
 		let e = this.#r;
 		if (e) for (let t of new Set(e.peekUpcomingPicFn())) {
 			let e;
@@ -5055,10 +5135,10 @@ var Bc = class _ {
 			} catch {
 				continue;
 			}
-			this.sys.crypto ? this.#Tt(e).catch(() => {}) : new Image().src = e;
+			this.sys.crypto ? this.#It(e).catch(() => {}) : new Image().src = e;
 		}
 	}
-	#Ot(e) {
+	#zt(e) {
 		switch (e.t) {
 			case "addLay":
 				switch (e.cls) {
@@ -5088,13 +5168,13 @@ var Bc = class _ {
 						cls: e.cls,
 						nm: e.nm,
 						plg: !0
-					}), this.#L.add(e.nm, e.cls);
+					}), this.#B.add(e.nm, e.cls);
 				}
 				break;
 			case "layPlg": break;
 			case "chgPic": {
-				let t = this.#St("lay", e.fn), { isSheet: n, isMovie: r } = Rc(t), i = e.aFace?.map((e) => {
-					let t = this.#St("add_face", e.fn);
+				let t = this.#Nt("lay", e.fn), { isSheet: n, isMovie: r } = Rc(t), i = e.aFace?.map((e) => {
+					let t = this.#Nt("add_face", e.fn);
 					return {
 						...e,
 						src: t,
@@ -5125,9 +5205,9 @@ var Bc = class _ {
 						src: ""
 					})) }
 				});
-				let a = (e, t) => this.#Et("lay", e, this.#Tt(t)), o = this.#ft;
+				let a = (e, t) => this.#Lt("lay", e, this.#It(t)), o = this.#Ct;
 				Promise.all([a(e.fn, t), ...i?.map((e) => a(e.fn, e.src)) ?? []]).then(([t = "", ...n]) => {
-					o === this.#ft && this.$fncs.fillPic({
+					o === this.#Ct && this.$fncs.fillPic({
 						nm: e.nm,
 						fn: e.fn,
 						src: t,
@@ -5157,7 +5237,7 @@ var Bc = class _ {
 					});
 					break;
 				}
-				let t = this.#St("lay b_pic", e.fn);
+				let t = this.#Nt("lay b_pic", e.fn);
 				if (!this.sys.crypto) {
 					this.$fncs.chgBPic({
 						nm: e.nm,
@@ -5173,9 +5253,9 @@ var Bc = class _ {
 					fn: e.fn,
 					src: ""
 				});
-				let n = this.#ft;
-				this.#Et("lay b_pic", e.fn, this.#Tt(t)).then((t) => {
-					n === this.#ft && this.$fncs.fillBPic({
+				let n = this.#Ct;
+				this.#Lt("lay b_pic", e.fn, this.#It(t)).then((t) => {
+					n === this.#Ct && this.$fncs.fillBPic({
 						nm: e.nm,
 						fn: e.fn,
 						src: t
@@ -5190,18 +5270,18 @@ var Bc = class _ {
 				});
 				break;
 			case "finishTrans":
-				this.#fe(!0);
+				this.#xe(!0);
 				break;
 			case "trans": {
-				this.#fe(!0);
+				this.#xe(!0);
 				let t = this.$fncs.getForeIdx();
 				this.$fncs.startTrans({
 					aLayNm: e.aLayNm,
 					time: e.time,
-					...e.rule ? { ruleSrc: this.#St("trans", e.rule) } : {},
+					...e.rule ? { ruleSrc: this.#Nt("trans", e.rule) } : {},
 					...e.vague === void 0 ? {} : { vague: e.vague },
 					...e.glsl === void 0 ? {} : { glslSrc: e.glsl }
-				}), e.time <= 0 && this.#L.finishTrans(e.aLayNm, t, []), this.#de(e.time, e.aLayNm);
+				}), e.time <= 0 && this.#B.finishTrans(e.aLayNm, t, []), this.#be(e.time, e.aLayNm);
 				break;
 			}
 			case "waitTrans":
@@ -5209,7 +5289,7 @@ var Bc = class _ {
 			case "chgStr":
 				{
 					let n = t(e.str);
-					for (let e of n) e.pic && (e.src = this.#St("graph", e.pic));
+					for (let e of n) e.pic && (e.src = this.#Nt("graph", e.pic));
 					this.$fncs.chgStr({
 						nm: e.nm,
 						page: e.page,
@@ -5220,7 +5300,7 @@ var Bc = class _ {
 				}
 				break;
 			case "addBtn": {
-				let t = e.sty?.pic ? this.#St("button pic", e.sty.pic) : void 0, n = e.sty?.b_pic ? this.#St("button b_pic", e.sty.b_pic) : void 0, r = this.sys.crypto && (t ?? n) !== void 0, i = e.sty && {
+				let t = e.sty?.pic ? this.#Nt("button pic", e.sty.pic) : void 0, n = e.sty?.b_pic ? this.#Nt("button b_pic", e.sty.b_pic) : void 0, r = this.sys.crypto && (t ?? n) !== void 0, i = e.sty && {
 					...e.sty,
 					...t === void 0 ? {} : { src: r ? "" : t },
 					...n === void 0 ? {} : { b_src: r ? "" : n }
@@ -5237,9 +5317,9 @@ var Bc = class _ {
 					...i === void 0 ? {} : { sty: i }
 				});
 				if (r) {
-					let r = this.#ft;
-					Promise.all([t === void 0 ? void 0 : this.#Et("button pic", e.sty?.pic ?? "", this.#Tt(t)), n === void 0 ? void 0 : this.#Et("button b_pic", e.sty?.b_pic ?? "", this.#Tt(n))]).then(([t, n]) => {
-						r === this.#ft && this.$fncs.fillBtnPic({
+					let r = this.#Ct;
+					Promise.all([t === void 0 ? void 0 : this.#Lt("button pic", e.sty?.pic ?? "", this.#It(t)), n === void 0 ? void 0 : this.#Lt("button b_pic", e.sty?.b_pic ?? "", this.#It(n))]).then(([t, n]) => {
+						r === this.#Ct && this.$fncs.fillBtnPic({
 							layerNm: e.layerNm,
 							nm: a,
 							...e.sty?.pic !== void 0 && t !== void 0 ? {
@@ -5277,13 +5357,13 @@ var Bc = class _ {
 				});
 				break;
 			case "clearLay":
-				this.#ke(e.aLayNm, e.page), this.#ze((t) => (e.page === "both" || t.page === "both" || t.page === e.page) && _.#Ve(t, e.aLayNm, null)), this.$fncs.clearLay({
+				this.#Re(e.aLayNm, e.page), this.#Je((t) => (e.page === "both" || t.page === "both" || t.page === e.page) && _.#Xe(t, e.aLayNm, null)), this.$fncs.clearLay({
 					aLayNm: e.aLayNm,
 					page: e.page
-				}), this.#L.clearLay(e.aLayNm, e.page, this.$fncs.getForeIdx());
+				}), this.#B.clearLay(e.aLayNm, e.page, this.$fncs.getForeIdx());
 				break;
 			case "clearTxtLay":
-				this.#ke([e.nm], e.page), this.$fncs.clearTxtLay({
+				this.#Re([e.nm], e.page), this.$fncs.clearTxtLay({
 					nm: e.nm,
 					page: e.page,
 					clearFilter: e.clearFilter
@@ -5323,10 +5403,10 @@ var Bc = class _ {
 						page: e.page,
 						mode: "add",
 						fx: e.fx
-					}), this.#Fe(e);
+					}), this.#We(e);
 					break;
 				}
-				let t = this.#St("add_fx", e.fx.tex);
+				let t = this.#Nt("add_fx", e.fx.tex);
 				if (!this.sys.crypto) {
 					this.$fncs.chgFx({
 						aLayNm: e.aLayNm,
@@ -5336,7 +5416,7 @@ var Bc = class _ {
 							...e.fx,
 							texSrc: t
 						}
-					}), this.#Fe(e);
+					}), this.#We(e);
 					break;
 				}
 				this.$fncs.chgFx({
@@ -5344,9 +5424,9 @@ var Bc = class _ {
 					page: e.page,
 					mode: "add",
 					fx: e.fx
-				}), this.#Fe(e);
+				}), this.#We(e);
 				let { tex: n } = e.fx;
-				this.#Et("add_fx", n, this.#Tt(t)).then((e) => this.$fncs.fillFxTex(n, e));
+				this.#Lt("add_fx", n, this.#It(t)).then((e) => this.$fncs.fillFxTex(n, e));
 				break;
 			}
 			case "clearFx":
@@ -5355,7 +5435,7 @@ var Bc = class _ {
 					page: e.page,
 					mode: "clear",
 					names: e.names
-				}), this.#ze((t) => (e.page === "both" || t.page === "both" || t.page === e.page) && _.#Ve(t, e.aLayNm, e.names));
+				}), this.#Je((t) => (e.page === "both" || t.page === "both" || t.page === e.page) && _.#Xe(t, e.aLayNm, e.names));
 				break;
 			case "enableFx":
 				this.$fncs.chgFx({
@@ -5365,7 +5445,7 @@ var Bc = class _ {
 					names: e.names,
 					...e.index === null ? {} : { index: e.index },
 					enabled: e.enabled
-				}), this.#Ie((t) => _.#Ve(t, e.aLayNm, e.names), !e.enabled);
+				}), this.#Ge((t) => _.#Xe(t, e.aLayNm, e.names), !e.enabled);
 				break;
 			case "moveLay":
 				this.$fncs.moveLay({
@@ -5383,48 +5463,48 @@ var Bc = class _ {
 				break;
 			case "wait": break;
 			case "tsy":
-				this.#Ce(e);
+				this.#Me(e);
 				break;
 			case "tsyFrame":
-				this.#we(e);
+				this.#Ne(e);
 				break;
 			case "quake":
-				this.#ge(e);
+				this.#Te(e);
 				break;
 			case "stopQuake":
-				this.#_e();
+				this.#Ee();
 				break;
 			case "waitQuake":
 			case "waitTsy":
 			case "waitFx": break;
 			case "stopTsy":
-				this.#Oe(e.tw_nm);
+				this.#Le(e.tw_nm);
 				break;
 			case "pauseTsy": {
-				let t = this.#Se[e.tw_nm]?.tw;
+				let t = this.#je[e.tw_nm]?.tw;
 				e.paused ? t?.pause() : t?.resume();
 				break;
 			}
 			case "playSnd":
-				e.join || this.#Ue(e).catch(this.#i);
+				e.join || this.#Qe(e).catch(this.#i);
 				break;
 			case "stopSnd":
-				this.#z.stop(e.buf);
+				this.#H.stop(e.buf);
 				break;
 			case "stopAllSnd":
-				this.#z.stopAll();
+				this.#H.stopAll();
 				break;
 			case "xchgBufSnd":
-				this.#et(e.buf), this.#et(e.buf2), this.#z.xchgBuf(e.buf, e.buf2);
+				this.#lt(e.buf), this.#lt(e.buf2), this.#H.xchgBuf(e.buf, e.buf2);
 				break;
 			case "duckBgm":
-				this.#z.setVol("BGM", e.volume);
+				this.#H.setVol("BGM", e.volume);
 				break;
 			case "volumeSnd":
-				this.#Ze(e.buf, e.volume);
+				this.#ot(e.buf, e.volume);
 				break;
 			case "fadeSnd":
-				this.#Xe(e);
+				this.#at(e);
 				break;
 			case "waitSnd":
 			case "waitFade":
@@ -5439,42 +5519,44 @@ var Bc = class _ {
 				this.navigateTo(e.url);
 				break;
 			case "loadPlugin":
-				e.join || this.#ht(e.fn).catch(this.#i);
+				e.join || this.#Et(e.fn).catch(this.#i);
 				break;
 			case "snapshot": break;
 			case "recordPlace":
-				this.#A = this.#k({}, e.part);
+				this.#N = this.#M({}, e.part);
 				break;
 			case "save":
-				this.#x.setMark(e.place, {
-					...this.#A ?? this.#k({}, e.part),
+				this.#A(), this.#S.setMark(e.place, {
+					...this.#N ?? this.#M({}, e.part),
 					json: e.json
-				}), this.#O();
+				}, !this.#me);
 				break;
 			case "load":
 			case "reloadScript": break;
 			case "copyBookmark":
 				{
-					let t = this.#x.getMark(e.from);
+					let t = this.#S.getMark(e.from);
 					if (t && w(t)) {
 						this.myTrace(`[copybookmark] from:${String(e.from)} ${te}`, "W");
 						break;
 					}
 					try {
-						this.#x.copyMark(e.from, e.to);
+						this.#S.copyMark(e.from, e.to, !this.#me);
 					} catch (e) {
 						this.myTrace(`[copybookmark] ${String(e)}`, "ET");
 					}
 				}
 				break;
 			case "eraseBookmark":
-				this.#x.eraseMark(e.place);
+				this.#S.eraseMark(e.place);
 				break;
 			case "exportData":
-				this.#O(), this.#x.export(), setTimeout(() => this.#u("sn:exported"), 10);
+				this.#k(), this.#S.export().then(() => {
+					setTimeout(() => this.#d("sn:exported"), 10);
+				}).catch((e) => this.myTrace(`[export] ${String(e)}`, "E"));
 				break;
 			case "importData":
-				this.#x.import(() => this.#Z()).then((e) => {
+				this.#S.import(() => this.#re()).then((e) => {
 					let t = this.#r;
 					if (!t) return;
 					let n = [
@@ -5485,13 +5567,13 @@ var Bc = class _ {
 					].map((e) => `sys:const.sn.nativeWindow.${e}`).map((e) => [e, t.getVal(e)]);
 					t.setSys(e.sys), t.setKidoku(e.kidoku);
 					for (let [e, r] of n) typeof r == "number" && t.setValNochk(e, r);
-					this.#D(t), this.#O(), this.#w(t), this.#Y = !1;
+					this.#O(t), this.#k(), this.#T(t), this.#te = !1;
 					let r = t.getEvent("sn:imported");
-					this.#u("sn:imported") && !r?.url && (this.#X = void 0);
-				}).catch((e) => this.myTrace(`[import] ${String(e)}`, "E")).finally(() => this.#Q());
+					this.#d("sn:imported") && !r?.url && (this.#ne = void 0);
+				}).catch((e) => this.myTrace(`[import] ${String(e)}`, "E")).finally(() => this.#ie());
 				break;
 			case "fullScrKey":
-				this.#H.add(e.key);
+				this.#G.add(e.key);
 				break;
 			case "dumpLay": {
 				let { fore: t, back: n } = this.$fncs.getPages(), r = (t) => e.aLayNm ? t.filter((t) => e.aLayNm.includes(t.nm)) : t;
@@ -5502,27 +5584,46 @@ var Bc = class _ {
 				break;
 			}
 			case "frame":
-				this.#vt(this.#I.frame(e.id, e.sty, e.order, e.disabled));
+				this.#kt(this.#z.frame(e.id, e.sty, e.order, e.disabled));
 				break;
 			case "setFrame":
-				this.#I.set(e.id, e.var_name, e.text);
+				this.#z.set(e.id, e.var_name, e.text);
 				break;
 			case "resvDomEvent": {
-				let t = this.#I.resvDom(e.rawKey, e.key, e.del, e.needErr, (t) => {
+				let t = (n, r) => {
+					let i = this.#u.get(n) ?? {};
+					this.#u.set(n, i);
+					let { type: a, checked: o } = r, s = [
+						"range",
+						"checkbox",
+						"radio",
+						"text",
+						"textarea"
+					].includes(a);
+					if (s && clearTimeout(i[e.key]), s && (this.#J || this.#te || this.#ce > 0 || this.#oe && !this.hasEvent(e.key))) {
+						let a = this.#Ct;
+						i[e.key] = setTimeout(() => {
+							a === this.#Ct && !r.disabled && t(n, r);
+						}, 100);
+					} else if (a !== "radio" || o) {
+						if (!this.#J && !this.#te && this.hasEvent(e.key)) for (let [e, t] of Object.entries(n.dataset)) this.#r?.setValNochk(`sn.event.domdata.${e}`, t ?? "");
+						this.fireEvent(e.key);
+					}
+				}, n = this.#z.resvDom(e.rawKey, e.key, e.del, e.needErr, (n, r, i) => {
 					this.cancelAuto();
-					for (let [e, n] of Object.entries(t.dataset)) this.#r?.setValNochk(`sn.event.domdata.${e}`, n ?? "");
-					this.fireEvent(e.key);
+					let a = r.closest?.("label")?.control;
+					a && n.contains(a) && !r.closest("a[href], button, input, select, textarea") && !a.matches(":disabled") || i && this.isUrlEvent(e.key) || t(n, r);
 				});
-				!e.del && t[0] && g.add(t[0]);
+				!e.del && n[0] && g.add(n[0]);
 				break;
 			}
 			case "setFocus":
 				switch (e.mode) {
 					case "add":
-						for (let t of this.#I.resolveDom(e.rawKey, e.needErr ?? !0)) g.add(t);
+						for (let t of this.#z.resolveDom(e.rawKey, e.needErr ?? !0)) g.add(t);
 						break;
 					case "del":
-						for (let t of this.#I.resolveDom(e.rawKey, e.needErr ?? !0)) g.remove(t);
+						for (let t of this.#z.resolveDom(e.rawKey, e.needErr ?? !0)) g.remove(t);
 						break;
 					case "null":
 						g.blur();
@@ -5536,7 +5637,7 @@ var Bc = class _ {
 			case "addFrame":
 			case "letFrame": break;
 			case "close":
-				this.sys.close();
+				this.#j();
 				break;
 			case "window":
 				this.sys.window(e);
@@ -5545,36 +5646,36 @@ var Bc = class _ {
 				this.sys.updateCheck(e.url);
 				break;
 			case "clearPageLog":
-				this.#h.clear(), this.#g = void 0, this.#y();
+				this.#g.clear(), this.#_ = void 0, this.#b();
 				break;
 			case "pageStyle":
-				this.#y();
+				this.#b();
 				break;
 			case "pageKeys":
-				this.#_ = e.aKey;
+				this.#v = e.aKey;
 				break;
 			case "pageTo":
 			case "pageToPlace": break;
 			case "trace":
-				this.#At({ text: e.text });
+				this.#Vt({ text: e.text });
 				break;
 			case "log":
-				this.#Mt({ text: e.text }, e.fn, e.lineNum);
+				this.#Ut({ text: e.text }, e.fn, e.lineNum);
 				break;
 			case "dumpScript":
-				this.#Lt(e.setFnc, e.breakFnc, e.needErr);
+				this.#Jt(e.setFnc, e.breakFnc, e.needErr);
 				break;
 			case "loadScript": break;
 			case "stop": {
-				let t = this.#g;
-				if (this.#g = void 0, t && (this.#h.push(t.fn, t.idx, t.mark, t.clearOnResume), this.#r?.setPageLogKey(`${String(t.idx)}:${t.fn}`)), this.#v = !1, this.#y(), e.kind === "waitclick") this.$fncs.setWait({
+				let t = this.#_;
+				if (this.#_ = void 0, t && (this.#g.push(t.fn, t.idx, t.mark, t.clearOnResume), this.#r?.setPageLogKey(`${String(t.idx)}:${t.fn}`)), this.#y = !1, this.#b(), e.kind === "waitclick") this.$fncs.setWait({
 					nm: e.nm,
 					kind: e.kind,
 					...e.mark,
 					...e.noMark ? { noMark: !0 } : {}
 				});
 				else if (e.kind === "l" || e.kind === "p") {
-					let t = e.kind, n = this.#bt(t);
+					let t = e.kind, n = this.#jt(t);
 					!n || !this.sys.crypto ? this.$fncs.setWait({
 						nm: e.nm,
 						kind: t,
@@ -5586,8 +5687,8 @@ var Bc = class _ {
 						kind: t,
 						...e.mark,
 						...e.noMark ? { noMark: !0 } : {}
-					}), this.#xt = e.nm, this.#Et(t, n, this.#Tt(n)).then((n) => {
-						this.#xt === e.nm && this.$fncs.setWait({
+					}), this.#Mt = e.nm, this.#Lt(t, n, this.#It(n)).then((n) => {
+						this.#Mt === e.nm && this.$fncs.setWait({
 							nm: e.nm,
 							kind: t,
 							src: n,
@@ -5596,12 +5697,12 @@ var Bc = class _ {
 						});
 					}));
 				}
-				this.#K = e.kind === "s", e.resume ? this.#oe(e.resume.mode, e.resume.msec) : this.$fncs.setSkipping(!1), this.#O(), this.$fncs.setBackAlpha(Number(this.#r?.getVal("sys:TextLayer.Back.Alpha") ?? 1)), this.$fncs.setNextChHint(this.#r?.peekNextDisplayChar()), this.$fncs.setBtnFont(String(this.#r?.getVal("tmp:sn.button.fontFamily") ?? "") || "'Hiragino Sans', 'Hiragino Kaku Gothic ProN', '游ゴシック Medium', meiryo, sans-serif"), this.#r && this.$fncs.setChWait(this.#r.chWait), this.#Rt(!0);
+				this.#Q = e.kind === "s", this.#Q && (this.#mt = 0), e.resume ? this.#he(e.resume.mode, e.resume.msec) : (this.#pe = !1, this.$fncs.setSkipping(!1)), this.#k(), this.$fncs.setBackAlpha(Number(this.#r?.getVal("sys:TextLayer.Back.Alpha") ?? 1)), this.$fncs.setNextChHint(this.#r?.peekNextDisplayChar()), this.$fncs.setBtnFont(String(this.#r?.getVal("tmp:sn.button.fontFamily") ?? "") || "'Hiragino Sans', 'Hiragino Kaku Gothic ProN', '游ゴシック Medium', meiryo, sans-serif"), this.#r && this.$fncs.setChWait(this.#r.chWait), this.#Yt(!0);
 				break;
 			}
 		}
 	}
-	async #kt(e) {
+	async #Bt(e) {
 		try {
 			let t = this.sys.cfg.searchPath(e, f.SCRIPT), n = "";
 			try {
@@ -5622,36 +5723,36 @@ var Bc = class _ {
 			throw this.myTrace(`[load] スクリプト読込に失敗しました fn:${e} ${String(t)}`, "ET"), t;
 		}
 	}
-	#At(e) {
+	#Vt(e) {
 		return this.myTrace(e.text || `(text is ${e.text})`, "I"), !1;
 	}
-	#jt = !0;
-	#Mt(e, t, n) {
+	#Ht = !0;
+	#Ut(e, t, n) {
 		let r = "";
-		return this.#jt && (this.#jt = !1, r = `== ${u.plat_desc} ==\n`), this.sys.appendFile(this.sys.path_downloads + "log.txt", `${r}--- ${l("-", "_", "")} [fn:${t} line:${String(n)}] prj:${this.sys.arg.cur}\n${e.text || `(text is ${String(e.text)})`}\n`), !1;
+		return this.#Ht && (this.#Ht = !1, r = `== ${u.plat_desc} ==\n`), this.sys.appendFile(this.sys.path_downloads + "log.txt", `${r}--- ${l("-", "_", "")} [fn:${t} line:${String(n)}] prj:${this.sys.arg.cur}\n${e.text || `(text is ${String(e.text)})`}\n`), !1;
 	}
-	#Nt;
-	#Pt;
-	#Ft = "";
-	#It = Object.create(null);
-	#Lt(e, t, n) {
+	#Wt;
+	#Gt;
+	#Kt = "";
+	#qt = Object.create(null);
+	#Jt(e, t, n) {
 		let r = globalThis, i = r[e];
 		if (typeof i != "function") n && this.myTrace(`[dump_script] globalThis に関数 ${e} が見つかりません`, "ET");
 		else {
-			if (this.#Nt = i, t) {
+			if (this.#Wt = i, t) {
 				let e = r[t];
-				typeof e == "function" ? this.#Pt = e : n && this.myTrace(`[dump_script] globalThis に関数 ${t} が見つかりません`, "ET");
+				typeof e == "function" ? this.#Gt = e : n && this.myTrace(`[dump_script] globalThis に関数 ${t} が見つかりません`, "ET");
 			}
-			this.#Rt(!0);
+			this.#Yt(!0);
 		}
 	}
-	#Rt(e) {
+	#Yt(e) {
 		let t = this.#r;
-		if (!this.#Nt || !t) return;
+		if (!this.#Wt || !t) return;
 		let n = t.lineNum;
 		if (!Number.isFinite(n)) return;
 		let r = t.fn;
-		r !== this.#Ft && (this.#Ft = r, this.#Nt(this.#It[r] ??= this.#n[r]?.aToken.join("") ?? "")), this.#Pt?.(n, t.colNum, e);
+		r !== this.#Kt && (this.#Kt = r, this.#Wt(this.#qt[r] ??= this.#n[r]?.aToken.join("") ?? "")), this.#Gt?.(n, t.colNum, e);
 	}
 	myTrace = (e, t = "E") => {
 		let n = "";

@@ -46,7 +46,7 @@
 | システム画面 | `_config` / `_log`（バックログ）/ `_archive`（セーブ）/ `_album` / `_submenu` / `_yesno` はすべて **iframe（`[add_frame]`）**。`frames/_*.htm` がHTML、`frames/_*.sn` がグルー。`[event key='dom=id:#sel']` でDOMイベント受信、`[set_frame]`/`[let_frame]` で値受け渡し。**設定項目の追加は `_config.sn` の `chkChDoWait` の前後がそのままテンプレ**で、エンジン再ビルド不要 |
 | 既読管理 | **トークン単位で記録・localStorage永続化済み**（`ScriptEngine` `#hAreaKidoku` / `const.sn.isKidoku`、`SaveMng` の `kidoku`）。設定画面に既に「既読/未読で別の表示待ち」あり |
 | バックログ | `Log`（ページ単位のHTML本文＋`[rec_ch]` 任意属性）。`_log.htm` は各行に番号ボタン＋右サイドの目次リンク（クリックでスクロール）を **既に持っている** |
-| シーン再演（読み戻り） | `[page to=oldest/prev/next/newest/load]` 実装済み。`PageLog`（`src/ts/PageLog.ts`）が **各停止点の「しおり（変数＋表裏ページ）＋位置（fn/idx）」** を保持し、そこから *スクリプトを演じ直す*。ホイール下回転で `prev()` も配線済み（`Stage.tsx:402-408`） |
+| シーン再演（読み戻り） | `[page to=oldest/prev/next/newest/load]` 実装済み。`PageLog`（`src/ts/PageLog.ts`）が **各停止点の「しおり（変数＋表裏ページ）＋位置（fn/idx）」** を保持し、そこから *スクリプトを演じ直す*。ホイール上回転で `prev()` も配線済み（`Stage.tsx`。`[event key=upwheel]` の予約があればそちら） |
 | ボイス | `doc/prj/theme/ext_voice.sn` の `[voice fn=]` が VOICE バッファ再生＋`lastVoice` 保存。`[repeat_voice]`（Vキー）で再再生済み。`@`(=`lr`)マクロ（`main.sn:20-25`）は `[ws buf=VOICE stop=false]` を **オート時のみ** 実行 → 手動クリック時はボイスを止めず継続、が現在の挙動 |
 | 便利セーブ | クイックセーブ/ロード（S/Lキー＋システムメニュー）は **既にある**（`sub.sn` の `sysmenu_draw_*` → `_archive.sn *quick_save/*quick_load`） |
 | ウィンドウ可変 | electronメイン＋`[toggle_full_screen]`/`[window]` で実装済み |

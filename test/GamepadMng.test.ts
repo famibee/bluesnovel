@@ -51,6 +51,6 @@ it('zone引数でしきい値を変えられる（ヒステリシスで方向維
 //	（switch (e.code)）が拾えず、フォーカス無し状態でのゲームパッドOKボタンが
 //	読み進めに繋がらなかった（実機報告を受けて発覚）
 it('keyEventInit()はcodeもkeyと同じ値にする', ()=> {
-	expect(keyEventInit('Enter')).toEqual({key: 'Enter', code: 'Enter', bubbles: true});
-	expect(keyEventInit('ArrowDown')).toEqual({key: 'ArrowDown', code: 'ArrowDown', bubbles: true});
+	expect(keyEventInit('Enter')).toEqual({key: 'Enter', code: 'Enter', bubbles: true, cancelable: true});
+	expect(keyEventInit('ArrowDown')).toEqual({key: 'ArrowDown', code: 'ArrowDown', bubbles: true, cancelable: true});
 });

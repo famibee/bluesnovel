@@ -17,12 +17,12 @@ const hMime: {[ext: string]: string} = {'.png': 'image/png', '.jpg': 'image/jpeg
 
 // 同じフォルダに居る保存データ（本家アプリ版と同じ並び。appMain_cmnのStore）。壊れて退避した物も含む
 //	macOS／Windowsは大文字小文字を区別せず、Windowsは末尾の点と空白を落とすので、その書き方も同じ扱い
-const isStoreFile = (fn: string)=> /^data_?\.json(\..*)?$/i.test(fn.replace(/[. ]+$/, ''));
+export const isStoreFile = (fn: string)=> /^data_?\.json(\..*)?$/i.test(fn.replace(/[. ]+$/, ''));
 // OSが勝手に作るファイル
-const isOsFile = (fn: string)=> fn === '.DS_Store' || fn.startsWith('._');
+export const isOsFile = (fn: string)=> fn === '.DS_Store' || fn.startsWith('._');
 
 // 拡張子が無い・食い違うファイル名でも表示できるよう、先頭の署名を先に見る
-function mimeOf(b: Buffer, fn: string): string {
+export function mimeOf(b: Buffer, fn: string): string {
 	if (b.subarray(0, 4).toString('hex') === '89504e47') return 'image/png';
 	if (b.subarray(0, 3).toString('hex') === 'ffd8ff') return 'image/jpeg';
 	if (b.subarray(8, 12).toString('latin1') === 'WEBP') return 'image/webp';
@@ -61,6 +61,7 @@ export class UserFiles {
 	// 読めなかったファイル。中身を手元に持てていないので、[import]でも消さない
 	#unreadable = new Set<string>;
 	#cantList = false;
+	readBytes = (p: string)=> readFile(p);	// テストが差し替える
 	async load(): Promise<{[fn: string]: string}> {
 		await this.#recover().catch((e: unknown)=> console.error('userdata:/ の入れ替えの後始末に失敗しました', e));
 		this.#unreadable.clear();
@@ -73,7 +74,7 @@ export class UserFiles {
 			const fn = relative(this.#dir, p).split(sep).join('/');
 			if (isStoreFile(fn)) return;
 			try {
-				const b = await readFile(p);
+				const b = await this.readBytes(p);
 				h[fn] = `data:${mimeOf(b, fn)};base64,${b.toString('base64')}`;
 			}
 			catch (e) {	// 1枚のせいで全部を失わせない

@@ -27,6 +27,9 @@ var a = "skynovel", o = class {
 	constructor(e = {}, t) {
 		this.hPlg = e, this.arg = t;
 	}
+	openURL(e) {
+		globalThis.open(e, "_blank");
+	}
 	async loaded(...[e]) {
 		let t = e.snsys_pre;
 		delete e.snsys_pre, await t?.init({
@@ -141,6 +144,8 @@ var a = "skynovel", o = class {
 	fetch = (e, t) => fetch(e, t);
 	hash = (e) => "";
 	userFiles;
+	playData;
+	storeThrottles;
 	async outputFile(e, t) {}
 	async appendFile(e, t) {}
 	get crypto() {
@@ -198,9 +203,9 @@ var a = "skynovel", o = class {
 			throw e;
 		}
 	}
-	storeFlush(e, t) {
-		let n = (t) => `skynovel.${e} - ${t}${this.arg.crypto ? "_enc" : ""}`;
-		return i.set(n("sys"), t.sys), i.set(n("mark"), t.mark), i.set(n("kidoku"), t.kidoku), i.set(n("storage"), t.storage), Promise.resolve();
+	storeFlush(e, t, n) {
+		let r = (t) => `skynovel.${e} - ${t}${this.arg.crypto ? "_enc" : ""}`;
+		return i.set(r("sys"), t.sys), i.set(r("mark"), t.mark), i.set(r("kidoku"), t.kidoku), i.set(r("storage"), t.storage), Promise.resolve();
 	}
 	isApp = !1;
 	isDebugger = !1;

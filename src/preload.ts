@@ -7,7 +7,7 @@
 
 import type {T_HINFO} from './appMain_cmn';
 import type {T_CFG} from './sn/ConfigBase';
-import type {T_DATA4VARI_TRANSPORT} from './ts/SaveMng';
+import type {T_DATA4VARI_TRANSPORT, T_PLAY_DATA} from './ts/SaveMng';
 
 import type {MessageBoxOptions, MessageBoxReturnValue, OpenDialogOptions, OpenDialogReturnValue} from 'electron/renderer';
 import type {readFile} from 'fs-extra';
@@ -77,7 +77,7 @@ export	type	T_IpcEvents	= {
 	navigate_to	: (url: string)=> void;
 
 	Store	: (o: {cwd: string; name: string})=> string;	// 読めずに退避したらその名前
-	flush	: (o: T_DATA4VARI_TRANSPORT)=> void;
+	flush	: (o: T_DATA4VARI_TRANSPORT, isNow?: boolean)=> void;
 	Store_isEmpty	: ()=> boolean;
 	Store_get		: ()=> T_DATA4VARI_TRANSPORT;
 	Store_backup	: ()=> void;
@@ -91,8 +91,9 @@ export	type	T_IpcEvents	= {
 	userFiles_copy		: (from: string, to: string)=> void;
 	userFiles_remove	: (dir: string)=> void;
 
-	zip		: (inp: string, out: string)=> void;
-	unzip	: (inp: string, out: string)=> void;
+	// [export]/[import]（SaveZip.ts）
+	playData_export	: (fn: string)=> void;
+	playData_import	: ()=> T_PLAY_DATA | undefined;
 };
 
 //Renderer ipc events

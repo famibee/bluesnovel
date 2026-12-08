@@ -122,3 +122,13 @@ test('[trans]後の不可視 back ページで <video> が pause され、戻す
 	expect(f1.t).toBeGreaterThanOrEqual(b1.t);	// 止まった位置以上（巻き戻っていない）
 	await expect.poll(async ()=> (await vidTime(page, 'fore')).t).toBeGreaterThan(f1.t);	// 進んでいる
 });
+
+// 読めない動画は終了が来ない。canskip=falseだと打ち切れないので、待たずに進む
+test('[wv canskip=false]は、動画が読めなければ待たずに進む', async ({page})=> {
+	await page.route(/movie2\.mp4/, r=> r.fulfill({status: 404, body: ''}));
+	await page.route('**/prj_movie/main.sn*', r=> r.fulfill({body:
+		'[add_lay layer=mes class=txt]\n[current layer=mes]\n[add_lay layer=base class=grp]\n[lay layer=base fn=movie2]\n[wv fn=movie2 canskip=false]\nすすんだ[s]'}));
+	await page.goto('/test/e2e/app/index.html?prj=movie');
+
+	await expect.poll(()=> mesStr(page), {timeout: 10_000}).toBe('すすんだ');
+});

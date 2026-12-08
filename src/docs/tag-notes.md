@@ -39,9 +39,9 @@
 - `ScriptMng.hoverCall()`：実質 `jumpToLabelAndGo(label, /*call*/true, fn)`。`tmp:sn.eventLabel`
   も本家同様セット。
 
-**懸念（ホバーサブルーチン実行中に来た click／別ホバー）は本家準拠で「破棄」**（遅延キューにしない）。
-本家はサブルーチン実行中の状態が `ReadingState_go` で、その `fire()` が空実装＝click 等を捨てる。
-分家は `#hovering` フラグを立て、`#goSafe` の通常読み進め（`! viaCall`）を弾く。加えて `hoverCall`
+**ホバーサブルーチンへの別ホバーの割り込みは「破棄」**（遅延キューにしない）。サブルーチンは
+飛び先へ移れば同期で走るので、クリックを別に弾く仕組みは持たない（読み込み中の扱いは通常と同じ）。
+`hoverCall`
 自体が `#busy`（本編の step 実行中）・`#procing`（DOM 非同期）・**冪等に再実行できない待ちタグ**
 （`[trans]`/`[wait]`/`[quake]`/音待ち）の最中はホバー発火を捨てる。`[wait_tsy]`/`[wait_fx]` は
 `#goSafe(viaCall)` が素通しできる（存在チェックの冪等実装）ので割り込み可。回帰は
@@ -49,10 +49,16 @@
 （`link_onenterOnleave`）＋`test/e2e/btnhover.e2e.ts`。
 
 なお `onenter`/`onleave` の中身は `[pause_tsy][return]` 程度の軽いものであること（本家も同じ制約）。
-サブルーチン内で `[wait]`／`[l]` すると本家同様そこで待ちに落ち、`#hovering` の保護も外れる。
+サブルーチン内で `[wait]`／`[l]` すると本家同様そこで待ちに落ち、クリックを受ける。
 
 `global` は両タグとも「受理はするが効果を持たない」扱いで決着（表示中は常にクリック可能＝本家の
 `true` 相当が既定のため）。理由は `docs/tag.html` の `[link]` 欄。
+
+## `[let_frame function=true]` 中の予約イベントは捨てる
+
+呼んだフレーム内の関数が、`[event key='dom=…']` を予約した要素を自分で `click()` しても、
+予約は実行しない（タグの処理中は予約を受けない。読み込み中の入力と同じ扱い）。飛びたい場合は、
+関数の戻り値を見てシナリオ側で `[jump]` する。
 
 ## `[button]` の本家との差（未移植の棚卸し）
 

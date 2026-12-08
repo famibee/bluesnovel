@@ -1238,6 +1238,7 @@ function mkLink(el: HTMLElement, lnk: T_LNK, sty: string, rt: HTMLElement | unde
 	onLink: T_ON_LINK, onSe: (fn: string, buf: string)=> void,
 	onHoverCall: (label: string, fn: string)=> void) {
 	el.style.cursor = 'pointer';
+	el.addEventListener('auxclick', e=> e.stopPropagation());	// 中クリックも画面のmiddleclick予約へ流さない
 	el.addEventListener('click', e=> {
 		e.stopPropagation();	// クリックで本文も進む、の二重反応を防ぐ（BtnLayerと同じ）
 		hintMng.hide();

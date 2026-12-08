@@ -10,14 +10,14 @@ import GrpLayer from './GrpLayer';
 import TxtLayer from './TxtLayer';
 import PlgLayer from './PlgLayer';
 import {clearDrag, isDragging, isGrpLay, isTxtLay, styLay, type T_LAY, type T_LAY_CMN} from './Lay';
-import {modKeyName, suppressClick, setDesignMode, type T_ARG} from './Main';
+import {modKeyName, suppressClick, allowClick, setDesignMode, type T_ARG} from './Main';
 import {useStore, type T_TRANS} from '../store/store';
 import {ruleMaskFunc, VAGUE_DEF} from '../ts/Trans';
 import {fltId, fltValues, matsOf, blurId, blurValues, blursOf, noiseId, noisesOf} from '../ts/Filter';
 import {detectSwipe} from '../ts/Swipe';
 
-import {type CSSProperties, memo, type PointerEvent, RefObject, useEffect, useLayoutEffect, useMemo, useRef, useState} from 'react';
-import {useFullscreen, useLongPress, useMount, useToggle} from 'react-use';
+import {type CSSProperties, memo, type MouseEvent as ReactMouseEvent, type KeyboardEvent, type PointerEvent, RefObject, useEffect, useLayoutEffect, useMemo, useRef, useState} from 'react';
+import {useEffectOnce, useFullscreen, useLongPress, useMount, useToggle} from 'react-use';
 import {css} from '@emotion/react';
 
 // **デザインモード（長押しで入る）の有効・無効**。詳細は下の useLongPress のTODO参照
@@ -79,7 +79,7 @@ const Page = memo(function Page({idx, isFore, trans, masked, aLay, cmn, scrMng, 
 			const sty = {...cmn.sty4Moveable, ...styLay(l)};
 			if (isGrpLay(l)) return <GrpLayer key={l.nm} cmn={cmn} sty={sty} nm={l.nm} fn={l.fn} src={l.src} isSheet={l.isSheet} isMovie={l.isMovie} aFace={l.aFace} aFx={l.aFx ?? []} fxActive={visible} getVideoVol={()=> scrMng.getMovieVolume()} needClick2Play={()=> scrMng.needClick2Play()}/>;
 			// 文字レイヤ自体をUIコンテナとし、[button]で乗せたボタン群（l.aBtn）をTxtLayer内で一緒に描画する（独立レイヤにしない）。
-			if (isTxtLay(l)) return <TxtLayer key={l.nm} cmn={cmn} sty={sty} nm={l.nm} isFore={isFore} str={l.str} aCh={l.aCh} clrGen={l.clrGen} ffs={l.ffs} noffs={l.noffs} bura={l.bura} kinsoku_sol={l.kinsoku_sol} kinsoku_eol={l.kinsoku_eol} kinsoku_dns={l.kinsoku_dns} kinsoku_bura={l.kinsoku_bura} r_align={l.r_align} break_fixed={l.break_fixed} break_fixed_left={l.break_fixed_left} break_fixed_top={l.break_fixed_top} b_color={l.b_color} b_alpha={l.b_alpha} b_alpha_isfixed={l.b_alpha_isfixed} b_src={l.b_src} styTxt={l.style} pl={l.pl} pr={l.pr} pt={l.pt} pb={l.pb} enabled={l.enabled} aBtn={l.aBtn} in_style={l.in_style} out_style={l.out_style} onActivate={(label, call, fn, arg)=> scrMng.jumpToLabelAndGo(label, call, fn, arg)} onNavigate={url=> scrMng.navigateTo(url)} onSe={(fn, buf)=> scrMng.playButtonSe(fn, buf)} onHoverCall={(label, fn)=> scrMng.hoverCall(label, fn)}/>;
+			if (isTxtLay(l)) return <TxtLayer key={l.nm} cmn={cmn} sty={sty} nm={l.nm} isFore={isFore} str={l.str} aCh={l.aCh} clrGen={l.clrGen} ffs={l.ffs} noffs={l.noffs} bura={l.bura} kinsoku_sol={l.kinsoku_sol} kinsoku_eol={l.kinsoku_eol} kinsoku_dns={l.kinsoku_dns} kinsoku_bura={l.kinsoku_bura} r_align={l.r_align} break_fixed={l.break_fixed} break_fixed_left={l.break_fixed_left} break_fixed_top={l.break_fixed_top} b_color={l.b_color} b_alpha={l.b_alpha} b_alpha_isfixed={l.b_alpha_isfixed} b_src={l.b_src} styTxt={l.style} pl={l.pl} pr={l.pr} pt={l.pt} pb={l.pb} enabled={l.enabled} aBtn={l.aBtn} in_style={l.in_style} out_style={l.out_style} onActivate={(label, call, fn, arg)=> {scrMng.cancelAuto(); scrMng.jumpToLabelAndGo(label, call, fn, arg)}} onNavigate={url=> {scrMng.cancelAuto(); scrMng.navigateTo(url)}} onSe={(fn, buf)=> scrMng.playButtonSe(fn, buf)} onHoverCall={(label, fn)=> scrMng.hoverCall(label, fn)}/>;
 			// プラグインレイヤー（[add_lay class=3d]等）。中身（3Dシーン等）はDOM側
 			//	（scrMng.attachPlgBox→PlgLayMng）が持つので、ここは箱と置き場所のdivだけ出す。
 			//	既知の制限：[trans]中の「交換対象外レイヤは表ページの中身で描く」合成
@@ -92,9 +92,9 @@ const Page = memo(function Page({idx, isFore, trans, masked, aLay, cmn, scrMng, 
 });
 
 export default function Stage({
-	arg: {heStage, sys, scrMng}, onClick, prev, next,
+	arg: {heStage, sys, scrMng}, onClick, onAuxClick, prev, next,
 }: {
-	arg: T_ARG, onClick: ()=> void, prev: ()=> void, next: ()=> void,
+	arg: T_ARG, onClick: (e: ReactMouseEvent)=> void, onAuxClick: (e: ReactMouseEvent)=> void, prev: ()=> void, next: ()=> void,
 }) {
 // console.log(`fn:Stage.tsx 0`);
 	const aPage = useStore(s=> s.aPage);
@@ -370,6 +370,9 @@ export default function Stage({
 		height: ${stageH}px;
 		overflow: hidden;
 		background-color: ${CmnLib.bgColor};
+		/* 指定が無いと、タッチのスワイプはブラウザがパン操作として横取りする（pointerupが来ない）。
+			本家もpixiがcanvasへ指定する。フレーム内のスクロールには効かない */
+		touch-action: none;
 
 		/* ステージ既定フォント。本家 TxtLayer.ts:272 のメッセージ層デフォルトと同じ Hiragino 系スタック。
 			ここへ置けば各レイヤ（文字メッセージ等）が継承する。ボタンは本家 sn.button.fontFamily 相当を
@@ -440,23 +443,57 @@ export default function Stage({
 	});
 
 	// next/prev は描画のたびに作り直され、isTyping・isReadBack を描画時の値で読む（Main.tsx）。
-	//	下の useMount は初回の1回しか走らないので、ref 越しに最新を呼ぶ（直接握ると初回の
+	//	下の useEffectOnce は初回の1回しか走らないので、ref 越しに最新を呼ぶ（直接握ると初回の
 	//	isTyping=false/isReadBack=false のまま固まり、文字送り中のホイールが瞬時表示にならず、
 	//	読み戻り中のホイールがページ送りにならない）
 	const nextRef = useRef(next);
 	nextRef.current = next;
 	const prevRef = useRef(prev);
 	prevRef.current = prev;
-	useMount(()=> {
+	// useMount は戻り値（後片付け）を捨てるので使えない。残ると、畳んだプロジェクトの予約が引かれる
+	useEffectOnce(()=> {
 		const div = stageRef.current!;
 		div.addEventListener('mousedown', ()=> clearDrag());
 
-		const fnc = (e: WheelEvent)=> {
-			e.preventDefault();
-			if (e.deltaY < 0) nextRef.current(); else prevRef.current();
+		// [event key=upwheel/downwheel]の予約があれば実行する（本家 EventMng.ts #ev_wheel()）。
+		//	予約を実行するのは回し始め（間隔250ms以上）の入力だけ。回している途中で着いた画面の予約は
+		//	実行せず捨てる（タッチパッドの慣性で予約先へ飛ばないように）。実行した後の残りも捨てる。
+		//	読み進めに回すと、jumpで消えた予約の分だけ先へ進んでしまう
+		let tiStop: ReturnType<typeof setTimeout> | undefined;
+		let isDoneRsv = false;
+		// inFrame＝HTMLフレーム内のホイール（FrameMngの中継）。予約の実行だけで、読み進め・読み戻りはしない
+		const fnc = (e: WheelEvent, inFrame = false)=> {
+			// macはShift+ホイールが横スクロール（deltaXだけ）になるので、そちらで向きを見る。
+			//	タッチパッドの横スクロールは縦も少し混じるので、横が大きければ縦回転にしない（本家 EventMng wheelDY()）
+			const dy = e.shiftKey && e.deltaY === 0 ? e.deltaX
+				: Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : 0;
+			const isStart = tiStop === undefined;
+			if (isStart && dy === 0) return;	// 横スクロールなど
+			clearTimeout(tiStop);
+			tiStop = setTimeout(()=> {tiStop = undefined; isDoneRsv = false}, 250);
+			if (isDoneRsv || dy === 0) return;
+			scrMng.cancelAuto();	// 手動操作が入ったらオート読み・既読スキップは止める
+
+			const key = modKeyName(e) + (dy > 0 ? 'downwheel' : 'upwheel');
+			if (scrMng.hasEvent(key)) {
+				if (! isStart) return;
+				if (scrMng.fireEvent(key)) {isDoneRsv = true; return}
+			}
+			// 修飾キー付きは予約だけ。トラックパッドのピンチはctrl付きのホイールになる
+			if (inFrame || modKeyName(e)) return;
+			// 予約が無ければ読み進め・読み戻り。下回しが読み進め（本家のクリック待ちと同じ向き）。
+			//	上回しの読み戻りは分家の動き（本家は予約が無ければ何もしない）
+			if (scrMng.isBusy) return;	// 読み込み中は捨てる（予約に数えられ、飛び先を勝手に読み進める）
+			if (e.deltaY > 0) nextRef.current(); else prevRef.current();
 		}
-		div.addEventListener('wheel', fnc, {passive: false});
-		return ()=> div.removeEventListener('wheel', fnc);
+		const onStage = (e: WheelEvent)=> {e.preventDefault(); fnc(e)};
+		const onFrame = (e: Event)=> {fnc((e as CustomEvent<WheelEvent>).detail, true)};
+		div.addEventListener('wheel', onStage, {passive: false});
+		document.addEventListener('sn_frame_wheel', onFrame);
+		return ()=> {
+			div.removeEventListener('wheel', onStage);
+			document.removeEventListener('sn_frame_wheel', onFrame);
+		};
 	});
 
 	const [isDesignMode, tglDesignMode] = useToggle(false);
@@ -479,10 +516,40 @@ export default function Stage({
 	//	pointerdown〜pointerupの移動量だけで判定する自作（判定式は src/ts/Swipe.ts 参照）。
 	//	デザインモード中はレイヤのドラッグ操作と衝突するため判定しない
 	const swipeStart = useRef<{x: number, y: number} | null>(null);
+	// ステージの外で離すとonPointerUpが来ないので、起点はdocumentでも下ろす（残すと後のpointerupが
+	//	スワイプになる）。ステージ内で離した分は、先にonPointerUpが読む
+	useEffectOnce(()=> {
+		const clr = (e: globalThis.PointerEvent)=> {if (e.isPrimary) swipeStart.current = null};
+		const aType = ['pointerup', 'pointercancel'] as const;
+		for (const t of aType) document.addEventListener(t, clr);
+		return ()=> {for (const t of aType) document.removeEventListener(t, clr)};
+	});
+	// スワイプが予約を実行したら、続くclickはボタン・リンクにも渡さない（両方実行される）。
+	//	予約の無いドラッグは渡す：大きいボタンを少しずらして押しただけの場合がある
+	const swipeFired = useRef(false);
+	function onClickCapture(e: ReactMouseEvent) {
+		if (! swipeFired.current) return;
+		swipeFired.current = false;
+		allowClick();
+		e.stopPropagation();
+	}
 	function onPointerDown(e: PointerEvent) {
+		swipeFired.current = false;
+		allowClick();	// 前の操作の打ち消しを持ち越さない（タッチのスワイプはclickが来ない）。
+			//	キー側（onKeyDownCapture）でも下ろす：待ちマーカーの決定キーはclickを合成する
+		// 2本目の指が触れたらスワイプにしない（ピンチなど。起点が入れ替わり、動かさなくてもスワイプになる）
+		// 右ボタンはrightclickに使う（ドラッグすると両方の予約が実行される）
+		if (! e.isPrimary || e.button === 2) {swipeStart.current = null; return}
 		swipeStart.current = {x: e.clientX, y: e.clientY};
 	}
+	function onKeyDownCapture(e: KeyboardEvent) {
+		swipeFired.current = false;
+		allowClick();
+		// 待ちマーカーの決定キーはclickを合成する。url予約は押しっぱなしの繰り返しで何枚も開かない
+		if (e.repeat && (e.key === 'Enter' || e.key === ' ') && scrMng.isUrlEvent('click')) suppressClick();
+	}
 	function onPointerUp(e: PointerEvent) {
+		if (! e.isPrimary) return;
 		const st = swipeStart.current;
 		swipeStart.current = null;
 		if (! st || isDesignMode) return;
@@ -492,10 +559,11 @@ export default function Stage({
 		if (! dir) return;
 
 		suppressClick();	// スワイプ直後に発生するクリックで読み進めてしまわないよう抑止
+		scrMng.cancelAuto();	// 手動操作が入ったらオート読み・既読スキップは止める
 		// 修飾キー前置は本家同様マウス操作時のみ（EventMng.ts:212-219 #modKey4MouseEvent）。
 		//	modKeyName()はネイティブMouseEvent型（DOMのPointerEventはこれを継承）を取るので
 		//	Reactの合成イベントでなくnativeEventを渡す
-		scrMng.fireEvent((e.pointerType === 'mouse' ?modKeyName(e.nativeEvent) :'') +dir);
+		swipeFired.current = scrMng.fireEvent((e.pointerType === 'mouse' ?modKeyName(e.nativeEvent) :'') +dir);
 	}
 
 
@@ -530,7 +598,11 @@ export default function Stage({
 		minHeight	: 'auto',
 		transform	: 'translate(0px, 0px) rotate(0deg)',
 	} : {}}), [sys, isDesignMode]);
-	return <div css={styStage} onClick={onClick} onPointerDown={onPointerDown} onPointerUp={onPointerUp} {...ENA_DESIGN_MODE ?longPressEvent :{}} ref={stageRef}>
+	return <div css={styStage} onClick={onClick} onAuxClick={onAuxClick} onPointerDown={onPointerDown} onPointerUp={onPointerUp}
+		onMouseDown={e=> {if (e.button === 1) e.preventDefault()}}	// 中ボタンの自動スクロール（Windows）が始まるとauxclickが来ず、middleclickの予約が実行されない
+		onKeyDownCapture={onKeyDownCapture} onClickCapture={onClickCapture} onAuxClickCapture={onClickCapture}
+		onContextMenu={()=> {swipeStart.current = null}}	// 長押しやctrl+押下のメニューはrightclickで、スワイプにしない
+		 {...ENA_DESIGN_MODE ?longPressEvent :{}} ref={stageRef}>
 		{/* ルール画像ワイプ（[trans rule=…]）のマスク。本家のフラグメントシェーダの置き換えで、
 			・feColorMatrix：ルール画像の**赤チャンネル**をアルファへ移し、RGBは白に固定する
 			　（本家シェーダも ru.r を読む。RGB白＋輝度マスクなので mask-type の指定に頼らない）

@@ -8,3 +8,5 @@
 (?d).Spotlight-V100
 (?d).TemporaryItems
 bun.lock
+
+(?d)test-results

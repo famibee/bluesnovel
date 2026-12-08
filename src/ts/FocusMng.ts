@@ -144,20 +144,22 @@ export class FocusMng {
 					//	上下キーはブラウザが移動と通知をし、他の部品上のキーはその部品のもの
 					const t = e.target as HTMLInputElement;
 					if (e.isTrusted && t !== el && ! (t.type === 'radio' && e.key === 'Enter')) return;
-					FocusMng.#radioNext(el, t, e.key);
+					// Enterは、同じ要素の[event]が使うなら何もしない（#clickUnlessUsed()と同じ）
+					if (e.key === 'Enter') setTimeout(()=> {if (! e.defaultPrevented) FocusMng.#radioNext(el, t, e.key)}, 0);
+					else FocusMng.#radioNext(el, t, e.key);
 				};
 			}
 			break;
 		case 'range':
 			return e=> {
-				if (e.isTrusted) return;	// ゲームパッド（合成イベント）のみ処理
+				if (e.isTrusted || e.key === 'Enter') return;	// ゲームパッド（合成イベント）の上下のみ処理
 				if (e.key === 'ArrowUp') inp.stepUp(); else inp.stepDown();
 				inp.dispatchEvent(new InputEvent('input', {bubbles: true}));
 			};
 		case 'text':
 		case 'textarea':
 			return e=> {
-				if (e.isTrusted) return;	// ゲームパッド（合成イベント）のみ処理
+				if (e.isTrusted || e.key === 'Enter') return;	// ゲームパッド（合成イベント）の上下のみ処理
 				let cur = (inp.selectionStart ?? 0) + (e.key === 'ArrowUp' ? -1 : 1);
 				if (cur < 0) cur = 0;
 				inp.setSelectionRange(cur, cur);
@@ -175,8 +177,7 @@ export class FocusMng {
 		//	（Reactが自前でEnter/Spaceを処理するため、当たると二重処理になる）
 		if (el.ownerDocument !== document) {
 			return e=> {
-				if (e.key !== 'Enter') return;
-				el.dispatchEvent(new MouseEvent('click', {bubbles: true}));
+				if (e.key === 'Enter') FocusMng.#clickUnlessUsed(el, e);
 			};
 		}
 		return undefined;
@@ -185,8 +186,13 @@ export class FocusMng {
 	static #clickByPad(el: HTMLElement) {
 		return (e: KeyboardEvent)=> {
 			if (e.isTrusted || e.key !== 'Enter') return;
-			el.dispatchEvent(new MouseEvent('click', {bubbles: true}));
+			FocusMng.#clickUnlessUsed(el, e);
 		};
+	}
+	// 同じ要素の[event]がそのキーを使った（preventDefault）ならclickしない。リスナを張る順で
+	//	二重に実行されないよう、全リスナが済んでから見る
+	static #clickUnlessUsed(el: HTMLElement, e: KeyboardEvent) {
+		setTimeout(()=> {if (! e.defaultPrevented) el.dispatchEvent(new MouseEvent('click', {bubbles: true, cancelable: true}))}, 0);
 	}
 	// 隣の選べる項目へ移る（端では止まる）。ブラウザの操作と同じく input と change を知らせる
 	static #selectNext(sel: HTMLSelectElement, key: string) {

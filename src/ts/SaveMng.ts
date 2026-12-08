@@ -81,6 +81,16 @@ export type T_USER_FILES = {
 // storeLoadの結果。noSys＝sys:だけが読めなかった（初回起動扱いにしつつ、しおりと既読は残す）
 export type T_DATA4VARI_LOADED = T_DATA4VARI_TRANSPORT & {noSys?: boolean};
 
+// アプリ版の[import]で読んだ中身。files があれば`.spd`（tx＝保存データのファイル、
+//	files＝userdata:/ の中身。キーは`userdata:/`より後ろ）、無ければ`.swpd`の中身
+export type T_PLAY_DATA = {tx: string; files?: {[fn: string]: string}};
+
+// exportのfnは拡張子まで含むファイル名。importはキャンセルならundefined
+export type T_PLAY_DATA_IO = {
+	export(fn: string): Promise<void>;
+	import(): Promise<T_PLAY_DATA | undefined>;
+};
+
 // 永続化の輸送層（SysBase/SysAppが実装。ブラウザ版はlocalStorage、アプリ版はelectron-store）。
 //	SaveMngはstoreLoad/storeFlushで保存先の実体もキー形式も知らずに済ませ、
 //	暗号化はcrypto/enc/dec経由でここ（SaveMng）に一括する（本家のようにSysWeb側へ分散させない。
@@ -92,9 +102,14 @@ export type T_SaveStore = {
 	enc(tx: string): Promise<string>;
 	dec(ext: string, tx: string): Promise<string>;
 	storeLoad(ns: string): Promise<T_DATA4VARI_LOADED | undefined>;
-	storeFlush(ns: string, data: T_DATA4VARI_TRANSPORT): Promise<void>;
+	// isNow＝間引かずに書く
+	storeFlush(ns: string, data: T_DATA4VARI_TRANSPORT, isNow?: boolean): Promise<void>;
+	// 保存先の側で書き込みを間引く（アプリ版）。こちらでは時間を置かない
+	readonly storeThrottles?: boolean;
 	// 保存されている中身をそのまま控える（復号できない時。無ければ何も書かないことにする）
 	storeBackup?(ns: string): Promise<void>;
+	// [export]/[import]を保存データのフォルダのzip（本家アプリ版の`.spd`）で行う環境だけが持つ
+	readonly playData?: T_PLAY_DATA_IO;
 };
 
 
@@ -183,10 +198,24 @@ export class SaveMng {
 
 	// 保存。**立て続けの呼び出しをまとめる**（本家 SysBase.flush()：即時に1回書き、
 	//	500ms以内の追加要求は次のタイマーでまとめて1回にする）。
-	//	既読は停止点ごとに更新されるので、これが無いと1文字進むたびにlocalStorageへ書くことになる
-	flush() {
+	//	既読は停止点ごとに更新されるので、これが無いと1文字進むたびにlocalStorageへ書くことになる。
+	//	isNow＝間引かずに書く（しおりの操作）。暗号化版の書き出しは非同期で、
+	//	ページを離れる時（pagehide）に始めても間に合わないことがある
+	flush(isNow = false) {
 		if (! this.#loaded || this.#holding) return;
-		if (this.#tid) {this.#rsv = true; return}
+		if (isNow) {this.#rsv = false; this.#write(true); return}	// 後回しの分もここで書く
+
+		if (this.sys.storeThrottles) {
+			// 全データの複製は重いので、続けて呼ばれる分は1回にまとめる
+			if (! this.#rsv) {this.#rsv = true; queueMicrotask(this.flushRsv)}
+			return;
+		}
+		if (this.#tid) {
+			this.#rsv = true;
+			// 待つ間にページを閉じたり再読み込みすると失われる。同じ関数の再登録は無視される
+			globalThis.addEventListener('pagehide', this.flushRsv);
+			return;
+		}
 
 		this.#write();
 		this.#tid = setTimeout(()=> {
@@ -199,6 +228,18 @@ export class SaveMng {
 	}
 	#tid: ReturnType<typeof setTimeout> | undefined;
 	#rsv = false;
+	// 後回しの分を今書く
+	readonly flushRsv = ()=> {
+		if (! this.#rsv || this.#holding) return;
+
+		this.#rsv = false;
+		this.#write();
+	};
+	// プロジェクト切替・全停止
+	destroy() {
+		this.flushRsv();
+		globalThis.removeEventListener('pagehide', this.flushRsv);
+	}
 	#holding = false;	// [import]の書き込み中。古い内容を積まない（済んだら書き直す）
 
 	// 直近のflush()が実際に書き込まれるまで待つ（アプリ終了直前の確実な保存や、
@@ -209,8 +250,8 @@ export class SaveMng {
 	//	（enc()を挟むと処理時間が読めなくなるため）。JSON化は#write()の同期部分で即座に済ませ、
 	//	チェーンに積んだ後で#dataが書き換わっても影響しないスナップショットにする
 	#pWrite: Promise<void> = Promise.resolve();
-	#write() {this.#chain(this.#sender(this.#data))}
-	#sender(data: T_DATA4VARI): ()=> Promise<void> {
+	#write(isNow = false) {this.#chain(this.#sender(this.#data, isNow))}
+	#sender(data: T_DATA4VARI, isNow: boolean): ()=> Promise<void> {
 		const sSys		= JSON.stringify(data.sys);
 		const sMark		= JSON.stringify(data.mark);
 		const sKidoku	= JSON.stringify(data.kidoku);
@@ -231,7 +272,7 @@ export class SaveMng {
 					kidoku	: JSON.parse(sKidoku) as T_DATA4VARI['kidoku'],
 					storage	: JSON.parse(sStorage) as T_DATA4VARI['storage'],
 				};
-			await this.sys.storeFlush(this.ns, payload);
+			await this.sys.storeFlush(this.ns, payload, isNow);
 		};
 	}
 	#chain(fnc: ()=> Promise<void>) {
@@ -258,9 +299,10 @@ export class SaveMng {
 
 	// ===== しおり =====
 	getMark(place: number): T_MARK | undefined {return this.#data.mark[String(place)]}
-	setMark(place: number, mark: T_MARK) {
+	// isNow=falseは早送り中。改ページごとにレジュームを保存する作品だと、間隔を開けずに書き続ける
+	setMark(place: number, mark: T_MARK, isNow = true) {
 		this.#data.mark[String(place)] = mark;
-		this.flush();
+		this.flush(isNow);
 	}
 	// 番号のフォルダ（userdata:/<番号>/）のサムネイル等も一緒に消す・写す。本家はアプリ版だけが
 	//	行う（SysApp.ts:223-232）が、こちらはブラウザ版も同じ名前で読み返せるので揃える
@@ -270,10 +312,10 @@ export class SaveMng {
 		for (const k of this.#keysIn(dir)) delete this.#data.storage[k];	// eslint-disable-line @typescript-eslint/no-dynamic-delete
 		const {userFiles} = this.sys;
 		if (userFiles) this.#chain(()=> userFiles.remove(dir));
-		this.flush();
+		this.flush(true);
 	}
 	// 本家 #copybookmark()。中身は同じ参照でよい（しおりは書き換えず作り直す運用）
-	copyMark(from: number, to: number) {
+	copyMark(from: number, to: number, isNow = true) {
 		const f = this.getMark(from);
 		if (! f) throw `from:${String(from)} のセーブデータは存在しません`;
 		// テンプレは[load]の前に再開用の枠（0）へ複写するので、ここで断らないとそちらまで壊れる
@@ -283,7 +325,7 @@ export class SaveMng {
 		for (const k of this.#keysIn(src)) this.#data.storage[dst + k.slice(src.length)] = this.#data.storage[k]!;
 		const {userFiles} = this.sys;
 		if (userFiles) this.#chain(()=> userFiles.copy(src, dst));
-		this.setMark(to, {...f});
+		this.setMark(to, {...f}, isNow);
 	}
 	#keysIn(dir: string) {return Object.keys(this.#data.storage).filter(k=> k.startsWith(dir +'/'))}
 
@@ -297,14 +339,23 @@ export class SaveMng {
 
 	// ===== プレイデータの書き出し・読み込み（本家 SysWeb _export/_import） =====
 	async export() {
-		const {crypto, enc} = this.sys;
+		const {crypto, enc, playData} = this.sys;
+		// 非暗号化には接頭辞を付ける（本家 SysWeb.ts:191・SysApp.ts:257 と同じ）。crypto時は付けない
+		const fn = `${crypto ? '' : 'no_crypto_'}${this.ns}${dateStr()}`;
+		if (playData) {
+			// 書き出すのは保存先の実ファイルなので、間引かず今の内容を書いて、画像の分も待つ
+			if (this.#loaded && ! this.#holding) this.#write(true);
+			await this.#pWrite;
+			await playData.export(`${fn}.spd`);
+			return;
+		}
+
 		const s = JSON.stringify(this.#data);
 		const blob = new Blob([crypto ? await enc(s) : s], {type: 'text/json'});
 		const url = URL.createObjectURL(blob);
 		const a = document.createElement('a');
 		a.href = url;
-		// 非暗号化には接頭辞を付ける（本家 SysWeb.ts:191 と同じ）。crypto時は付けない
-		a.download = `${crypto ? '' : 'no_crypto_'}${this.ns}${dateStr()}${EXT}`;
+		a.download = fn + EXT;
 		a.click();
 		URL.revokeObjectURL(url);
 	}
@@ -315,6 +366,21 @@ export class SaveMng {
 	//	失敗したらdec()を通す。本家より寛容だが破綻しない）
 	//	onWrite＝画像を書く前に呼ぶ。済むまでにしおりを変えると読み込みで消えるので、呼び側が止める
 	async import(onWrite?: ()=> Promise<void>): Promise<T_DATA4VARI> {
+		const {playData} = this.sys;
+		if (playData) {
+			const d = await playData.import();
+			if (! d) return new Promise<never>(()=> { /* キャンセル。web版と同じく何も起きない */ });
+			if (! d.files) return this.importData(await this.#parse(d.tx), onWrite);
+
+			// `.spd`：保存データのファイル（暗号化時は項目ごとに暗号文）と、画像などの実ファイル
+			const t = JSON.parse(d.tx) as T_DATA4VARI_TRANSPORT;
+			const o = await this.#decTransport({...creData(), ...t, storage: {}});
+			o.storage = Object.fromEntries(Object.entries(d.files).map(([fn, v])=> [PROTOCOL_USERDATA + fn, v]));
+			// 本家アプリ版が書く物は、別ゲームを見分ける目印が空（本家は取り込みで確かめない）
+			if (o.sys['const.sn.cfg.ns'] === '') o.sys['const.sn.cfg.ns'] = this.ns;
+			return this.importData(o, onWrite);
+		}
+
 		const blob = await new Promise<Blob>((re, rj)=> {
 			const inp = document.createElement('input');
 			inp.type = 'file';
@@ -325,12 +391,12 @@ export class SaveMng {
 			};
 			inp.click();
 		});
-		const tx = await blob.text();
-		const o = await (async ()=> {
-			try {return JSON.parse(tx) as T_DATA4VARI}
-			catch {return JSON.parse(await this.sys.dec('json', tx)) as T_DATA4VARI}
-		})();
-		return this.importData(o, onWrite);
+		return this.importData(await this.#parse(await blob.text()), onWrite);
+	}
+	// `.swpd`の中身
+	async #parse(tx: string): Promise<T_DATA4VARI> {
+		try {return JSON.parse(tx) as T_DATA4VARI}
+		catch {return JSON.parse(await this.sys.dec('json', tx)) as T_DATA4VARI}
 	}
 	// ファイルを読んだ後の取り込み
 	async importData(o: T_DATA4VARI, onWrite?: ()=> Promise<void>): Promise<T_DATA4VARI> {
@@ -349,14 +415,14 @@ export class SaveMng {
 			try {
 				await userFiles?.replace(o.storage);
 				try {
-					await this.#sender(o)();
+					await this.#sender(o, true)();
 					await userFiles?.commit();
 				}
 				catch (e) {
 					// 画像を戻せなくても、保存データは必ず戻す
 					let ng = '';
 					await userFiles?.revert().catch((e2: unknown)=> {ng = ` ／ ${String(e2)}`});
-					await this.#sender(this.#data)().catch((e2: unknown)=> console.error(e2));
+					await this.#sender(this.#data, true)().catch((e2: unknown)=> console.error(e2));
 					throw `${String(e)}${ng}`;
 				}
 			}
@@ -364,13 +430,14 @@ export class SaveMng {
 		});
 		await this.#pWrite;
 		this.#holding = false;
+		this.#rsv = false;	// 書いている間に予約が残ると、以後のflush()が積まれない（下で書き直す）
 		if (err) {
 			this.flush();	// 待たせた分を書く
 			throw `プレイデータを書けないので、読み込みを中止しました ${String(err.e)}`;
 		}
 
 		this.#data = o;
-		this.#write();	// 間引かずに書く。ここより前に積まれた物があっても最後は取り込んだ内容
+		this.#write(true);	// 間引かずに書く。ここより前に積まれた物があっても最後は取り込んだ内容
 		return o;
 	}
 }

@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<style>
+	body {margin: 0; padding: 12px; background: #eee; color: #000; font: 22px sans-serif;}
+	p {margin: 14px 0;}
+	input[type=range] {width: 320px; vertical-align: middle;}
+	:focus {outline: 4px solid #e60;}
+</style>
+</head>
+<body>
+	<p>スライダー <input type="range" id="sld" min="0" max="10" value="5"> <output id="out">5</output></p>
+	<p><label><input type="checkbox" id="chk"> チェックボックス</label></p>
+	<div id="rd" tabindex="0">
+		<label><input type="radio" name="r" value="1" checked> 一</label>
+		<label><input type="radio" name="r" value="2"> 二</label>
+		<label><input type="radio" name="r" value="3"> 三</label>
+	</div>
+	<p><button id="close">閉じる</button></p>
+<script>
+	document.getElementById('sld').addEventListener('input', e=> {document.getElementById('out').value = e.target.value});
+</script>
+</body>
+</html>

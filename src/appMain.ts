@@ -35,7 +35,10 @@ export class appMain extends appMain_cmn {
 			const p = resolvePath(dirRenderer, decodeURIComponent(pathname).replace(/^\/+/, ''));
 			if (! isUnderDir(dirRenderer, p)) return new Response('Forbidden', {status: 403});
 
-			return net.fetch(pathToFileURL(p).toString());
+			// net.fetch()は無いファイルでrejectし、主処理のログに「Error: net::ERR_FILE_NOT_FOUND」が出る
+			//	（例：DevToolsが取りに行くライブラリの.map）。web版と同じく404で返す
+			return net.fetch(pathToFileURL(p).toString())
+				.catch(()=> new Response('Not Found', {status: 404, statusText: 'Not Found'}));
 		});
 	}
 

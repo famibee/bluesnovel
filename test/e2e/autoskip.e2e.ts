@@ -89,6 +89,7 @@ test('既読スキップ（skip.all）でも同じ経路を完走する', async 
 	await expect.poll(async ()=> mesStr(page), {timeout: 10_000}).toBe('　三行目');
 
 	await pressKey(page, 'Space');	// [waitclick]はスキップも解除するので1回だけクリック
+	await expect.poll(async ()=> mesStr(page), {timeout: 10_000}).toBe('　三行目　四行目');	// 上のテストと同じ理由
 	await page.keyboard.press('Control+f');
 	await expect.poll(async ()=> mesStr(page), {timeout: 10_000}).toBe('タイトル2');
 });

@@ -401,7 +401,7 @@ export default function BtnLayer({text, label, call, fn, arg, url, sty, enabled,
 
 		e.stopPropagation();
 		e.preventDefault();
-		if (! isEnabled) return;
+		if (! isEnabled || (e.repeat && url)) return;	// urlは押しっぱなしで何枚も開かない
 		hintMng.hide();			// onClickと同様、決定と同時にヒントも消す（ゲームパッドOKはここを通る）
 		hintShown.current = false;
 		playSe('clickse', 'clicksebuf');
@@ -416,6 +416,7 @@ export default function BtnLayer({text, label, call, fn, arg, url, sty, enabled,
 	//	名指しできるようにし、内部のtxtRef分割に関わらずクリック可能な本体を一意に取れるようにする
 	return <span css={styBtn} style={sty ? styBtnArg(sty, natPic) : undefined} ref={ref}
 		role="button" tabIndex={isEnabled ? 0 : -1} onClick={onClick} onKeyDown={onKeyDown}
+		onAuxClick={e=> e.stopPropagation()}	// 中クリックも画面のmiddleclick予約へ流さない
 		onMouseEnter={onMouseEnter} onMouseLeave={onMouseLeave}
 		onFocus={showHint} onBlur={()=> {hintMng.hide(); hintShown.current = false}}>
 		<span css={styBtnTxt} ref={txtRef}

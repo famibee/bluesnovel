@@ -38,6 +38,15 @@ export class SysApp extends SysBase {
 
 	override readonly isApp = true;
 	override readonly isDebugger = false;	// 本家 SysApp.ts:119
+	// window.open()だと、戻る操作もアドレス欄も無いアプリの窓で開く（本家は shell.openExternal）。
+	//	相対指定のページなど、ブラウザへ渡せない物はそのまま
+	override openURL(url: string) {
+		const {protocol, href} = new URL(url, location.href);
+		if (['http:', 'https:', 'mailto:'].includes(protocol) && ! href.startsWith(location.origin + '/')) {
+			void this.#em.invoke('navigate_to', href);
+		}
+		else super.openURL(url);
+	}
 
 	readonly #em	= new IpcEmitter<T_IpcEvents>;
 	readonly #ipc	= new IpcListener<T_IpcRendererEvent>;
@@ -63,6 +72,12 @@ export class SysApp extends SysBase {
 		remove	: async (dir: string)=> {
 			await this.#em.invoke('userFiles_remove', dir.slice(PROTOCOL_USERDATA.length));
 		},
+	};
+
+	// [export]/[import]は本家アプリ版と同じ`.spd`（ダウンロードフォルダへ書き、読むのはダイアログで選ぶ）
+	override readonly playData = {
+		export	: async (fn: string)=> {await this.#em.invoke('playData_export', fn)},
+		import	: async ()=> this.#em.invoke('playData_import'),
 	};
 
 	#hInfo	: T_HINFO	= {getAppPath: '', isPackaged: false, downloads: '', userData: '', getVersion: '', homepage: '', env: {}, platform: '', arch: ''};
@@ -185,8 +200,10 @@ export class SysApp extends SysBase {
 	override async storeBackup(_ns: string): Promise<void> {
 		await this.#em.invoke('Store_backup');
 	}
-	override async storeFlush(_ns: string, data: T_DATA4VARI_TRANSPORT): Promise<void> {
-		await this.#em.invoke('flush', data);
+	// 間引きはmain側（SaveThrottle）。こちらで後回しにすると、閉じた時に失われる
+	override readonly storeThrottles = true;
+	override async storeFlush(_ns: string, data: T_DATA4VARI_TRANSPORT, isNow?: boolean): Promise<void> {
+		await this.#em.invoke('flush', data, isNow);
 	}
 
 }
