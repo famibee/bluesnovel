@@ -75,21 +75,22 @@ export async function waitIdle(page: Page) {
 	//	（人間の操作ではまず起こらないが、E2Eだと簡単に追い越せる）。
 	//	そこで「表示がストアの内容に追いついたか」をDOM側でも確かめる。
 	await page.waitForFunction(()=> {
-		const g = (globalThis as any).__sn;
+		const g = globalThis.__sn;
+		// eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- 読み込み途中はまだ無い
 		if (! g) return false;
 		const s = g.store.getState();
-		const lay = s.aPage[s.foreIdx].find((l: any)=> l.cls === 'txt');
+		const lay = s.aPage[s.foreIdx].find(l=> l.cls === 'txt');
 		if (! lay) return false;
 
 		// 文字表示span（TxtLayer styTxt、data-lay-txt付き）。その先頭の子spanに1文字=1spanで
 		//	文字が入る。裏ページにも同じ構造があるので、表ページのコンテナ配下だけを見る。
 		//	**見た目（点線枠）では探さない**：文字が空の層は枠を描かないため（TxtLayer noBox）
-		const box = document.querySelector(`#skynovel [data-page="fore"] span[data-lay-txt="${lay.nm as string}"]`);
+		const box = document.querySelector(`#skynovel [data-page="fore"] span[data-lay-txt="${lay.nm}"]`);
 		if (! box) return false;	// Stage未マウント（Loading表示中）
 
 		// ルビは<ruby>親文字<rt>ルビ</rt></ruby>で組まれる（TxtLayer elCh）ので、
 		//	<rt>を除いてから比べる。ストアのstrはルビを除いた平文なのでこれで一致する
-		const clone = box.firstElementChild?.cloneNode(true) as HTMLElement | undefined;
+		const clone = <HTMLElement | undefined>box.firstElementChild?.cloneNode(true);
 		clone?.querySelectorAll('rt').forEach(e=> {e.remove()});
 		const shown = (clone?.textContent ?? '').replace(/\u00A0/g, ' ');
 		return shown === lay.str;
@@ -98,7 +99,7 @@ export async function waitIdle(page: Page) {
 	// 実行を確実に跨ぐためrAF2回分待ってから判定する（sleepによる当て推量を避ける）
 	await page.evaluate(()=> new Promise<void>(re=> requestAnimationFrame(()=> requestAnimationFrame(()=> re()))));
 	await page.waitForFunction(
-		()=> ! (globalThis as any).__sn.store.getState().isTyping,
+		()=> ! globalThis.__sn.store.getState().isTyping,
 		undefined, {timeout: 15_000},
 	);
 	// isAutoPending：オート読み・既読スキップは文字送り演出の完了後にresumeタイマーを
@@ -106,7 +107,7 @@ export async function waitIdle(page: Page) {
 	//	進む予定が残っていることがある。それを見ずに操作すると、まだ動いている自動進行を
 	//	cancelAuto()で踏み潰してしまう（手前の停止点に足止めされたまま先へ進めなくなる）
 	await page.waitForFunction(
-		()=> ! (globalThis as any).__sn.isAutoPending(),
+		()=> ! globalThis.__sn.isAutoPending(),
 		undefined, {timeout: 15_000},
 	);
 }
@@ -114,15 +115,15 @@ export async function waitIdle(page: Page) {
 // ストアの現在状態を取得（関数プロパティを含めるとシリアライズできないので必要な値だけ抜く）
 export async function snap(page: Page): Promise<T_SNAP> {
 	return page.evaluate(()=> {
-		const s = (globalThis as any).__sn.store.getState();
+		const s = globalThis.__sn.store.getState();
 		return {
-			aLay		: JSON.parse(JSON.stringify(s.aPage[s.foreIdx])),
-			aLayBack	: JSON.parse(JSON.stringify(s.aPage[1 - s.foreIdx])),
+			aLay		: <T_LAY_SNAP[]>JSON.parse(JSON.stringify(s.aPage[s.foreIdx])),
+			aLayBack	: <T_LAY_SNAP[]>JSON.parse(JSON.stringify(s.aPage[1 - s.foreIdx])),
 			foreIdx		: s.foreIdx,
 			wait		: s.wait,
 			isReadBack	: s.isReadBack,
 			title		: s.title,
-		} as T_SNAP;
+		};
 	});
 }
 
@@ -158,7 +159,7 @@ export async function pressKeyToWaitMark(page: Page, code: T_KEY) {
 //	最初の停止点より手前にあるシナリオでは、waitIdle()だけだとその隙間で抜けてしまう
 export async function waitWaitMark(page: Page) {
 	await page.waitForFunction(
-		()=> (globalThis as any).__sn.store.getState().wait !== null,
+		()=> globalThis.__sn.store.getState().wait !== null,
 		undefined, {timeout: 15_000},
 	);
 	await waitIdle(page);
@@ -190,7 +191,7 @@ export async function stageBox(page: Page): Promise<{
 // [trans]の演出が始まる（store.transが立つ）まで待つ
 export async function waitTransRunning(page: Page) {
 	await page.waitForFunction(
-		()=> (globalThis as any).__sn.store.getState().trans !== null,
+		()=> globalThis.__sn.store.getState().trans !== null,
 		undefined, {timeout: 15_000},
 	);
 }
@@ -199,7 +200,7 @@ export async function waitTransRunning(page: Page) {
 //	文字送り（[ch_in_style]の既定で500ms）まで込みの時間になってしまう
 export async function waitTransCleared(page: Page) {
 	await page.waitForFunction(
-		()=> (globalThis as any).__sn.store.getState().trans === null,
+		()=> globalThis.__sn.store.getState().trans === null,
 		undefined, {timeout: 15_000},
 	);
 }
@@ -215,8 +216,8 @@ export async function waitTransDone(page: Page) {
 //	snap()のようにページ全体を取らず、必要な1値だけを即座に読む
 export async function layNum(page: Page, nm: string, prop: 'alpha'|'left'|'top'|'width'|'height'|'rotation'|'scale_x'|'scale_y'): Promise<number | undefined> {
 	return page.evaluate(([nm, prop])=> {
-		const s = (globalThis as any).__sn.store.getState();
-		return s.aPage[s.foreIdx].find((l: any)=> l.nm === nm)?.[prop!] as number | undefined;
+		const s = globalThis.__sn.store.getState();
+		return <number | undefined>s.aPage[s.foreIdx].find(l=> l.nm === nm)?.[globalThis.must(prop)];
 	}, [nm, prop]);
 }
 
@@ -224,10 +225,10 @@ export async function layNum(page: Page, nm: string, prop: 'alpha'|'left'|'top'|
 //	計装して数えている）。SndBuf生成のたびに必ず1つ増えるので、「同じファイルの重複再生要求で
 //	頭から鳴り直していないか」を、音を実際に聴かずに確認できる
 export async function gainValues(page: Page): Promise<number[]> {
-	return page.evaluate(()=> (globalThis as any).__sn.gainValues());
+	return page.evaluate(()=> globalThis.__sn.gainValues());
 }
 export async function gainNodeCount(page: Page): Promise<number> {
-	return page.evaluate(()=> (globalThis as any).__sn.gainNodeCount());
+	return page.evaluate(()=> globalThis.__sn.gainNodeCount());
 }
 
 // [trace]等のデバッグ表示（ScriptMng が document.body 直下へ挿す span）の内容を取得。
@@ -242,8 +243,8 @@ export async function traceText(page: Page): Promise<string> {
 //	background・writing-mode等、文字表示固有のCSSの検証用
 export async function txtBoxStyle(page: Page, prop: string, nm = 'mes'): Promise<string> {
 	return page.evaluate(([p, nm])=> {
-		const el = document.querySelector(`#skynovel [data-page="fore"] span[data-lay-txt="${nm!}"]`);
-		return el ? getComputedStyle(el).getPropertyValue(p!) : '';
+		const el = document.querySelector<HTMLElement>(`#skynovel [data-page="fore"] span[data-lay-txt="${globalThis.must(nm)}"]`);
+		return el ? getComputedStyle(el).getPropertyValue(globalThis.must(p)) : '';
 	}, [prop, nm]);
 }
 
@@ -251,8 +252,8 @@ export async function txtBoxStyle(page: Page, prop: string, nm = 'mes'): Promise
 //	left/top/opacity/transform/mix-blend-mode/filter等、[lay]のレイヤ共通属性が落ちる先
 export async function layBoxStyle(page: Page, prop: string, nm: string): Promise<string> {
 	return page.evaluate(([p, nm])=> {
-		const el = document.querySelector(`#skynovel [data-page="fore"] [data-lay="${nm!}"]`);
-		return el ? getComputedStyle(el).getPropertyValue(p!) : '';
+		const el = document.querySelector<HTMLElement>(`#skynovel [data-page="fore"] [data-lay="${globalThis.must(nm)}"]`);
+		return el ? getComputedStyle(el).getPropertyValue(globalThis.must(p)) : '';
 	}, [prop, nm]);
 }
 
@@ -260,8 +261,8 @@ export async function layBoxStyle(page: Page, prop: string, nm: string): Promise
 //	として出ているかを見る（中の<img>側の拡縮はimgBoxStyle参照）
 export async function grpBoxStyle(page: Page, prop: string, nm: string): Promise<string> {
 	return page.evaluate(([p, nm])=> {
-		const el = document.querySelector(`#skynovel [data-page="fore"] div[data-lay="${nm!}"]`);
-		return el ? getComputedStyle(el).getPropertyValue(p!) : '';
+		const el = document.querySelector(`#skynovel [data-page="fore"] div[data-lay="${globalThis.must(nm)}"]`);
+		return el ? getComputedStyle(el).getPropertyValue(globalThis.must(p)) : '';
 	}, [prop, nm]);
 }
 
@@ -269,8 +270,8 @@ export async function grpBoxStyle(page: Page, prop: string, nm: string): Promise
 //	div0の実サイズに合わせて拡縮しているかを見る
 export async function imgBoxStyle(page: Page, prop: string, nm: string): Promise<string> {
 	return page.evaluate(([p, nm])=> {
-		const el = document.querySelector(`#skynovel [data-page="fore"] div[data-lay="${nm!}"] img`);
-		return el ? getComputedStyle(el).getPropertyValue(p!) : '';
+		const el = document.querySelector(`#skynovel [data-page="fore"] div[data-lay="${globalThis.must(nm)}"] img`);
+		return el ? getComputedStyle(el).getPropertyValue(globalThis.must(p)) : '';
 	}, [prop, nm]);
 }
 
@@ -280,8 +281,8 @@ export async function imgBoxStyle(page: Page, prop: string, nm: string): Promise
 //	出ないこと＝本家の潰れバグを踏襲していないこと、の確認に使う）
 export async function hasInlineStyle(page: Page, nm: string, prop: string): Promise<boolean> {
 	return page.evaluate(([nm, prop])=> {
-		const el = document.querySelector(`#skynovel [data-page="fore"] [data-lay="${nm!}"]`) as HTMLElement | null;
-		return !! el && el.style.getPropertyValue(prop!) !== '';
+		const el = document.querySelector<HTMLElement>(`#skynovel [data-page="fore"] [data-lay="${globalThis.must(nm)}"]`);
+		return !! el && el.style.getPropertyValue(globalThis.must(prop)) !== '';
 	}, [nm, prop]);
 }
 

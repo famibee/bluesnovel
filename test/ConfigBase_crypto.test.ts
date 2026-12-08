@@ -1,3 +1,5 @@
+// bunの型では .rejects・.resolves の戻り値がPromiseでないが、実際は await が要る
+/* eslint-disable @typescript-eslint/await-thenable */
 /* ***** BEGIN LICENSE BLOCK *****
 	Copyright (c) 2026-2026 Famibee (famibee.blog38.fc2.com)
 
@@ -20,7 +22,7 @@ import {expect, it} from 'bun:test';
 // protected constructor/loadを外から呼べるようにするだけの最小サブクラス（Config.tsは
 //	SysBase丸ごとを要求し重いため、ConfigBase単体でロジックだけ見る）
 class TestConfig extends ConfigBase {
-	constructor(sys: T_SysRoots) {super(sys)}
+	public constructor(sys: T_SysRoots) {super(sys)}
 	doLoad(oCfg: T_CFG_RAW) {return this.load(oCfg)}
 }
 
@@ -44,19 +46,19 @@ function mkPathJson(hashValue: string): T_Fn2Path {
 	// T_Exts型は`:cnt`だけnumber・他はstringという実態を素のオブジェクトリテラルでは
 	//	素直に表現できない（インデックスシグネチャとの整合性チェックに引っかかる）ため、
 	//	path.jsonの実際の受け渡し経路（JSON.parse(...) as T_Fn2Path）と同じくキャストする
-	return {pic: {':cnt': 1, ':png': 'pic.png', ':png_abcdef:id': `somedir/${hashValue}`}} as unknown as T_Fn2Path;
+	return <T_Fn2Path><unknown>{pic: {':cnt': 1, ':png': 'pic.png', ':png_abcdef:id': `somedir/${hashValue}`}};
 }
 
 function mkSys(crypto: boolean, pathJson: T_Fn2Path, hash: (str: string)=> string): T_SysRoots {
 	return {
 		arg: {cur: '/prj/', crypto},
-		dec: async (_ext, tx)=> tx,
+		dec: (_ext, tx)=> Promise.resolve(tx),
 		hash,
-		fetch: (async (url: string)=> {
-			if (url === '/prj/path.json') return new Response(JSON.stringify(pathJson));
-			if (url === '/prj/pic.png') return new Response(PIC_CONTENT);
+		fetch: (url: string)=> {
+			if (url === '/prj/path.json') return Promise.resolve(new Response(JSON.stringify(pathJson)));
+			if (url === '/prj/pic.png') return Promise.resolve(new Response(PIC_CONTENT));
 			throw `想定外のURL ${url}`;
-		}) as typeof fetch,
+		},
 	};
 }
 

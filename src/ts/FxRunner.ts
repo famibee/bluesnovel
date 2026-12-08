@@ -1,3 +1,5 @@
+// 添字や直前の条件で値があると分かる所に `!` を使う（本家と同じく許す）
+/* eslint-disable @typescript-eslint/no-non-null-assertion */
 /* ***** BEGIN LICENSE BLOCK *****
 	Copyright (c) 2026-2026 Famibee (famibee.blog38.fc2.com)
 
@@ -77,7 +79,7 @@ function compile(gl: WebGLRenderingContext, type: number, src: string): WebGLSha
 
 function link(gl: WebGLRenderingContext, vs: WebGLShader, fsSrc: string): WebGLProgram {
 	const fs = compile(gl, gl.FRAGMENT_SHADER, fsSrc);
-	const pg = gl.createProgram()!;
+	const pg = gl.createProgram();
 	gl.attachShader(pg, vs);
 	gl.attachShader(pg, fs);
 	gl.bindAttribLocation(pg, 0, 'aPos');
@@ -105,7 +107,7 @@ function uploadFlipped(gl: WebGLRenderingContext, tx: WebGLTexture, img: TexImag
 
 // NPOT 安全なテクスチャ（立ち絵は 2 の冪とは限らない）
 function mkTex(gl: WebGLRenderingContext, img: TexImageSource | null, w: number, h: number): WebGLTexture {
-	const tx = gl.createTexture()!;
+	const tx = gl.createTexture();
 	gl.bindTexture(gl.TEXTURE_2D, tx);
 	gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
 	gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
@@ -126,8 +128,8 @@ export async function runFx(o: T_ARG): Promise<T_FX_HANDLE> {
 	else img = s;
 	const dyn: T_DYN_SOURCE | null = typeof s === 'function' ? s : null;	// 毎フレーム転写する動的ソース
 	// 呼び出し元は必ず HTMLImageElement か HTMLCanvasElement を渡す（GrpLayer.tsx）
-	const w = Math.max(1, img instanceof HTMLImageElement ? img.naturalWidth : (img as HTMLCanvasElement).width);
-	const h = Math.max(1, img instanceof HTMLImageElement ? img.naturalHeight : (img as HTMLCanvasElement).height);
+	const w = Math.max(1, img instanceof HTMLImageElement ? img.naturalWidth : (<HTMLCanvasElement>img).width);
+	const h = Math.max(1, img instanceof HTMLImageElement ? img.naturalHeight : (<HTMLCanvasElement>img).height);
 	const cvs = o.canvas;
 	cvs.width = w;
 	cvs.height = h;
@@ -199,7 +201,7 @@ function setup(gl: WebGLRenderingContext, cvs: HTMLCanvasElement, aFx: T_FX[], i
 		if (url) loadImg(url).then(im=> {
 			if (! live || p.tex2?.tx !== tx) return;	// dispose()済み、または既に別urlへ差し替え済み
 			uploadFlipped(gl, tx, im);
-		}).catch(e=> console.error(`[add_fx] tex= の読み込みに失敗: ${String(e)}`));
+		}).catch((e: unknown)=> console.error(`[add_fx] tex= の読み込みに失敗: ${String(e)}`));
 		return tx;
 	};
 
@@ -217,7 +219,7 @@ function setup(gl: WebGLRenderingContext, cvs: HTMLCanvasElement, aFx: T_FX[], i
 
 	let aPass = aFx.map(fx=> mkPass(fsOf(fx), fx));
 	let sig = structSig(aFx);
-	const pgPass = mkPass(PASSTHRU_SRC, {} as T_FX);	// 素通し（one-shot 経過後・最終ブリット用。作り直さない）
+	const pgPass = mkPass(PASSTHRU_SRC, <T_FX>{});	// 素通し（one-shot 経過後・最終ブリット用。作り直さない）
 
 	const buf = gl.createBuffer();
 	gl.bindBuffer(gl.ARRAY_BUFFER, buf);
@@ -229,7 +231,7 @@ function setup(gl: WebGLRenderingContext, cvs: HTMLCanvasElement, aFx: T_FX[], i
 	// ping-pong 用のオフスクリーン 2 枚（w×h）
 	const ping = [0, 1].map(()=> {
 		const tex = mkTex(gl, null, w, h);
-		const fb = gl.createFramebuffer()!;
+		const fb = gl.createFramebuffer();
 		gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
 		gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
 		return {tex, fb};
@@ -265,6 +267,7 @@ function setup(gl: WebGLRenderingContext, cvs: HTMLCanvasElement, aFx: T_FX[], i
 		if (p.uProg) gl.uniform1f(p.uProg, prog);
 		for (const k of A_FX_PARAM) {
 			const loc = p.uParam[k];
+			// eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- 復元した古いデータには無いことがある
 			if (loc) gl.uniform1f(loc, p.fx.params?.[k] ?? 0);
 		}
 		if (p.uColor) {const c = p.fx.color ?? [0, 0, 0]; gl.uniform3f(p.uColor, c[0], c[1], c[2])}
@@ -279,7 +282,7 @@ function setup(gl: WebGLRenderingContext, cvs: HTMLCanvasElement, aFx: T_FX[], i
 	// rAF が回っているか（0/1）を canvas 属性に映す。devtools でのデバッグと E2E（fx.e2e.ts の
 	//	不可視 back ページ凍結テスト）用。状態が変わった時だけ書く＝毎フレーム書かない
 	const setRaf = (id: number)=> {
-		if ((raf === 0) !== (id === 0)) cvs.dataset.fxRunning = id === 0 ? '0' : '1';
+		if (raf === 0 !== (id === 0)) cvs.dataset.fxRunning = id === 0 ? '0' : '1';
 		raf = id;
 	};
 
@@ -306,7 +309,7 @@ function setup(gl: WebGLRenderingContext, cvs: HTMLCanvasElement, aFx: T_FX[], i
 			const effMs = elapsedMs - p.pausedAccMs - (p.pausedAt !== 0 ? now - p.pausedAt : 0);
 
 			// done＝[load] 復元済み one-shot（ScriptMng.#endFxTimer が焼く）。time 未到達でも経過済み扱い。
-			const expired = p.fx.done === true || (p.fx.time > 0 && effMs >= p.fx.time);
+			const expired = p.fx.done === true || p.fx.time > 0 && effMs >= p.fx.time;
 			// keep＝経過後も最終フレームで凍結（素通しに切り替えない）。rAF は expired 扱いで止まる
 			const held = expired && p.fx.keep === true;
 			if (! expired && ! frozen) anyActive = true;	// 凍結パス・経過パスは rAF を回さない

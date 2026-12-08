@@ -1,3 +1,5 @@
+// 添字や直前の条件で値があると分かる所に `!` を使う（本家と同じく許す）
+/* eslint-disable @typescript-eslint/no-non-null-assertion */
 /* ***** BEGIN LICENSE BLOCK *****
 	Copyright (c) 2024-2026 Famibee (famibee.blog38.fc2.com)
 
@@ -8,7 +10,7 @@
 import type {SysBase} from '../sn/SysBase';
 import type {TArg, T_HTag} from '../sn/Grammar';
 import {Grammar} from '../sn/Grammar';
-import type {T_INIT_FNCS} from '../store/store';
+import {DEF_BTN_FONT, type T_CHGLAY, type T_INIT_FNCS, type T_LAY_STY_ARG} from '../store/store';
 import {CmnLib, getDateStr} from '../sn/CmnLib';
 import {PROTOCOL_USERDATA} from '../sn/Config';
 import {SEARCH_PATH_ARG_EXT} from '../sn/ConfigBase';
@@ -25,7 +27,6 @@ import {SaveMng, type T_MARK, isHonkeMark, MES_HONKE_MARK} from './SaveMng';
 import {INI_STYPAGE, PageLog, type T_PAGE_PLACE, type T_PAGE_TO} from './PageLog';
 import {plainOf, setEscape, splitCh} from './Txt';
 import {addFontFaces} from './Font';
-import {DEF_BTN_FONT, type T_CHGLAY, type T_LAY_STY_ARG} from '../store/store';
 import {isGrpLay, isTxtLay, type T_LAY} from '../components/Lay';
 import {SndMng} from './SndMng';
 import {MAX_END_MS} from './SndBuf';
@@ -38,10 +39,10 @@ type T_TRACE = (txt: string, lvl?: 'D'|'W'|'F'|'E'|'I'|'ET')=> void;
 // 文字レイヤの[lay style="width: …px; height: …px;"]からpx数値を拾う
 //	（本家 TxtStage.ts:259-260 の `parseFloat(s.width)` 相当。CSSStyleDeclarationは持ち出さず
 //	正規表現で軽量に済ませる。%等px以外の単位は対象外＝undefinedのまま）
-const RE_STY_NUM = {
+const RE_STY_NUM = <const>{
 	width	: /(?:^|;)\s*width\s*:\s*([\d.]+)px/i,
 	height	: /(?:^|;)\s*height\s*:\s*([\d.]+)px/i,
-} as const;
+};
 function styNum(style: string | undefined, prop: 'width' | 'height'): number | undefined {
 	const m = style?.match(RE_STY_NUM[prop]);
 	return m ? Number(m[1]) : undefined;
@@ -74,8 +75,8 @@ type T_WAIT = {
 //	[add_lay]を通らずに復元されたレイヤの種別（プラグインレイヤーかどうか）をエンジンへ戻す。
 //	表裏は同じ並び・同じ名前（store.addLayer）なので片面だけ見ればよい
 function layClsOf(sPages: string): {[nm: string]: string} {
-	const h: {[nm: string]: string} = Object.create(null);
-	for (const l of (JSON.parse(sPages) as {aPage: [T_LAY[], T_LAY[]]}).aPage[0]) h[l.nm] = l.cls;
+	const h = <{[nm: string]: string}>Object.create(null);
+	for (const l of (<{aPage: [T_LAY[], T_LAY[]]}>JSON.parse(sPages)).aPage[0]) h[l.nm] = l.cls;
 	return h;
 }
 
@@ -94,7 +95,7 @@ export class ScriptMng {
 		this.#spnDbg.hidden = true;
 		this.#spnDbg.textContent = '';
 		this.#spnDbg.style.cssText =
-		`	z-index: ${Number.MAX_SAFE_INTEGER};
+		`	z-index: ${String(Number.MAX_SAFE_INTEGER)};
 			position: absolute; left: 0; top: 0;
 			color: black;
 			background-color: rgba(255, 255, 255, 0.7);`
@@ -146,7 +147,7 @@ export class ScriptMng {
 	}
 		$trgNext	: ()=> void;
 		$fncs		: T_INIT_FNCS;
-		#hTag		: T_HTag		= Object.create(null);	// タグ処理辞書
+		#hTag 		= <T_HTag>Object.create(null);	// タグ処理辞書
 
 
 	// シナリオ解析ループ・開始
@@ -155,7 +156,7 @@ export class ScriptMng {
 	//	エンジンは**1つだけ**持つ。変数・スタック等の実行状態はエンジンが一手に握っており、
 	//	ファイル切替はパース結果（Script）の差し替えで行う（複数ファイル対応の要）。
 	//	ここ（ScriptMng）はfetchとキャッシュだけを受け持つ
-	readonly #hScript: {[fn: string]: Script} = Object.create(null);
+	readonly #hScript = <{[fn: string]: Script}>Object.create(null);
 	#engine?: ScriptEngine;
 
 	// 非同期の投げっぱなし呼び出しを握る共通ハンドラ。
@@ -230,7 +231,7 @@ export class ScriptMng {
 	#fireNotice(key: string): boolean {
 		clearTimeout(this.#hNoticeTimer[key]);
 		if (this.#destroyed) return false;
-		if (this.#isLoading || this.#importing || this.#hovering || (this.#curWait && ! this.#curWait.bypassOnCall)) {
+		if (this.#isLoading || this.#importing || this.#hovering || this.#curWait && ! this.#curWait.bypassOnCall) {
 			this.#hNoticeTimer[key] = setTimeout(()=> this.#fireNotice(key), 100);
 			return false;
 		}
@@ -536,7 +537,8 @@ export class ScriptMng {
 	#mark?: T_MARK;
 
 	async #getScript(fn: string): Promise<Script> {
-		return this.#hScript[fn] ??= new Script(fn, await this.#fetchScript(fn), this.#getGrm());
+		const scr = this.#hScript[fn] ??= new Script(fn, await this.#fetchScript(fn), this.#getGrm());
+		return scr;
 	}
 
 	// 字句解析器はプロジェクトで1つだけ作って全スクリプトで共有する。
@@ -641,7 +643,7 @@ export class ScriptMng {
 	//	（[trans]でforeIdxが反転しても動かない）ストアページ添字に固定して持つため必要
 	#pageIdx(page: T_PAGE): 0 | 1 {
 		const fi = this.$fncs.getForeIdx();
-		return page === 'fore' ? fi : (1 - fi) as 0 | 1;
+		return page === 'fore' ? fi : <0 | 1>(1 - fi);
 	}
 
 	// 音声層（ts/SndMng.ts）。DOM/WebAudioを直接触るのはScriptMngから見てここだけ。
@@ -758,7 +760,7 @@ export class ScriptMng {
 	//	1回目の飛び先を戻り先に積んでしまう
 	get #isLoading() {
 		return this.#busy || this.#procing || this.#jumping
-		|| (this.#curWait !== undefined && this.#curWait === this.#waitMoved);
+		|| this.#curWait !== undefined && this.#curWait === this.#waitMoved;
 	}
 	#waitMoved: T_WAIT | undefined;	// 位置を動かし済みで、明けるのを待っている待ち
 	async #jumpToLabelAndGo(label: string, call: boolean, fn: string) {
@@ -939,6 +941,7 @@ export class ScriptMng {
 		this.#resumeTimer = undefined;
 		this.#pendingResume = undefined;
 		this.#isSkipMode = false;
+		// eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- 型の上では不要だが、実行時の備えに残す
 		this.$fncs?.setSkipping(false);
 		this.#engine?.cancelAutoSkip();
 	}
@@ -1048,7 +1051,7 @@ export class ScriptMng {
 	//	トゥイーン名（tw_nm）はname省略時レイヤ名（本家 CmnTween.#tw_nm()）
 	//	nm/pageは[er]/[clear_lay]でそのレイヤのトゥイーンを畳むための紐付け（[tsy_frame]はnm無し）
 	//	aNextは[tsy chain=]で繋がれた開始待ちの後続
-	readonly #hTw: {[tw_nm: string]: {tw: Tw; end: ()=> void; aNext?: {tw_nm: string; tw: Tw}[]; nm?: string; page?: T_PAGE}} = Object.create(null);
+	readonly #hTw = <{[tw_nm: string]: {tw: Tw; end: ()=> void; aNext?: {tw_nm: string; tw: Tw}[]; nm?: string; page?: T_PAGE}}>Object.create(null);
 
 	#beginTsy(act: Extract<T_ENGINE_ACTION, {t: 'tsy'}>) {
 		const cur = this.$fncs.getLaySty(act.nm, act.page);
@@ -1059,7 +1062,7 @@ export class ScriptMng {
 		//	[lay width=/height=]で数値を明示していないレイヤを動かそうとしたら、0から伸びる
 		//	驚きの挙動にせずその場で例外にする（Tsy.ts参照）
 		const {from, aTo, aPrp} = ScriptMng.#tsyVals(act, k=> {
-			const v = cur[k as T_TSY_PRP] ?? H_TSY_DEF[k as T_TSY_PRP];
+			const v = cur[<T_TSY_PRP>k] ?? H_TSY_DEF[<T_TSY_PRP>k];
 			if (v === undefined) throw `[tsy] ${k} は [lay ${k}=…] で寸法を明示したレイヤにしか使えません`;
 			return v;
 		});
@@ -1077,19 +1080,19 @@ export class ScriptMng {
 		//	[tsy path='(,=50) (,=0)']等はその「絶対位置」ではない＝repositionを付けず、
 		//	storeは現在の寄せ（立ち絵の設置基準 bottom）をそのまま保つ
 		const aHTo = [act.hTo, ...act.aPath ?? []];
-		const absAxis = (k: string)=> aPrp.includes(k) && aHTo.some(h=> h[k] && ! h[k]!.rel);
+		const absAxis = (k: string)=> aPrp.includes(k) && aHTo.some(h=> h[k] && ! h[k].rel);
 		const xAbs = absAxis('left');
 		const yAbs = absAxis('top');
-		const reposition: T_CHGLAY['reposition'] = xAbs ? (yAbs ? 'xy' : 'x') : yAbs ? 'y' : undefined;
+		const reposition: T_CHGLAY['reposition'] = xAbs ? yAbs ? 'xy' : 'x' : yAbs ? 'y' : undefined;
 		this.#runTsy(act, from, aTo, ()=> {
 			const sty: T_LAY_STY_ARG = {};
 			for (const k of aPrp) Object.assign(sty, {[k]: from[k]});
-			this.$fncs.chgLay({nm: act.nm, page: act.page, sty, ...(reposition ? {reposition} : {})});
+			this.$fncs.chgLay({nm: act.nm, page: act.page, sty, ...reposition ? {reposition} : {}});
 		}, act.backlay ? ()=> {
 			// [tsy backlay=true]：終了時の最終値を反対側のページにも反映する（本家 CmnTween.ts backlay）
 			const sty: T_LAY_STY_ARG = {};
 			for (const k of aPrp) Object.assign(sty, {[k]: from[k]});
-			this.$fncs.chgLay({nm: act.nm, page: act.page === 'fore' ? 'back' : 'fore', sty, ...(reposition ? {reposition} : {})});
+			this.$fncs.chgLay({nm: act.nm, page: act.page === 'fore' ? 'back' : 'fore', sty, ...reposition ? {reposition} : {}});
 		} : undefined);
 	}
 
@@ -1097,7 +1100,7 @@ export class ScriptMng {
 	//	開始値はFrameMngが抱える現在の見た目（本家は組み込み変数を読み直す）、
 	//	反映も[frame]と同じ経路を通す＝組み込み変数への書き戻しも本家同様毎フレーム走る
 	#beginTsyFrame(act: Extract<T_ENGINE_ACTION, {t: 'tsyFrame'}>) {
-		const cur = this.#frmMng.getSty(act.id) as {[k: string]: number | undefined};
+		const cur = <{[k: string]: number | undefined}>this.#frmMng.getSty(act.id);
 		const {from, aTo, aPrp} = ScriptMng.#tsyVals(act, k=> cur[k] ?? 0);
 		this.#runTsy(act, from, aTo, ()=> {
 			const sty: T_FRM_STY = {};
@@ -1289,7 +1292,7 @@ export class ScriptMng {
 		}
 
 		const w = this.#curWait;
-		const ids = w?.kind === 'fx' ? w.key as Set<number> : undefined;
+		const ids = w?.kind === 'fx' ? <Set<number>>w.key : undefined;
 		if (! ids) return;
 		ids.delete(id);
 		if (ids.size > 0) return;
@@ -1334,7 +1337,7 @@ export class ScriptMng {
 	// [wait_fx canskip=true]中のクリック：残りタイマーを全部畳んで続行（#endWait と同じ考え方）
 	#skipFxWait() {
 		const w = this.#curWait;
-		const ids = w?.kind === 'fx' ? w.key as Set<number> : undefined;
+		const ids = w?.kind === 'fx' ? <Set<number>>w.key : undefined;
 		if (! ids) return;
 		for (const id of ids) {
 			const i = this.#aFxTimer.findIndex(t=> t.id === id);
@@ -1400,7 +1403,7 @@ export class ScriptMng {
 	//	実質何もしない
 	#restoreLoopSnd(engine: ScriptEngine) {
 		let hLP: {[buf: string]: string};
-		try {hLP = JSON.parse(String(engine.getVal('save:const.sn.loopPlaying') ?? '{}')) as {[buf: string]: string}}
+		try {hLP = <{[buf: string]: string}>JSON.parse(String(engine.getVal('save:const.sn.loopPlaying') ?? '{}'))}
 		catch {hLP = {}}
 
 		// 復元表に無いバッファは止める（本家 playLoopFromSaveObj() の[1]）
@@ -1455,7 +1458,7 @@ export class ScriptMng {
 	//	本家 SndBuf.ts の StPlaying.fade()/StFade と同じ役割だが、状態機械ではなくバッファ名ごとの
 	//	レジストリにした。#hTwとは別枠にしてあるのは、[stop_tsy]等の名前空間と混ざらないようにするため）
 	//	act・t0は、フェード中の[volume]で残り時間を出して目標だけ差し替える（#setSndVol）ために持つ
-	readonly #hSndTw: {[buf: string]: {tw: Tw; end: ()=> void; act: Extract<T_ENGINE_ACTION, {t: 'fadeSnd'}>; t0: number}} = Object.create(null);
+	readonly #hSndTw = <{[buf: string]: {tw: Tw; end: ()=> void; act: Extract<T_ENGINE_ACTION, {t: 'fadeSnd'}>; t0: number}}>Object.create(null);
 	#beginFadeSnd(act: Extract<T_ENGINE_ACTION, {t: 'fadeSnd'}>) {
 		// 同じバッファへの再フェードは、前のフェードを畳んでから始める（本家は黙って無視するだけだが、
 		//	それは指摘済みの不備＝ロード中・フェード中の音量変更が消える。こちらは追随させる）
@@ -1542,7 +1545,7 @@ export class ScriptMng {
 		// GrpLayer は不可視 back ページの <video> を pause する（backpage-perf.md）。[wv] は
 		//	「終わるまで待つ」タグなので、待ち対象が止まっていたら可視状態に関わらず前へ進める
 		//	（本家は pixi Sprite が要素を握り続け常に再生完了する。その挙動へ寄せる）
-		if (ve?.paused) void ve.play().catch(()=> {});
+		if (ve?.paused) void ve.play().catch(()=> { /* 何もしない */ });
 
 		// 'ended'イベント購読ではなくrAFでの毎フレームポーリングにする。理由：
 		//	[trans layer=]は対象外レイヤ（動画含む）をback側divにも複製表示する
@@ -1578,7 +1581,7 @@ export class ScriptMng {
 				return;
 			}
 			found = true;
-			if (cur.paused) void cur.play().catch(()=> {});	// back ページ化で pause されても待ち中は進める
+			if (cur.paused) void cur.play().catch(()=> { /* 何もしない */ });	// back ページ化で pause されても待ち中は進める
 			requestAnimationFrame(poll);
 		};
 		requestAnimationFrame(poll);
@@ -1725,7 +1728,7 @@ export class ScriptMng {
 		this.#procing = true;
 		let isWait: boolean;
 		try {
-			isWait = fnc(act.hArg as unknown as TArg);
+			isWait = fnc(act.hArg);
 		} catch (e) {
 			this.#procing = false;
 			this.myTrace(`[${act.name}] エラー ${String(e)}`, 'ET');
@@ -1761,7 +1764,7 @@ export class ScriptMng {
 		try {
 			if (act.t === 'addFrame') this.#setVals(await this.#frmMng.add(act.id, act.src, act.sty));
 			else this.#setVals({[`const.sn.frm.${act.id}.${act.var_name}`]:
-				this.#frmMng.get(act.id, act.var_name, act.fnc) as string});
+				this.#frmMng.get(act.id, act.var_name, act.fnc)});
 		} catch (e) {
 			this.#procing = false;
 			this.myTrace(`[${act.t === 'addFrame' ? 'add_frame' : 'let_frame'}] エラー id:${act.id} ${String(e)}`, 'ET');
@@ -1867,22 +1870,22 @@ export class ScriptMng {
 	//	onlyEmpty=trueは、解決済みURLが空の物だけを解決する（[page]の演じ直し）。
 	//	復号の失敗は#decryptOr()が知らせて空にする＝1枚の失敗で全体は止めず、他の絵は出す
 	async #resolveSPages(sPages: string, tag: string, onlyEmpty = false): Promise<string> {
-		const o = JSON.parse(sPages) as {aPage: [T_LAY[], T_LAY[]]};
+		const o = <{aPage: [T_LAY[], T_LAY[]]}>JSON.parse(sPages);
 		const aJob: Promise<void>[] = [];
 		const job = (searchTag: string, fn: string, set: (src: string)=> void)=> aJob.push(
 			this.#decryptOr(tag, fn, this.#decryptPic(this.#searchPic(searchTag, fn))).then(set));
 		for (const e of o.aPage.flat()) {
 			if (isGrpLay(e)) {
-				if (e.fn && ! (onlyEmpty && e.src)) job('lay', e.fn, v=> e.src = v);
-				for (const f of e.aFace) if (! (onlyEmpty && f.src)) job('add_face', f.fn, v=> f.src = v);
-				for (const fx of e.aFx ?? []) if (fx.tex && ! (onlyEmpty && fx.texSrc)) job('add_fx', fx.tex, v=> fx.texSrc = v);
+				if (e.fn && ! (onlyEmpty && e.src)) job('lay', e.fn, v=> {e.src = v});
+				for (const f of e.aFace) if (! (onlyEmpty && f.src)) job('add_face', f.fn, v=> {f.src = v});
+				for (const fx of e.aFx ?? []) if (fx.tex && ! (onlyEmpty && fx.texSrc)) job('add_fx', fx.tex, v=> {fx.texSrc = v});
 			}
 			else if (isTxtLay(e)) {
-				if (e.b_pic && ! (onlyEmpty && e.b_src)) job('lay', e.b_pic, v=> e.b_src = v);
+				if (e.b_pic && ! (onlyEmpty && e.b_src)) job('lay', e.b_pic, v=> {e.b_src = v});
 				// [button pic=/b_pic=]：sty.pic/b_picが論理名、sty.src/b_srcが解決済みURL
 				for (const {sty} of e.aBtn) {
-					if (sty?.pic && ! (onlyEmpty && sty.src)) job('button pic', sty.pic, v=> sty.src = v);
-					if (sty?.b_pic && ! (onlyEmpty && sty.b_src)) job('button b_pic', sty.b_pic, v=> sty.b_src = v);
+					if (sty?.pic && ! (onlyEmpty && sty.src)) job('button pic', sty.pic, v=> {sty.src = v});
+					if (sty?.b_pic && ! (onlyEmpty && sty.b_src)) job('button b_pic', sty.b_pic, v=> {sty.b_src = v});
 				}
 			}
 		}
@@ -1998,19 +2001,20 @@ export class ScriptMng {
 	}
 
 	#setVals(h: {[name: string]: unknown}) {
-		for (const [k, v] of Object.entries(h)) this.#engine?.setValNochk(k, v as string);
+		for (const [k, v] of Object.entries(h)) this.#engine?.setValNochk(k, <string>v);
 	}
 
 	// [l]/[p]の待ちマークの画像（本家 LayerMng.ts:159 と ConfigBase.existsBreakline）。
 	//	`breakline`/`breakpage`という名の画像・アニメpngがプロジェクトにあればそれを出す
 	//	（無ければ試作の絵文字のまま）。**停止点ごとに引くので結果を覚えておく**
-	#hBreak: {[kind: string]: string} = Object.create(null);
+	#hBreak = <{[kind: string]: string}>Object.create(null);
 	#srcBreak(kind: 'l' | 'p'): string {
 		const fn = kind === 'l' ? 'breakline' : 'breakpage';
 		// matchPathで「有るか」を先に見る（searchPathは無いと例外を投げるため）
-		return this.#hBreak[kind] ??= this.sys.cfg.matchPath(`^${fn}$`, SEARCH_PATH_ARG_EXT.SP_GSM).length > 0
+		const b = this.#hBreak[kind] ??= this.sys.cfg.matchPath(`^${fn}$`, SEARCH_PATH_ARG_EXT.SP_GSM).length > 0
 			? this.sys.cfg.searchPath(fn, SEARCH_PATH_ARG_EXT.SP_GSM)
 			: '';
+		return b;
 	}
 	// crypto時、復号完了が別の停止点に追い越されていないかの見張り（setWait(null)でもクリアする）
 	#waitBreakNm: string | undefined;
@@ -2091,7 +2095,7 @@ export class ScriptMng {
 			catch {continue}	// 先読みでは黙って諦める（実際に使われる時にあらためてエラーを出す）
 
 			if (! this.sys.crypto) {new Image().src = url; continue}
-			this.#decryptPic(url).catch(()=> {});	// 失敗は使う時にあらためて知らせる
+			this.#decryptPic(url).catch(()=> { /* 何もしない */ });	// 失敗は使う時にあらためて知らせる
 		}
 	}
 
@@ -2136,7 +2140,7 @@ export class ScriptMng {
 			// exactOptionalPropertyTypes: true のため、undefinedの時はaFaceキー自体を省略する
 			//	（chgPicはaFaceキー無しなら直前の値を維持する）
 			if (! this.sys.crypto) {
-				this.$fncs.chgPic({nm: act.nm, page: act.page, fn: act.fn, src, isSheet, isMovie, ...(aFace && {aFace})});
+				this.$fncs.chgPic({nm: act.nm, page: act.page, fn: act.fn, src, isSheet, isMovie, ...aFace && {aFace}});
 				break;
 			}
 
@@ -2146,11 +2150,11 @@ export class ScriptMng {
 			//	差し込みは面を指さず、同じ画像名を待っている所を埋める（store fillPic）。
 			//	後から別の[lay fn=]が来た面は名前が違うので、古い方で上書きされない
 			this.$fncs.chgPic({nm: act.nm, page: act.page, fn: act.fn, src: '', isSheet, isMovie,
-				...(aFace && {aFace: aFace.map(f=> ({...f, src: ''}))})});
+				...aFace && {aFace: aFace.map(f=> ({...f, src: ''}))}});
 			const dec = (fn: string, u: string)=> this.#decryptOr('lay', fn, this.#decryptPic(u));
 			const gen = this.#pageGen;
-			void Promise.all([dec(act.fn, src), ...(aFace?.map(f=> dec(f.fn, f.src)) ?? [])])
-			.then(([dSrc = '', ...aFaceSrc])=> {
+			void Promise.all([dec(act.fn, src), ...aFace?.map(f=> dec(f.fn, f.src)) ?? []])
+			.then(([dSrc, ...aFaceSrc])=> {
 				if (gen !== this.#pageGen) return;	// ページが差し替わった
 				this.$fncs.fillPic({nm: act.nm, fn: act.fn, src: dSrc,
 					aFace: aFace?.map((f, i)=> ({fn: f.fn, src: aFaceSrc[i] ?? ''})) ?? []});
@@ -2159,8 +2163,8 @@ export class ScriptMng {
 		}
 		case 'chgBAlpha':
 			this.$fncs.chgBAlpha({nm: act.nm, page: act.page,
-				...(act.b_alpha === undefined ? {} : {b_alpha: act.b_alpha}),
-				...(act.isFixed === undefined ? {} : {isFixed: act.isFixed}),
+				...act.b_alpha === undefined ? {} : {b_alpha: act.b_alpha},
+				...act.isFixed === undefined ? {} : {isFixed: act.isFixed},
 			});
 			break;
 		case 'chgBPic': {
@@ -2228,7 +2232,7 @@ export class ScriptMng {
 				// [graph]のインライン画像だけはパス解決が要る。**splitCh()を純粋なままにしたい**ので
 				//	割った後にここで流し込む（画像レイヤのfn→srcと同じ扱い）
 				for (const ch of aCh) if (ch.pic) ch.src = this.#searchPic('graph', ch.pic);
-				this.$fncs.chgStr({nm: act.nm, page: act.page, str: plainOf(aCh), aCh, ...(act.hard ? {hard: true} : {})});
+				this.$fncs.chgStr({nm: act.nm, page: act.page, str: plainOf(aCh), aCh, ...act.hard ? {hard: true} : {}});
 			}
 			break;
 		case 'addBtn': {
@@ -2242,12 +2246,12 @@ export class ScriptMng {
 			//	なっていた。2026-09-16）。まず空で確定させ、Blob URL化でき次第差し替える
 			const needDecrypt = this.sys.crypto && (picPath ?? bPicPath) !== undefined;
 			const sty = act.sty && {...act.sty,
-				...(picPath !== undefined ? {src: needDecrypt ? '' : picPath} : {}),
-				...(bPicPath !== undefined ? {b_src: needDecrypt ? '' : bPicPath} : {}),
+				...picPath !== undefined ? {src: needDecrypt ? '' : picPath} : {},
+				...bPicPath !== undefined ? {b_src: needDecrypt ? '' : bPicPath} : {},
 			};
 			// addBtnの戻り値は確定したボタン名（[button nm=…]省略時はstore側が通し番号を振るため、
 			//	呼び出し側からは分からない）。crypto時、復号完了後にこの名前で対象ボタンを引き直す
-			const resolvedNm = this.$fncs.addBtn({layerNm: act.layerNm, page: act.page, ...(act.nm !== undefined ? {nm: act.nm} : {}), text: act.text, label: act.label, ...(act.call !== undefined ? {call: act.call} : {}), ...(act.fn !== undefined ? {fn: act.fn} : {}), ...(act.arg !== undefined ? {arg: act.arg} : {}), ...(act.url !== undefined ? {url: act.url} : {}), ...(sty !== undefined ? {sty} : {})});
+			const resolvedNm = this.$fncs.addBtn({layerNm: act.layerNm, page: act.page, ...act.nm !== undefined ? {nm: act.nm} : {}, text: act.text, label: act.label, ...act.call !== undefined ? {call: act.call} : {}, ...act.fn !== undefined ? {fn: act.fn} : {}, ...act.arg !== undefined ? {arg: act.arg} : {}, ...act.url !== undefined ? {url: act.url} : {}, ...sty !== undefined ? {sty} : {}});
 
 			if (needDecrypt) {
 				const gen = this.#pageGen;
@@ -2257,14 +2261,14 @@ export class ScriptMng {
 				]).then(([src, b_src])=> {
 					if (gen !== this.#pageGen) return;	// ページが差し替わった
 					this.$fncs.fillBtnPic({layerNm: act.layerNm, nm: resolvedNm,
-						...(act.sty?.pic !== undefined && src !== undefined ? {pic: act.sty.pic, src} : {}),
-						...(act.sty?.b_pic !== undefined && b_src !== undefined ? {b_pic: act.sty.b_pic, b_src} : {})});
+						...act.sty?.pic !== undefined && src !== undefined ? {pic: act.sty.pic, src} : {},
+						...act.sty?.b_pic !== undefined && b_src !== undefined ? {b_pic: act.sty.b_pic, b_src} : {}});
 				});
 			}
 			break;
 		}
 		case 'chgLay':
-			this.$fncs.chgLay({nm: act.nm, page: act.page, sty: act.sty, ...(act.reposition ? {reposition: act.reposition} : {})});
+			this.$fncs.chgLay({nm: act.nm, page: act.page, sty: act.sty, ...act.reposition ? {reposition: act.reposition} : {}});
 			break;
 		case 'defChStyle':
 			this.$fncs.defChStyle({kind: act.kind, nm: act.nm, sty: act.sty});
@@ -2332,11 +2336,11 @@ export class ScriptMng {
 			// [pause_fx]/[resume_fx]：記述子は残しenabledだけ差し替える（page=は受けないのでbothで両面）。
 			//	描画（rAF）を止める/戻すのは FxRunner の制御ハンドル（GrpLayer.tsx の FxImg 経由）
 			this.$fncs.chgFx({aLayNm: act.aLayNm, page: 'both', mode: 'enable', names: act.names,
-				...(act.index !== null ? {index: act.index} : {}), enabled: act.enabled});
+				...act.index !== null ? {index: act.index} : {}, enabled: act.enabled});
 			this.#pauseFxTimers(t=> ScriptMng.#fxMatch(t, act.aLayNm, act.names), ! act.enabled);
 			break;
 		case 'moveLay':
-			this.$fncs.moveLay({nm: act.nm, mode: act.mode, ...(act.index !== undefined ? {index: act.index} : {}), ...(act.dive !== undefined ? {dive: act.dive} : {})});
+			this.$fncs.moveLay({nm: act.nm, mode: act.mode, ...act.index !== undefined ? {index: act.index} : {}, ...act.dive !== undefined ? {dive: act.dive} : {}});
 			break;
 		case 'enableEvent':
 			this.$fncs.enableEvent({nm: act.nm, enabled: act.enabled});
@@ -2474,7 +2478,7 @@ export class ScriptMng {
 
 				// ウインドウの位置と大きさは取り込まず、今の値のままにする（別の端末で書き出した物もある）
 				const aWin = ['x', 'y', 'w', 'h'].map(k=> `sys:const.sn.nativeWindow.${k}`)
-					.map(nm=> [nm, engine.getVal(nm)] as const);
+					.map(nm=> <const>[nm, engine.getVal(nm)]);
 				engine.setSys(o.sys);
 				engine.setKidoku(o.kidoku);
 				for (const [nm, v] of aWin) if (typeof v === 'number') engine.setValNochk(nm, v);
@@ -2516,16 +2520,16 @@ export class ScriptMng {
 				//	引けるなら待たない：[wait]を繰り返す画面では、いつまでも実行できなくなる
 				const hTimer = this.#mDomTimer.get(el) ?? {};
 				this.#mDomTimer.set(el, hTimer);
-				const {type, checked} = target as HTMLInputElement;
+				const {type, checked} = <HTMLInputElement>target;
 				const isVal = ['range', 'checkbox', 'radio', 'text', 'textarea'].includes(type);
 				if (isVal) clearTimeout(hTimer[act.key]);	// 入れ物の余白などの操作では取り消さない
 				if (isVal && (this.#isLoading || this.#importing || this.#cntLater > 0
-				|| (this.#curWait && ! this.hasEvent(act.key)))) {
+				|| this.#curWait && ! this.hasEvent(act.key))) {
 					// ロードや読み戻りで画面が差し替わったら捨てる（破棄でも#pageGenは進む）
 					const gen = this.#pageGen;
 					// 待つ間に[frame disabled=true]になった分も捨てる
 					hTimer[act.key] = setTimeout(()=> {
-						if (gen === this.#pageGen && ! (target as HTMLInputElement).disabled) fire(el, target);
+						if (gen === this.#pageGen && ! (<HTMLInputElement>target).disabled) fire(el, target);
 					}, 100);
 					return;
 				}
@@ -2542,6 +2546,7 @@ export class ScriptMng {
 				this.cancelAuto();
 				// 入れ物の中の<label>の文字を押すと、clickはlabelと部品の2回届く。部品の分だけを使う
 				//	label内のリンクやボタンは部品へ届かないので、そのまま使う
+				// eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- 文書の外の要素やテキストノードに備える
 				const ctl = target.closest?.('label')?.control;
 				if (ctl && el.contains(ctl) && ! target.closest('a[href], button, input, select, textarea')
 				&& ! ctl.matches(':disabled')) return;
@@ -2632,24 +2637,24 @@ export class ScriptMng {
 			//	戻らず読み進められなくなる」不具合対応）
 			if (act.kind === 'waitclick') {
 				this.$fncs.setWait({nm: act.nm, kind: act.kind, ...act.mark,
-					...(act.noMark ? {noMark: true} : {})});	// [plc visible=false]＝改ページ記号を出さない
+					...act.noMark ? {noMark: true} : {}});	// [plc visible=false]＝改ページ記号を出さない
 			} else if (act.kind === 'l' || act.kind === 'p') {
 				const kind = act.kind;
 				const path = this.#srcBreak(kind);
 				if (! path || ! this.sys.crypto) {
-					this.$fncs.setWait({nm: act.nm, kind, ...(path ? {src: path} : {}), ...act.mark,
-						...(act.noMark ? {noMark: true} : {})});
+					this.$fncs.setWait({nm: act.nm, kind, ...path ? {src: path} : {}, ...act.mark,
+						...act.noMark ? {noMark: true} : {}});
 				} else {
 					// crypto:true構成は生の暗号化バイナリではブラウザが画像をデコードできない
 					//	（sn_kowloon実機で発覚：クリック待ちマークが出ないまま。2026-09-16）。
 					//	[lay fn=]と同じくまず空で確定させ、Blob URL化でき次第差し替える。
 					this.$fncs.setWait({nm: act.nm, kind, ...act.mark,
-						...(act.noMark ? {noMark: true} : {})});
+						...act.noMark ? {noMark: true} : {}});
 					this.#waitBreakNm = act.nm;
 					void this.#decryptOr(kind, path, this.#decryptPic(path)).then(src=> {
 						if (this.#waitBreakNm !== act.nm) return;	// 追い越された
 						this.$fncs.setWait({nm: act.nm, kind, src, ...act.mark,
-							...(act.noMark ? {noMark: true} : {})});
+							...act.noMark ? {noMark: true} : {}});
 					});
 				}
 			}
@@ -2724,7 +2729,8 @@ export class ScriptMng {
 
 
 	#trace(hArg: TArg) {
-		this.myTrace(hArg.text || `(text is ${hArg.text})`, 'I');
+		// eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing -- 空文字も未指定と同じ扱い
+		this.myTrace(hArg.text || `(text is ${String(hArg.text)})`, 'I');
 
 		return false;
 	}
@@ -2738,12 +2744,14 @@ export class ScriptMng {
 			this.#firstLog = false;
 			dat = `== ${CmnLib.plat_desc} ==\n`;
 		}
+		// eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing -- 空文字も未指定と同じ扱い
+		const text = hArg.text || `(text is ${String(hArg.text)})`;
 		void this.sys.appendFile(
 			this.sys.path_downloads +'log.txt',
 			`${dat}--- ${getDateStr('-', '_', '')
 			} [fn:${fn} line:${String(lineNum)
 			}] prj:${this.sys.arg.cur
-			}\n${hArg.text || `(text is ${String(hArg.text)})`}\n`,
+			}\n${text}\n`,
 		);
 
 		return false;
@@ -2756,19 +2764,19 @@ export class ScriptMng {
 	#fncDumpSet?	: (txt: string)=> void;
 	#fncDumpBreak?	: (lineNum: number, colNum: number, goto: boolean)=> void;
 	#fnLastDump		= '';	// 直近に set_fnc へ全文を渡したスクリプト名
-	readonly #hScrCache4Dump: {[fn: string]: string} = Object.create(null);	// fn→全文（本家 :835）
+	readonly #hScrCache4Dump = <{[fn: string]: string}>Object.create(null);	// fn→全文（本家 :835）
 	#dumpScript(setFnc: string, breakFnc: string, needErr: boolean) {
-		const g = globalThis as Record<string, unknown>;
+		const g = <{ [key: string]: unknown }>globalThis;
 		const fSet = g[setFnc];
 		if (typeof fSet !== 'function') {
 			if (needErr) this.myTrace(`[dump_script] globalThis に関数 ${setFnc} が見つかりません`, 'ET');
 			return;	// need_err=false なら黙って無効のまま（本家 :805-806）
 		}
-		this.#fncDumpSet = fSet as (txt: string)=> void;
+		this.#fncDumpSet = <(txt: string)=> void>fSet;
 
 		if (breakFnc) {
 			const fBrk = g[breakFnc];
-			if (typeof fBrk === 'function') this.#fncDumpBreak = fBrk as (l: number, c: number, gt: boolean)=> void;
+			if (typeof fBrk === 'function') this.#fncDumpBreak = <(l: number, c: number, gt: boolean)=> void>fBrk;
 			else if (needErr) this.myTrace(`[dump_script] globalThis に関数 ${breakFnc} が見つかりません`, 'ET');
 		}
 
@@ -2797,7 +2805,7 @@ export class ScriptMng {
 		this.#fncDumpBreak?.(ln, eng.colNum, goto);
 	}
 	readonly	myTrace: T_TRACE = (txt, lvl = 'E')=> {
-		let sty = '';
+		let sty: string;
 		switch (lvl) {
 			case 'D':	sty = 'color:#05A;';	break;
 			case 'W':	sty = 'color:#F80;';	break;
@@ -2821,7 +2829,7 @@ export class ScriptMng {
 			case 'F':	break;
 			case 'ET':
 			case 'E':
-				this.#hTag.title!({text: txt});
+				this.#hTag.title({text: txt});
 
 				if (lvl === 'ET') throw this.#tracedErr = mes;
 				break;

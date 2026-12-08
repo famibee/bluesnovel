@@ -6,7 +6,7 @@ import { n as r } from "./Config.js";
 var i = {
 	get(e) {
 		let t = localStorage.getItem(e);
-		if (t != null) try {
+		if (t !== null) try {
 			return JSON.parse(t);
 		} catch {
 			return;
@@ -21,7 +21,7 @@ var i = {
 };
 // src/sn/SysBase.ts
 try {
-	window.__REACT_DEVTOOLS_GLOBAL_HOOK__ = { isDisabled: !0 };
+	Object.assign(window, { __REACT_DEVTOOLS_GLOBAL_HOOK__: { isDisabled: !0 } });
 } catch {}
 var a = "skynovel", o = class {
 	hPlg;
@@ -175,7 +175,7 @@ var a = "skynovel", o = class {
 				try {
 					i.set(r, n);
 				} catch (e) {
-					throw Error(`${a} ${String(e)}`);
+					throw Error(`${a} ${String(e)}`, { cause: e });
 				}
 				if (i.get(r) === void 0) throw Error(a);
 			}
@@ -264,7 +264,7 @@ async function d(e, t) {
 	try {
 		if (!await t.existsSync(n)) return e;
 		let r = await t.readFile(n), { url: i } = JSON.parse(await t.dec("json", r));
-		if (!i || !i.endsWith("/")) throw `${s} の url が不正です（末尾/が必要）`;
+		if (!i?.endsWith("/")) throw `${s} の url が不正です（末尾/が必要）`;
 		return t.debugLog && console.info(`[update_check] ${s} でURLを上書きしました url=${i}`), i;
 	} catch (t) {
 		return console.error(`[update_check] ${s} 読込失敗、既定URLにフォールバック ${String(t)}`), e;
@@ -358,7 +358,7 @@ var v = class {
 		crypto: !1,
 		dip: ""
 	}]) {
-		super(e, t), queueMicrotask(async () => this.loaded(e, t));
+		super(e, t), queueMicrotask(() => void this.loaded(e, t));
 	}
 	isApp = !0;
 	isDebugger = !1;

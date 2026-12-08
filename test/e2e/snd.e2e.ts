@@ -12,17 +12,17 @@
 //	・[playse join=false]は投げっぱなしで即座に進むこと
 //	・[fadebgm]は待たず、[wb]がフェード完了まで進行を止めること
 //	・再生開始でtmp:const.sn.sound.<buf>.playingがtrueになり、[stopbgm]でfalseに戻ること（回帰：
-//	　trueにする経路が欠けていて常にfalse評価のままだった＝[bgm]マクロ等「同じ曲が再生中なら
-//	　鳴らし直さない」判定が効かず、フレーム画面から戻るたびBGMが頭出しされ直す不具合の原因）
+//	  trueにする経路が欠けていて常にfalse評価のままだった＝[bgm]マクロ等「同じ曲が再生中なら
+//	  鳴らし直さない」判定が効かず、フレーム画面から戻るたびBGMが頭出しされ直す不具合の原因）
 //	・デコード完了前に[stopse]してもハングしない・エラーにならないこと（回帰：
-//	　skynovel_esm調査で見つかった状態機械の不備と同族の「待ちが解決されず詰む」系のバグを
-//	　この設計（1バッファ=1インスタンス、停止=破棄）が構造的に防げているかの確認）
+//	  skynovel_esm調査で見つかった状態機械の不備と同族の「待ちが解決されず詰む」系のバグを
+//	  この設計（1バッファ=1インスタンス、停止=破棄）が構造的に防げているかの確認）
 //	・鳴っていない／ループ中のバッファへの[ws]/[wl]/[wf]は待たずに進むこと（tag.htmlの明記通り）
 //	・同じバッファに同じファイルの再生要求が重なったら、頭から鳴り直さないこと（回帰）
 //	・↑の対象がフェード中でも、フェードを壊さず継続すること（回帰）
 //	・[button clickse=/enterse=/leavese=]が実際にクリック・ホバー・ホバー解除で効果音を鳴らすこと
 //	・[button enabled=false]は効果音も鳴らさないこと（不具合2：tmp_blues theme/title.sn:11
-//	　[button clickse=&sysse_ok2_long]が鳴らなかった件の回帰）
+//	  [button clickse=&sysse_ok2_long]が鳴らなかった件の回帰）
 
 import {expect, test} from '@playwright/test';
 import {gainNodeCount, gotoSn, mesStr, pressKey, traceText, waitIdle} from './snPage';
@@ -32,8 +32,8 @@ test.beforeEach(async ({page})=> {await gotoSn(page, 'snd')});
 test('[playse]はデコード完了まで、[ws]は再生終了まで進行を止める', async ({page})=> {
 	// 音の取得を止めて開き直す。止めないと、読み込みが遅い環境（並列実行など）では
 	//	0.3秒の音が「空であることの確認」より先に終わってしまう（確認が競走になる）
-	let release = ()=> {};
-	const gate = new Promise<void>(r=> release = r);
+	let release = ()=> { /* 何もしない */ };
+	const gate = new Promise<void>(r=> {release = r});
 	await page.route(/se\.wav/, async r=> {await gate; await r.continue()});
 	await gotoSn(page, 'snd');
 	// デコード完了までは[playse]で止まっている＝本文は空のまま

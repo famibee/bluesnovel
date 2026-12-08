@@ -1,3 +1,5 @@
+// 添字や直前の条件で値があると分かる所に `!` を使う（本家と同じく許す）
+/* eslint-disable @typescript-eslint/no-non-null-assertion */
 /* ***** BEGIN LICENSE BLOCK *****
 	Copyright (c) 2026-2026 Famibee (famibee.blog38.fc2.com)
 
@@ -47,7 +49,8 @@ type T_SHEET_JSON = {
 //	していたが、TexturePackerは省スペース化のため不規則にパッキングするため、この仮定はほぼ
 //	必ず外れて無関係な矩形を表示していた＝todo.md 2026-08-23記載の[graph]/[fg]表示不具合の原因）
 export function parseSheet(json: unknown, img: string): T_SHEET | undefined {
-	const {frames, meta} = json as T_SHEET_JSON;
+	const {frames, meta} = <T_SHEET_JSON>json;
+	// eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- 外から読むJSONなので、型どおりとは限らない
 	const aFr = Object.values(frames ?? {});
 	const f0 = aFr[0];
 	if (! f0 || ! meta.size) return undefined;
@@ -88,28 +91,30 @@ export function setSearchPath(f: typeof snSearchPath) {snSearchPath = f}
 
 // .jsonのURLからシートを読む。**同じシートを何度も取りに行かないようここで覚える**
 //	（表裏ページ・複数レイヤが同じ画像を使う。モジュールレベルに置くのは FocusMng と同じ形）
-const hSheet: {[jsonSrc: string]: Promise<T_SHEET | undefined>} = Object.create(null);
+const hSheet = <{[jsonSrc: string]: Promise<T_SHEET | undefined>}>Object.create(null);
 
 export function loadSheet(jsonSrc: string): Promise<T_SHEET | undefined> {
-	return hSheet[jsonSrc] ??= snFetch(jsonSrc)
+	const pr = hSheet[jsonSrc] ??= snFetch(jsonSrc)
 		.then(async r=> {
 			if (! r.ok) throw `${String(r.status)} ${r.statusText}`;
 			return snDec('json', decodeText(await r.arrayBuffer()));
 		})
-		.then(tx=> JSON.parse(tx) as unknown)
+		.then(tx=> <unknown>JSON.parse(tx))
 		.then(async json=> parseSheet(json, await decryptPicUrl(sheetImgSrc(jsonSrc, json), snCrypto, snFetch, snDecAB)))
 		.catch(()=> undefined);	// 読めなければただの静止画として扱う（表示は止めない）
+	return pr;
 }
 
 // 静止画のURLを描画に使えるURLにして渡す。crypto:false構成は**その場で**渡し、
 //	crypto:true構成は復号したBlob URLを後から渡す。DOMを直接組む側（TxtLayerの[graph]）用。
 //	文字表示は組み直しが多いのでhSheetと同じく覚える（Blob URLはrevokeしない）。
 //	読めなければcbは呼ばない（何も置かずconsoleへ知らせる。失敗は覚えず、次に組むとき取り直す）
-const hPicUrl: {[src: string]: Promise<string>} = Object.create(null);
+const hPicUrl = <{[src: string]: Promise<string>}>Object.create(null);
 export function withPicUrl(src: string, cb: (url: string)=> void): void {
 	if (! snCrypto) {cb(src); return}
 	(hPicUrl[src] ??= decryptPicUrl(src, snCrypto, snFetch, snDecAB))
 	.then(cb, (e: unknown)=> {
+		// eslint-disable-next-line @typescript-eslint/no-dynamic-delete -- 名前を鍵にした辞書から消す
 		delete hPicUrl[src];
 		console.error(`画像を読めません src:${src}`, e);
 	});
@@ -134,7 +139,7 @@ function decodeText(buf: ArrayBuffer): string {
 //	それを画像として復号しようとしてOperationErrorになっていた。2026-09-16）。
 //	未注入（単体テスト等）や解決失敗時は従来どおりの単純結合にフォールバックする
 export function sheetImgSrc(jsonSrc: string, json: unknown): string {
-	const img = (json as T_SHEET_JSON).meta.image ?? '';
+	const img = (<T_SHEET_JSON>json).meta.image ?? '';
 	if (snSearchPath) {
 		try {return snSearchPath(getFn(img), SEARCH_PATH_ARG_EXT.SP_GSM)}
 		catch { /* フォールバックへ */ }
@@ -147,7 +152,7 @@ export function sheetImgSrc(jsonSrc: string, json: unknown): string {
 //	`const.sn.lay[N].<fore|back>.width/.height`（本家 GrpLayer.ts:88-108相当）に使う。
 //	srcキーで覚えるのは上のhSheetと同じ形（表裏ページ・複数レイヤが同じ画像を使うため）。
 //	書き込みはGrpLayer.tsx側（img onLoad/video onLoadedMetadata/シートロード完了）が行う
-const hNatSize: {[src: string]: {w: number; h: number}} = Object.create(null);
+const hNatSize = <{[src: string]: {w: number; h: number}}>Object.create(null);
 export function setNatSize(src: string, w: number, h: number) {hNatSize[src] = {w, h}}
 export function getNatSize(src: string): {w: number; h: number} | undefined {return hNatSize[src]}
 
@@ -158,7 +163,7 @@ export function getNatSize(src: string): {w: number; h: number} | undefined {ret
 //	直接列挙し、animation-timing-function: step-endでコマ間をジャンプさせる
 //	（本家はpixiのAnimatedSprite）。cols*rows（物理格子）ではなくcnt基準なので、
 //	格子が埋まりきらないシートでも余りマス（透明領域）を踏まない
-const hCls: {[img: string]: string} = Object.create(null);
+const hCls = <{[img: string]: string}>Object.create(null);
 let cntCls = 0;
 
 export function aniSpriteClass(sh: T_SHEET, doc: Document = document): string {
@@ -167,7 +172,7 @@ export function aniSpriteClass(sh: T_SHEET, doc: Document = document): string {
 
 	const cls = hCls[sh.img] = `sn_ani${String(++cntCls)}`;
 	const st = doc.createElement('style');
-	st.dataset['sn'] = 'sprite';
+	st.dataset.sn = 'sprite';
 	st.textContent = aniSpriteCss(sh, cls);
 	doc.head.appendChild(st);
 	return cls;

@@ -27,7 +27,7 @@ it('path4Frm', ()=> {
 });
 
 it('nativeKeyOf', ()=> {
-	const el = (tagName: string, o: object = {})=> ({tagName, closest: ()=> null, ...o}) as unknown as EventTarget;
+	const el = (tagName: string, o: object = {})=> <EventTarget><unknown>({tagName, closest: ()=> null, ...o});
 	expect(nativeKeyOf(el('INPUT', {type: 'text'}), ' ')).toBe('always');
 	expect(nativeKeyOf(el('TEXTAREA'), 'Enter')).toBe('always');
 	expect(nativeKeyOf(el('INPUT', {type: 'text'}), 'Escape')).toBeUndefined();

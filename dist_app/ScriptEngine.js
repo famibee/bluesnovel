@@ -74,7 +74,7 @@ var ee = { save: "game" }, te = class e {
 		};
 	}
 	static #s(e) {
-		let t = 0, n = 0, r = e;
+		let t, n, r = e;
 		for (;;) {
 			if (t = r.indexOf("[\""), t < 0) {
 				if (t = r.indexOf("['"), t < 0) break;
@@ -85,7 +85,7 @@ var ee = { save: "game" }, te = class e {
 		}
 		return r;
 	}
-	get(t, n = void 0, r = !1) {
+	get(t, n, r = !1) {
 		if (!t.trim()) throw "[変数参照] nameは必須です";
 		let { ns: i, key: a, atStr: o } = e.parseName(t);
 		if (i === "tmp") {
@@ -101,7 +101,7 @@ var ee = { save: "game" }, te = class e {
 	#c(e, t, n) {
 		let r = t.split("."), i = r.length, a = "";
 		for (let t = 0; t < i; ++t, a += ".") {
-			a += r[t];
+			a += String(r[t]);
 			let o = `${e}.${a}`, s;
 			if (o in this.#e) s = this.#e[o];
 			else if (e === "tmp" && this.#t[a]) s = this.#t[a]();
@@ -278,7 +278,7 @@ var ee = { save: "game" }, te = class e {
 				}), n += o[0].length;
 				continue;
 			}
-			if (o = S.exec(i)) {
+			if ((o = S.exec(i)) !== null) {
 				t.push({
 					t: "NUM",
 					v: ["!num!", a(o[0])]
@@ -292,14 +292,14 @@ var ee = { save: "game" }, te = class e {
 				}), n += 4;
 				continue;
 			}
-			if (o = ie.exec(i)) {
+			if ((o = ie.exec(i)) !== null) {
 				t.push({
 					t: "BOOL",
 					v: ["!bool!", o[0] === "true"]
 				}), n += o[0].length;
 				continue;
 			}
-			if (o = this.#t.exec(i)) {
+			if ((o = this.#t.exec(i)) !== null) {
 				t.push({
 					t: "STR",
 					v: ["!str!", o[0].slice(1, -1).replaceAll(this.#e, "")]
@@ -338,7 +338,7 @@ var ee = { save: "game" }, te = class e {
 				t: "FUNC",
 				v: u[0]
 			}), n += u[0].length;
-			else if (o = this.#n.exec(i)) {
+			else if ((o = this.#n.exec(i)) !== null) {
 				let e = o[0];
 				i.slice(e.length, e.length + 4) === "@str" && (e += "@str"), t.push({
 					t: "VAR",
@@ -1954,11 +1954,11 @@ var ke = /* @__PURE__ */ e({ ScriptEngine: () => $ }), $ = class e {
 				if (_.includes(t)) throw `[def_fx] name【${t}】は組み込みプリセット名なので使えません`;
 				if (t in this.#O) throw `[def_fx] name【${t}】は既に定義済みです`;
 				let a = e.#a("def_fx", "duration", r.duration, 0);
-				if (a < 0) throw `[def_fx] durationは0以上にしてください：${a}`;
+				if (a < 0) throw `[def_fx] durationは0以上にしてください：${String(a)}`;
 				let o = e.#a("def_fx", "pad", r.pad, 0);
-				if (o < 0) throw `[def_fx] padは0以上にしてください：${o}`;
+				if (o < 0) throw `[def_fx] padは0以上にしてください：${String(o)}`;
 				let s = e.#a("def_fx", "pad_b", r.pad_b, 0);
-				if (s < 0) throw `[def_fx] pad_bは0以上にしてください：${s}`;
+				if (s < 0) throw `[def_fx] pad_bは0以上にしてください：${String(s)}`;
 				let c = (r.keep ?? "false") !== "false";
 				return this.#O[t] = {
 					duration: a,
@@ -2259,7 +2259,7 @@ var ke = /* @__PURE__ */ e({ ScriptEngine: () => $ }), $ = class e {
 					enabled: t,
 					hWait: {}
 				}), "skip";
-				let a = Array.from(n), o = String(r.time ?? "").split(",");
+				let a = Array.from(n), o = (r.time ?? "").split(",");
 				if (o.length !== a.length) throw "[autowc] text文字数とtimeに記述された待ち時間（コンマ区切り）は同数にして下さい";
 				let s = {};
 				return a.forEach((t, n) => {

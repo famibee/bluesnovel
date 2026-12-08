@@ -15,11 +15,12 @@
 
 import {expect, test} from '@playwright/test';
 import {gotoSn, pressKey} from './snPage';
+import {must} from '../must';
 
 // [data-lay-txt=nm]（文字表示span。TxtLayer.tsx参照）の外形と算出 padding。
 //	transform: scale されるステージの中なので、offsetWidth/Height（論理 px）で見る
 const box = (page: import('@playwright/test').Page, nm: string)=> page.evaluate(nm=> {
-	const el = document.querySelector(`#skynovel [data-page="fore"] span[data-lay-txt="${nm}"]`) as HTMLElement | null;
+	const el = document.querySelector<HTMLElement>(`#skynovel [data-page="fore"] span[data-lay-txt="${nm}"]`);
 	if (! el) return null;
 	const cs = getComputedStyle(el);
 	return {
@@ -39,14 +40,14 @@ test('[lay style="width/height/padding"]（本家サンプルの書き方）は 
 
 	const b = await box(page, 'mes');
 	expect(b).not.toBeNull();
-	expect(b!.boxSizing).toBe('border-box');
+	expect(must(b).boxSizing).toBe('border-box');
 	// style="width: 310px; height: 400px; padding: 30px 36px 22px 26px;"
-	expect(b!.w).toBe(310);		// content-box なら 310+26+36=372（＝旧不具合）
-	expect(b!.h).toBe(400);		// content-box なら 400+30+22=452
-	expect(b!.pad).toBe('30px 36px 22px 26px');
+	expect(must(b).w).toBe(310);		// content-box なら 310+26+36=372（＝旧不具合）
+	expect(must(b).h).toBe(400);		// content-box なら 400+30+22=452
+	expect(must(b).pad).toBe('30px 36px 22px 26px');
 	// 文字表示領域は外形から padding を引いたぶん
-	expect(b!.innerW).toBe(310 - 26 - 36);
-	expect(b!.innerH).toBe(400 - 30 - 22);
+	expect(must(b).innerW).toBe(310 - 26 - 36);
+	expect(must(b).innerH).toBe(400 - 30 - 22);
 });
 
 test('[lay width=/height=] 属性も border-box＝外形。pl/pr/pt/pb はその内側の余白', async ({page})=> {
@@ -56,9 +57,9 @@ test('[lay width=/height=] 属性も border-box＝外形。pl/pr/pt/pb はその
 	const b = await box(page, 'attr');
 	expect(b).not.toBeNull();
 	// [lay width=300 height=200 pl=10 pr=20 pt=30 pb=40]
-	expect(b!.w).toBe(300);		// 本家 TxtStage の $width（＝外形）と一致
-	expect(b!.h).toBe(200);
-	expect(b!.pad).toBe('30px 20px 40px 10px');
-	expect(b!.innerW).toBe(300 - 10 - 20);
-	expect(b!.innerH).toBe(200 - 30 - 40);
+	expect(must(b).w).toBe(300);		// 本家 TxtStage の $width（＝外形）と一致
+	expect(must(b).h).toBe(200);
+	expect(must(b).pad).toBe('30px 20px 40px 10px');
+	expect(must(b).innerW).toBe(300 - 10 - 20);
+	expect(must(b).innerH).toBe(200 - 30 - 40);
 });

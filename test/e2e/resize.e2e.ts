@@ -14,6 +14,7 @@
 
 import {expect, test, type Page} from '@playwright/test';
 import {gotoSn, waitWaitMark} from './snPage';
+import {must} from '../must';
 
 // test/e2e/app/prj_resize/prj.json の window（実テンプレ tmp_blues/tmp_esm_uc と同寸の1024x768）
 const PRJ_W = 1024;
@@ -29,11 +30,11 @@ function closePx(actual: number, expected: number, tol = 2) {
 // ステージ・背景・前景・ボタンの実寸（getBoundingClientRect）をまとめて取る。
 //	scaleは「ステージの見かけの幅 ÷ 論理幅」で逆算する（Stage.tsxはcvsScaleをストアへ出さないため）
 async function boxes(page: Page) {
-	const stage = (await page.locator('#skynovel').boundingBox())!;
+	const stage = must(await page.locator('#skynovel').boundingBox());
 	const scale = stage.width / PRJ_W;
-	const base = (await page.locator('#skynovel [data-page="fore"] div[data-lay="base"]').boundingBox())!;
-	const fg = (await page.locator('#skynovel [data-page="fore"] div[data-lay="fg"]').boundingBox())!;
-	const btnA = (await page.getByText('ボタンA').boundingBox())!;
+	const base = must(await page.locator('#skynovel [data-page="fore"] div[data-lay="base"]').boundingBox());
+	const fg = must(await page.locator('#skynovel [data-page="fore"] div[data-lay="fg"]').boundingBox());
+	const btnA = must(await page.getByText('ボタンA').boundingBox());
 	return {stage, scale, base, fg, btnA};
 }
 
@@ -63,7 +64,7 @@ test('実テンプレ同寸(1024x768)ちょうどの窓では、背景・前景�
 
 test('窓が広いとき（拡大）、背景・前景・ボタンも同じ倍率で拡大される', async ({page})=> {
 	await page.setViewportSize({width: PRJ_W * 1.5, height: PRJ_H * 1.5});
-	await expect.poll(async ()=> (await page.locator('#skynovel').boundingBox())!.width, {timeout: 5_000})
+	await expect.poll(async ()=> must(await page.locator('#skynovel').boundingBox()).width, {timeout: 5_000})
 		.toBeCloseTo(PRJ_W * 1.5, -1);
 
 	const {scale, stage, fg, btnA} = await boxes(page);
@@ -76,7 +77,7 @@ test('窓が広いとき（拡大）、背景・前景・ボタンも同じ倍�
 
 test('窓が狭いとき（縮小）、背景・前景・ボタンも同じ倍率で縮小される', async ({page})=> {
 	await page.setViewportSize({width: Math.round(PRJ_W * 0.6), height: Math.round(PRJ_H * 0.6)});
-	await expect.poll(async ()=> (await page.locator('#skynovel').boundingBox())!.width, {timeout: 5_000})
+	await expect.poll(async ()=> must(await page.locator('#skynovel').boundingBox()).width, {timeout: 5_000})
 		.toBeCloseTo(PRJ_W * 0.6, -1);
 
 	const {scale, stage, base, btnA} = await boxes(page);
@@ -88,7 +89,7 @@ test('窓が狭いとき（縮小）、背景・前景・ボタンも同じ倍�
 test('縦横比の違う窓（横広）では高さが上限になっても、ボタン位置は倍率どおり追従する', async ({page})=> {
 	// stage.e2e.tsの「縦に余裕がない窓では高さ側が上限になる」と同じロジックのケース
 	await page.setViewportSize({width: PRJ_W * 2, height: PRJ_H});
-	await expect.poll(async ()=> (await page.locator('#skynovel').boundingBox())!.height, {timeout: 5_000})
+	await expect.poll(async ()=> must(await page.locator('#skynovel').boundingBox()).height, {timeout: 5_000})
 		.toBeCloseTo(PRJ_H, -1);
 
 	const {scale, stage, btnA} = await boxes(page);
@@ -104,7 +105,7 @@ test('本文表示中（レイヤ変更後）にウインドウを変えても�
 	await waitWaitMark(page);	// 'すすんだ'（[l]待ち）
 
 	await page.setViewportSize({width: Math.round(PRJ_W * 1.3), height: Math.round(PRJ_H * 1.3)});
-	await expect.poll(async ()=> (await page.locator('#skynovel').boundingBox())!.width, {timeout: 5_000})
+	await expect.poll(async ()=> must(await page.locator('#skynovel').boundingBox()).width, {timeout: 5_000})
 		.toBeCloseTo(PRJ_W * 1.3, -1);
 
 	const {scale, stage, fg} = await boxes(page);
@@ -121,7 +122,7 @@ test('全画面にすると背景・前景・ボタンは画面の左上を基�
 		{timeout: 5_000}).toBe(true);
 
 	// 全画面要素（#skynovel）は本家同様に左上固定（Stage.tsxのコメント参照。中央寄せはしない）
-	const stage = (await page.locator('#skynovel').boundingBox())!;
+	const stage = must(await page.locator('#skynovel').boundingBox());
 	closePx(stage.x, 0);
 	closePx(stage.y, 0);
 
@@ -141,7 +142,7 @@ test('窓がステージより狭い状態で全画面にしても、縮小率�
 	//	窓幅より小さく表示される不具合になっていた（sn_kowloon実機、窓がステージ解像度より
 	//	狭い環境で発覚。2026-09-15）
 	await page.setViewportSize({width: Math.round(PRJ_W * 0.6), height: Math.round(PRJ_H * 0.6)});
-	await expect.poll(async ()=> (await page.locator('#skynovel').boundingBox())!.width, {timeout: 5_000})
+	await expect.poll(async ()=> must(await page.locator('#skynovel').boundingBox()).width, {timeout: 5_000})
 		.toBeCloseTo(PRJ_W * 0.6, -1);
 
 	await page.keyboard.press('w');
@@ -179,15 +180,15 @@ test('[button hint=…]の吹き出しは、拡縮後もボタンの実寸位置
 	//	（button.e2e.tsの同種テストの拡縮版）。HintMng.show()はgetBoundingClientRect（実測px）を
 	//	そのまま使うので、gap=8pxは画面拡縮の影響を受けない固定値のまま
 	await page.setViewportSize({width: Math.round(PRJ_W * 1.4), height: Math.round(PRJ_H * 1.4)});
-	await expect.poll(async ()=> (await page.locator('#skynovel').boundingBox())!.width, {timeout: 5_000})
+	await expect.poll(async ()=> must(await page.locator('#skynovel').boundingBox()).width, {timeout: 5_000})
 		.toBeCloseTo(PRJ_W * 1.4, -1);
 
 	const hint = page.locator('body > div.sn_hint');
 	await page.getByText('ヒント').hover();
 	await expect(hint).toBeVisible();
 
-	const btn = (await page.getByText('ヒント').boundingBox())!;
-	const hb = (await hint.boundingBox())!;
+	const btn = must(await page.getByText('ヒント').boundingBox());
+	const hb = must(await hint.boundingBox());
 	// hint_opt未指定の既定placementは'top'（Hint.ts hintPlace()）：ボタン上端の8px上に出る
 	closePx(hb.y + hb.height, btn.y - 8, 2);
 

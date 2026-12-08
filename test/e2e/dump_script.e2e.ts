@@ -17,9 +17,9 @@ import {gotoSn, mesStr, pressKey} from './snPage';
 
 test.beforeEach(async ({page})=> {await gotoSn(page, 'dumpscript')});
 
-const dumpSet = (page: Page)=> page.evaluate(()=> (globalThis as any).__sn.dumpSet() as string[]);
+const dumpSet = (page: Page)=> page.evaluate(()=> globalThis.__sn.dumpSet());
 const dumpBreak = (page: Page)=> page.evaluate(
-	()=> (globalThis as any).__sn.dumpBreak() as {ln: number; col: number; goto: boolean}[]);
+	()=> <{ln: number; col: number; goto: boolean}[]>globalThis.__sn.dumpBreak());
 
 const seeText = async (page: Page, s: string)=> {
 	await expect.poll(async ()=> mesStr(page), {timeout: 10_000}).toBe(s);

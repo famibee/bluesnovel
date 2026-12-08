@@ -333,7 +333,7 @@ var P = S()((e, t) => ({
 				s = Math.min(Math.max(0, r ?? 0), a.length - 1);
 				break;
 			case "dive": {
-				if (t === i) throw `[lay] 属性 layerとdiveが同じ【${String(i)}】です`;
+				if (t === i) throw `[lay] 属性 layerとdiveが同じ【${i}】です`;
 				let e = a.findIndex((e) => e.nm === i);
 				if (e < 0) throw `[lay] 属性 dive【${String(i)}】が不正です。レイヤーがありません`;
 				s = e > o ? e - 1 : e;
@@ -400,7 +400,7 @@ var P = S()((e, t) => ({
 				if (t.length === 0) return;
 				let n = c ?? !0;
 				if (s !== void 0) {
-					if (s < 0 || s >= t.length) throw `${e.nm} の fx の個数（${t.length}）を越えています`;
+					if (s < 0 || s >= t.length) throw `${e.nm} の fx の個数（${String(t.length)}）を越えています`;
 					e.aFx = t.map((e, t) => t === s ? {
 						...e,
 						enabled: n
@@ -422,7 +422,7 @@ var P = S()((e, t) => ({
 				}, 0);
 				n = {
 					...n,
-					name: `#fx${e + 1}`
+					name: `#fx${String(e + 1)}`
 				};
 			}
 			let l = t.findIndex((e) => e.name === n.name);

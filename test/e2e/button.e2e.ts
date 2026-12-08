@@ -11,6 +11,7 @@
 
 import {expect, test} from '@playwright/test';
 import {SEL_FORE, gotoSn, mesStr, pressKey, snap, waitIdle} from './snPage';
+import {must} from '../must';
 
 test.beforeEach(async ({page})=> {await gotoSn(page, 'button')});
 
@@ -145,9 +146,8 @@ test('[button left=/top=]は絶対配置になり、width/height/rotationもCSS�
 	// rotation=15度。本体（getByRole）にはfitは合成されない（fitはtxtRef側だけの倍率）ので、
 	//	理屈上はrotate(15deg)そのままのはずだが、他の変形と同じ考え方で角度だけ復元して確かめる
 	//	（atan2(m1,m0)＝θ。scale_x/scale_y未指定なので常に1、相殺は不要だが以前の書き方を踏襲）
-	const m = (await btn.evaluate(e=> getComputedStyle(e).transform))
-		.match(/matrix\(([^)]+)\)/)?.[1]?.split(', ').map(Number);
-	const deg = Math.atan2(m![1]!, m![0]!) * 180 / Math.PI;
+	const m = /matrix\(([^)]+)\)/.exec(await btn.evaluate(e=> getComputedStyle(e).transform))?.[1]?.split(', ').map(Number);
+	const deg = Math.atan2(must(must(m)[1]), must(must(m)[0])) * 180 / Math.PI;
 	expect(deg).toBeCloseTo(15, 1);
 });
 
@@ -182,8 +182,8 @@ test('[button hint=…]はマウスを乗せると吹き出しを出す', async 
 	expect(await hint.evaluate(el=> getComputedStyle(el).color)).toBe('rgb(0, 255, 0)');
 
 	// hint_optのplacement=bottomなので、ボタンより下に出る
-	const rb = (await page.getByText('ヒント付き').boundingBox())!;
-	const rh = (await hint.boundingBox())!;
+	const rb = must(await page.getByText('ヒント付き').boundingBox());
+	const rh = must(await hint.boundingBox());
 	expect(rh.y).toBeGreaterThan(rb.y + rb.height);
 
 	// 外したら消える（本家もpointerout/pointerdownで消す）
@@ -257,7 +257,7 @@ test('[lay visible=false]はボタンも隠し、alphaも効く', async ({page})
 	await pressKey(page, 'Space');	// [lay visible=true alpha=0.5]
 	await expect(btn).toBeVisible();
 	// opacityはレイヤベース（ボタン箱のさらに親）が持つ
-	expect(await btn.evaluate(el=> getComputedStyle(el.closest('[data-lay]')!).opacity)).toBe('0.5');
+	expect(await btn.evaluate(el=> getComputedStyle(globalThis.must(el.closest('[data-lay]'))).opacity)).toBe('0.5');
 });
 
 test('[lay layer=... left=/top=]は、座標指定あり/なし両方のボタンに追従する', async ({page})=> {
@@ -271,7 +271,7 @@ test('[lay layer=... left=/top=]は、座標指定あり/なし両方のボタ�
 
 	// 窓寸法(prj.json 800x600)とステージ実寸の比からcvsScaleを逆算し、boundingBoxの
 	//	実測px（拡縮後）を論理px（シナリオで書いた値）へ戻す（resize.e2e.tsと同じ手法）
-	const scale = (await page.locator('#skynovel').boundingBox())!.width / 800;
+	const scale = must(await page.locator('#skynovel').boundingBox()).width / 800;
 
 	const posBtn = page.getByRole('button', {name: '座標指定'});
 	const flowBtn = page.getByRole('button', {name: 'ジャンプする'});
@@ -282,13 +282,13 @@ test('[lay layer=... left=/top=]は、座標指定あり/なし両方のボタ�
 
 	// 座標指定あり：[button left=250 top=360]にレイヤのleft=300/top=200がそのまま加算される
 	const posAfter = await posBtn.boundingBox();
-	expect((posAfter!.x - posBefore!.x) / scale).toBeCloseTo(300, 0);
-	expect((posAfter!.y - posBefore!.y) / scale).toBeCloseTo(200, 0);
+	expect((must(posAfter).x - must(posBefore).x) / scale).toBeCloseTo(300, 0);
+	expect((must(posAfter).y - must(posBefore).y) / scale).toBeCloseTo(200, 0);
 
 	// 座標指定なし（流し込み配置）：top:70%の基準点自体がleft/top分だけ動く
 	const flowAfter = await flowBtn.boundingBox();
-	expect((flowAfter!.x - flowBefore!.x) / scale).toBeCloseTo(300, 0);
-	expect((flowAfter!.y - flowBefore!.y) / scale).toBeCloseTo(200, 0);
+	expect((must(flowAfter).x - must(flowBefore).x) / scale).toBeCloseTo(300, 0);
+	expect((must(flowAfter).y - must(flowBefore).y) / scale).toBeCloseTo(200, 0);
 
 	await pressKey(page, 'Space');
 });

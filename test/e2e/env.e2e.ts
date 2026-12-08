@@ -50,12 +50,12 @@ test('[copybookmark]／[erasebookmark]が番号のフォルダの画像も写す
 	await waitIdle(page);
 	const img = page.locator('#skynovel [data-page="fore"] [data-lay="base"] img');
 	await expect.poll(()=> img.evaluate((i: HTMLImageElement)=> i.naturalWidth)).toBe(40);
-	expect(Object.keys(JSON.parse(await stored(page, 'mark')))).toEqual(['1', '2']);
-	expect(JSON.parse(await stored(page, 'save')).env).toBe('true,false,false,7');
+	expect(Object.keys(<object>JSON.parse(await stored(page, 'mark')))).toEqual(['1', '2']);
+	expect((<{env: string}>JSON.parse(await stored(page, 'save'))).env).toBe('true,false,false,7');
 
 	const keys = ()=> page.evaluate(()=> Object.entries(localStorage)
 		.filter(([k])=> k.includes('bluesnovel_e2e_env - storage'))
-		.flatMap(([, v])=> Object.keys(JSON.parse(v) as object)));
+		.flatMap(([, v])=> Object.keys(<{[k: string]: unknown}>JSON.parse(<string>v))));
 	await expect.poll(keys).toEqual(['userdata:/1/pic.jpg', 'userdata:/2/pic.jpg']);
 	await page.keyboard.press('e');
 	await expect.poll(()=> mesStr(page)).toBe('しょうきょ');

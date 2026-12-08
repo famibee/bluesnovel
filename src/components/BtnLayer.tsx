@@ -353,6 +353,7 @@ export default function BtnLayer({text, label, call, fn, arg, url, sty, enabled,
 	const playSe = (fnKey: 'clickse' | 'enterse' | 'leavese', bufKey: 'clicksebuf' | 'entersebuf' | 'leavesebuf')=> {
 		if (! isEnabled) return;
 		const se = sty?.[fnKey];
+		// eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- 型の上では不要だが、実行時の備えに残す
 		if (se) onSe(se, sty?.[bufKey] ?? 'SYS');
 	};
 
@@ -360,6 +361,7 @@ export default function BtnLayer({text, label, call, fn, arg, url, sty, enabled,
 	//	URLを開き、ラベルへは飛ばない（本家 Main.ts:179 resumeByJumpOrCall。[link url=]と同じ扱い）
 	const activate = ()=> {
 		if (url) {onNavigate(url); return}
+		// eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- 型の上では不要だが、実行時の備えに残す
 		onActivate(label, call ?? false, fn, arg);
 	};
 
@@ -377,6 +379,7 @@ export default function BtnLayer({text, label, call, fn, arg, url, sty, enabled,
 	const showHint = ()=> {
 		if (! sty?.hint) return;
 
+		// eslint-disable-next-line @typescript-eslint/no-non-null-assertion -- ここでは必ず値がある
 		hintMng.show(ref.current!, sty.hint, sty.hint_style, sty.hint_opt);
 		hintShown.current = true;
 	};
@@ -401,7 +404,7 @@ export default function BtnLayer({text, label, call, fn, arg, url, sty, enabled,
 
 		e.stopPropagation();
 		e.preventDefault();
-		if (! isEnabled || (e.repeat && url)) return;	// urlは押しっぱなしで何枚も開かない
+		if (! isEnabled || e.repeat && url) return;	// urlは押しっぱなしで何枚も開かない
 		hintMng.hide();			// onClickと同様、決定と同時にヒントも消す（ゲームパッドOKはここを通る）
 		hintShown.current = false;
 		playSe('clickse', 'clicksebuf');

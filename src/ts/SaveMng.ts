@@ -64,7 +64,7 @@ export async function decTransportField<T>(
 	dec: (ext: string, tx: string)=> Promise<string>, v: T | string | undefined,
 ): Promise<T | undefined> {
 	return v === undefined ? undefined
-		: typeof v === 'string' ? JSON.parse(await dec('json', v)) as T : v;
+		: typeof v === 'string' ? <T>JSON.parse(await dec('json', v)) : v;
 }
 
 // userdata:/ の中身の置き場。キーは`userdata:/…`のまま、値はdata URL
@@ -163,7 +163,7 @@ export class SaveMng {
 		let first = false;
 		if (! d) this.#data = creData();
 		else try {
-			this.#data = this.sys.crypto ? await this.#decTransport(d) : d as T_DATA4VARI;
+			this.#data = this.sys.crypto ? await this.#decTransport(d) : <T_DATA4VARI>d;
 		}
 		catch (e) {
 			// 読めないまま初期状態を書くと失われるので、控えてから。控えられなければ何も書かない
@@ -185,11 +185,13 @@ export class SaveMng {
 			try {this.#data.storage = await userFiles.load()}
 			catch (e) {console.error('SaveMng userFiles load failed:', e); this.#data.storage = {}}
 		}
+		// eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- 保存データは欠けていることがある
 		else this.#data.storage = normKeys(this.#data.storage ?? {});
 		return first;
 	}
 	async #decTransport(d: T_DATA4VARI_TRANSPORT): Promise<T_DATA4VARI> {
-		const dec1 = <T>(v: T | string)=> decTransportField(this.sys.dec, v) as Promise<T>;
+		// eslint-disable-next-line @typescript-eslint/unbound-method -- dec/encはthisを使わない関数
+		const dec1 = <T>(v: T | string)=> <Promise<T>>decTransportField(this.sys.dec, v);
 		return {
 			sys: await dec1(d.sys), mark: await dec1(d.mark),
 			kidoku: await dec1(d.kidoku), storage: await dec1(d.storage),
@@ -267,10 +269,10 @@ export class SaveMng {
 					storage	: await this.sys.enc(sStorage),
 				}
 				: {
-					sys		: JSON.parse(sSys) as T_DATA4VARI['sys'],
-					mark	: JSON.parse(sMark) as T_DATA4VARI['mark'],
-					kidoku	: JSON.parse(sKidoku) as T_DATA4VARI['kidoku'],
-					storage	: JSON.parse(sStorage) as T_DATA4VARI['storage'],
+					sys		: <T_DATA4VARI['sys']>JSON.parse(sSys),
+					mark	: <T_DATA4VARI['mark']>JSON.parse(sMark),
+					kidoku	: <T_DATA4VARI['kidoku']>JSON.parse(sKidoku),
+					storage	: <T_DATA4VARI['storage']>JSON.parse(sStorage),
 				};
 			await this.sys.storeFlush(this.ns, payload, isNow);
 		};
@@ -278,7 +280,7 @@ export class SaveMng {
 	#chain(fnc: ()=> Promise<void>) {
 		if (this.#locked) return;
 		// 失敗を次の書き込みへ持ち越さない（#pWriteがrejectされたままだと以降すべて即失敗になる）
-		this.#pWrite = this.#pWrite.then(fnc).catch(e=> console.error('SaveMng #write failed:', e));
+		this.#pWrite = this.#pWrite.then(fnc).catch((e: unknown)=> console.error('SaveMng #write failed:', e));
 	}
 
 	// ===== userdata:/ の中身（[snapshot fn='userdata:/…']が置くサムネイル等） =====
@@ -289,8 +291,8 @@ export class SaveMng {
 	//	読み返せて、[export]/[import]にも一緒に乗る（本家も「関連するデータファイルも含む」と
 	//	書いている）。fnはPROTOCOL_USERDATA込みのままキーにする
 	getFile(path: string): string | undefined {return this.#data.storage[normPath(path)]}
-	putFile(path: string, dataUrl: string) {
-		path = normPath(path);
+	putFile(fn: string, dataUrl: string) {
+		const path = normPath(fn);
 		this.#data.storage[path] = dataUrl;
 		const {userFiles} = this.sys;
 		if (userFiles) this.#chain(()=> userFiles.put(path, dataUrl));
@@ -322,6 +324,7 @@ export class SaveMng {
 		if (isHonkeMark(f)) throw `from:${String(from)} ${MES_HONKE_MARK}`;
 
 		const src = folderOf(from), dst = folderOf(to);
+		// eslint-disable-next-line @typescript-eslint/no-non-null-assertion -- ここでは必ず値がある
 		for (const k of this.#keysIn(src)) this.#data.storage[dst + k.slice(src.length)] = this.#data.storage[k]!;
 		const {userFiles} = this.sys;
 		if (userFiles) this.#chain(()=> userFiles.copy(src, dst));
@@ -339,6 +342,7 @@ export class SaveMng {
 
 	// ===== プレイデータの書き出し・読み込み（本家 SysWeb _export/_import） =====
 	async export() {
+		// eslint-disable-next-line @typescript-eslint/unbound-method -- dec/encはthisを使わない関数
 		const {crypto, enc, playData} = this.sys;
 		// 非暗号化には接頭辞を付ける（本家 SysWeb.ts:191・SysApp.ts:257 と同じ）。crypto時は付けない
 		const fn = `${crypto ? '' : 'no_crypto_'}${this.ns}${dateStr()}`;
@@ -373,7 +377,7 @@ export class SaveMng {
 			if (! d.files) return this.importData(await this.#parse(d.tx), onWrite);
 
 			// `.spd`：保存データのファイル（暗号化時は項目ごとに暗号文）と、画像などの実ファイル
-			const t = JSON.parse(d.tx) as T_DATA4VARI_TRANSPORT;
+			const t = <T_DATA4VARI_TRANSPORT>JSON.parse(d.tx);
 			const o = await this.#decTransport({...creData(), ...t, storage: {}});
 			o.storage = Object.fromEntries(Object.entries(d.files).map(([fn, v])=> [PROTOCOL_USERDATA + fn, v]));
 			// 本家アプリ版が書く物は、別ゲームを見分ける目印が空（本家は取り込みで確かめない）
@@ -395,8 +399,8 @@ export class SaveMng {
 	}
 	// `.swpd`の中身
 	async #parse(tx: string): Promise<T_DATA4VARI> {
-		try {return JSON.parse(tx) as T_DATA4VARI}
-		catch {return JSON.parse(await this.sys.dec('json', tx)) as T_DATA4VARI}
+		try {return <T_DATA4VARI>JSON.parse(tx)}
+		catch {return <T_DATA4VARI>JSON.parse(await this.sys.dec('json', tx))}
 	}
 	// ファイルを読んだ後の取り込み
 	async importData(o: T_DATA4VARI, onWrite?: ()=> Promise<void>): Promise<T_DATA4VARI> {
@@ -404,6 +408,7 @@ export class SaveMng {
 		if (ns !== this.ns) throw `別のゲーム【プロジェクト名=${String(ns)}】のプレイデータです`;
 
 		if (this.#locked) throw 'セーブデータを読めなかったので、読み込んでも保存できません';
+		// eslint-disable-next-line no-param-reassign -- 以降の処理はすべて補った方を使う
 		o = {...creData(), ...o};	// 欠けた分は空に（本家が書いた／storage導入前のデータにはstorageが無い）
 		o.storage = normKeys(o.storage);
 		// 画像と保存データの両方を書けて初めて取り込んだことにする（片方だけだと食い違う）

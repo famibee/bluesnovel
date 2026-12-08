@@ -20,7 +20,7 @@ test.beforeEach(async ({page})=> {await gotoSn(page, 'wait')});
 // 今フォーカスされているボタンの文字（focus.e2e.tsのfocused()と同じ流儀。フレームは使わないシナリオなので単純化）
 const focused = (page: Page)=> page.evaluate(()=> {
 	const a = document.activeElement;
-	return a && a !== document.body ? `btn:${a.textContent ?? ''}` : '(none)';
+	return a && a !== document.body ? `btn:${a.textContent}` : '(none)';
 });
 
 test('[enable_event enabled=false]の間はボタンがクリックを受けない', async ({page})=> {

@@ -15,6 +15,7 @@
 import {ScriptEngine, type T_ENGINE_ACTION} from '../src/ts/ScriptEngine';
 
 import {expect, it} from 'bun:test';
+import {must} from './must';
 
 
 const LAYS = '[add_lay layer=base class=grp][add_lay layer=mes class=txt]';
@@ -259,7 +260,7 @@ it('dumpVal_listsStoredVarsByNamespace', ()=> {
 	const a = acts('[let name=game:hp text=80][let name=sys:v text=1][dump_val][s]');
 	const t = a.find(v=> v.t === 'trace');
 	expect(t?.text).toStartWith('[dump_val] ');
-	const o = JSON.parse(t!.text.slice('[dump_val] '.length)) as {[ns: string]: {[k: string]: unknown}};
+	const o = <{[ns: string]: {[k: string]: unknown}}>JSON.parse(must(t).text.slice('[dump_val] '.length));
 	expect(o.game?.hp).toBe('80');
 	expect(o.sys?.v).toBe('1');
 	// 組み込み変数（遅延評価）は本家同様含めない
@@ -272,8 +273,8 @@ it('dumpStack_showsPositionAndStacks', ()=> {
 	[dump_stack]
 [return]`);
 	const t = se.step().find(v=> v.t === 'trace');
-	const o = JSON.parse(t!.text.slice('[dump_stack] '.length)) as {
-		now: {fn: string; line: number; col: number}; aCallStk: {fn: string}[]; aIfStk: number[]};
+	const o = <{
+		now: {fn: string; line: number; col: number}; aCallStk: {fn: string}[]; aIfStk: number[]}>JSON.parse(must(t).text.slice('[dump_stack] '.length));
 	expect(o.now.fn).toBe('t1');
 	expect(o.now.line).toBe(3);			// [dump_stack] は3行目
 	expect(o.now.col).toBe(2);			// 行頭のタブ1つ分の次（1始まり）

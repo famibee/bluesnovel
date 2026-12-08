@@ -36,7 +36,7 @@ export function addFontFaces(cfg: T_Config, doc: Document = document) {
 	if (! css) return;
 
 	const st = doc.createElement('style');
-	st.dataset['sn'] = 'font';	// 何者か分かるように（[loadplugin]が挿すlinkと区別）
+	st.dataset.sn = 'font';	// 何者か分かるように（[loadplugin]が挿すlinkと区別）
 	st.textContent = css;
 	doc.head.appendChild(st);
 }

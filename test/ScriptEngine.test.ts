@@ -8,6 +8,7 @@ http://opensource.org/licenses/mit-license.php
 import {ScriptEngine} from '../src/ts/ScriptEngine';
 
 import {expect, it} from 'bun:test';
+import {must} from './must';
 
 
 // 字句解析は本家Grammar（src/sn/Grammar.ts）へ委譲済み。網羅的な検証はtest/Grammar.test.tsにあるので、
@@ -175,7 +176,7 @@ it('step_lay_faceOmitted_noAFaceKey', ()=> {
 
 it('step_lay_faceEmptyString_clearsExplicitly', ()=> {
 	// face=""は「明示的にクリア」の指定なので、aFace: []を積む（キー省略とは区別する）
-	const se = new ScriptEngine('t1', `${'[add_lay layer=0 class=grp][add_face name=f1 dx=1 dy=1]'}[lay layer=0 fn=a face=f1][lay layer=0 fn=a face=''][s]`);
+	const se = new ScriptEngine('t1', `[add_lay layer=0 class=grp][add_face name=f1 dx=1 dy=1][lay layer=0 fn=a face=f1][lay layer=0 fn=a face=''][s]`);
 	const a = se.step();
 	const aChgPic = a.filter(v=> v.t === 'chgPic');
 	expect(aChgPic[0]?.t === 'chgPic' ? aChgPic[0].aFace : undefined)
@@ -221,7 +222,7 @@ function bAlphaOf(src: string): number {
 	const a = new ScriptEngine('t1', src).step();
 	const act = a.find(v=> v.t === 'chgBAlpha');
 	if (act?.t !== 'chgBAlpha') throw 'chgBAlphaアクションがありません';
-	return act.b_alpha!;
+	return must(act.b_alpha);
 }
 
 it('step_lay_bAlpha_clampsOverOne', ()=> {
@@ -259,7 +260,7 @@ it('step_jumpLabel_anonymousAfter', ()=> {
 	// _album.sn:113-121 の[event key=... label=**after]と同じ用法）
 	const se = new ScriptEngine('t1', '[jump label=**after]むし[s]\n**\nあ[s]');
 	const a = se.step();
-	expect(a.at(-1)!.t).toBe('stop');
+	expect(must(a.at(-1)).t).toBe('stop');
 	// jump先の「あ」だけが表示され、「むし」はスキップされる
 	expect(a.some(v=> v.t === 'chgStr' && v.str.includes('むし'))).toBe(false);
 	expect(a.some(v=> v.t === 'chgStr' && v.str === 'あ')).toBe(true);
@@ -349,7 +350,7 @@ it('amp_let', ()=> {	// ＆代入：&名前 = 式
 	expect(se.getVal('game:hp')).toBe(15);
 });
 it('amp_let_nameIsAlsoExpression', ()=> {	// 「&&」なら変数名の側も式として評価される
-	const se = new ScriptEngine('t1', "&&'game:'+'hp' = 7\n[s]");
+	const se = new ScriptEngine('t1', '&&\'game:\'+\'hp\' = 7\n[s]');
 	se.step();
 	expect(se.getVal('game:hp')).toBe(7);
 });

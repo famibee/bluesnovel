@@ -82,7 +82,7 @@ async function l(e) {
 		try {
 			a.set(e, await d(e));
 		} catch {}
-	})), a.size ? e.replace(t, (e) => e.replace(n, (e, t, n) => a.has(n) ? `url(${t}${a.get(n)}${t})` : e)) : e;
+	})), a.size ? e.replace(t, (e) => e.replace(n, (e, t, n) => a.has(n) ? `url(${t}${String(a.get(n))}${t})` : e)) : e;
 }
 async function u(e, t) {
 	let n = /@font-face\s*\{[^}]*\}/g, r = t + e.replace(n, ""), i = [...e.matchAll(n)].map((e) => e[0]).filter((e) => {
@@ -112,7 +112,7 @@ async function d(e) {
 function f(e, t) {
 	return new Promise((n, r) => {
 		let i = new FileReader();
-		i.onload = () => n(String(i.result)), i.onerror = () => r(/* @__PURE__ */ Error(`画像が読めません url:${t}`)), i.readAsDataURL(e);
+		i.onload = () => n(i.result), i.onerror = () => r(/* @__PURE__ */ Error(`画像が読めません url:${t}`)), i.readAsDataURL(e);
 	});
 }
 function p() {

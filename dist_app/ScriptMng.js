@@ -1,4 +1,5 @@
 import { ScriptEngine as e, a as t, c as n, i as r, l as i, n as a, o, r as s, s as c } from "./ScriptEngine.js";
+import "./store.js";
 import { i as l, t as u } from "./CmnLib.js";
 import { n as d } from "./Config.js";
 import { n as f } from "./ConfigBase.js";
@@ -9,7 +10,6 @@ import { n as v } from "./LayCls.js";
 import { a as y, i as b, n as x, r as S, t as C } from "./Snapshot.js";
 import { i as w, n as ee, t as te } from "./SaveMng.js";
 import { h as ne, m as re, r as ie } from "./PageLog.js";
-import "./store.js";
 // src/ts/FrameMng.ts
 function ae(e, t) {
 	if (/^([a-z][\w+.-]*:|[/#])/i.test(e)) return e;
@@ -3973,7 +3973,7 @@ var Bc = class _ {
 		this.sys = e, this.#S = new ee(e, ""), this.#z = new le((t, n) => e.cfg.searchPath(t, n), (t, n) => e.fetch(t, n), (t, n) => e.dec(t, n), (t) => e.decAB(t), e.crypto, (e) => this.#S.getFile(e), {
 			isRsvKey: (e) => this.hasEvent(e),
 			onNative: () => this.cancelAuto()
-		}), this.#e = document.createElement("span"), this.#e.hidden = !0, this.#e.textContent = "", this.#e.style.cssText = `	z-index: ${2 ** 53 - 1};
+		}), this.#e = document.createElement("span"), this.#e.hidden = !0, this.#e.textContent = "", this.#e.style.cssText = `	z-index: ${String(2 ** 53 - 1)};
 			position: absolute; left: 0; top: 0;
 			color: black;
 			background-color: rgba(255, 255, 255, 0.7);`, document.body.appendChild(this.#e), this.#t.trace = (e) => this.#Vt(e), this.#t.log = (e) => this.#Ut(e, this.#r?.fn ?? "", this.#r?.lineNum ?? NaN);
@@ -5027,12 +5027,24 @@ var Bc = class _ {
 	async #St(e, t, n = !1) {
 		let r = JSON.parse(e), i = [], a = (e, n, r) => i.push(this.#Lt(t, n, this.#It(this.#Nt(e, n))).then(r));
 		for (let e of r.aPage.flat()) if (re(e)) {
-			e.fn && !(n && e.src) && a("lay", e.fn, (t) => e.src = t);
-			for (let t of e.aFace) n && t.src || a("add_face", t.fn, (e) => t.src = e);
-			for (let t of e.aFx ?? []) t.tex && !(n && t.texSrc) && a("add_fx", t.tex, (e) => t.texSrc = e);
+			e.fn && !(n && e.src) && a("lay", e.fn, (t) => {
+				e.src = t;
+			});
+			for (let t of e.aFace) n && t.src || a("add_face", t.fn, (e) => {
+				t.src = e;
+			});
+			for (let t of e.aFx ?? []) t.tex && !(n && t.texSrc) && a("add_fx", t.tex, (e) => {
+				t.texSrc = e;
+			});
 		} else if (ne(e)) {
-			e.b_pic && !(n && e.b_src) && a("lay", e.b_pic, (t) => e.b_src = t);
-			for (let { sty: t } of e.aBtn) t?.pic && !(n && t.src) && a("button pic", t.pic, (e) => t.src = e), t?.b_pic && !(n && t.b_src) && a("button b_pic", t.b_pic, (e) => t.b_src = e);
+			e.b_pic && !(n && e.b_src) && a("lay", e.b_pic, (t) => {
+				e.b_src = t;
+			});
+			for (let { sty: t } of e.aBtn) t?.pic && !(n && t.src) && a("button pic", t.pic, (e) => {
+				t.src = e;
+			}), t?.b_pic && !(n && t.b_src) && a("button b_pic", t.b_pic, (e) => {
+				t.b_src = e;
+			});
 		}
 		let o = setTimeout(() => {
 			this.#L || this.myTrace(`[${t}] 画像の取得に時間がかかっています`, "W");
@@ -5206,7 +5218,7 @@ var Bc = class _ {
 					})) }
 				});
 				let a = (e, t) => this.#Lt("lay", e, this.#It(t)), o = this.#Ct;
-				Promise.all([a(e.fn, t), ...i?.map((e) => a(e.fn, e.src)) ?? []]).then(([t = "", ...n]) => {
+				Promise.all([a(e.fn, t), ...i?.map((e) => a(e.fn, e.src)) ?? []]).then(([t, ...n]) => {
 					o === this.#Ct && this.$fncs.fillPic({
 						nm: e.nm,
 						fn: e.fn,
@@ -5724,12 +5736,14 @@ var Bc = class _ {
 		}
 	}
 	#Vt(e) {
-		return this.myTrace(e.text || `(text is ${e.text})`, "I"), !1;
+		return this.myTrace(e.text || `(text is ${String(e.text)})`, "I"), !1;
 	}
 	#Ht = !0;
 	#Ut(e, t, n) {
 		let r = "";
-		return this.#Ht && (this.#Ht = !1, r = `== ${u.plat_desc} ==\n`), this.sys.appendFile(this.sys.path_downloads + "log.txt", `${r}--- ${l("-", "_", "")} [fn:${t} line:${String(n)}] prj:${this.sys.arg.cur}\n${e.text || `(text is ${String(e.text)})`}\n`), !1;
+		this.#Ht && (this.#Ht = !1, r = `== ${u.plat_desc} ==\n`);
+		let i = e.text || `(text is ${String(e.text)})`;
+		return this.sys.appendFile(this.sys.path_downloads + "log.txt", `${r}--- ${l("-", "_", "")} [fn:${t} line:${String(n)}] prj:${this.sys.arg.cur}\n${i}\n`), !1;
 	}
 	#Wt;
 	#Gt;
@@ -5755,7 +5769,7 @@ var Bc = class _ {
 		r !== this.#Kt && (this.#Kt = r, this.#Wt(this.#qt[r] ??= this.#n[r]?.aToken.join("") ?? "")), this.#Gt?.(n, t.colNum, e);
 	}
 	myTrace = (e, t = "E") => {
-		let n = "";
+		let n;
 		switch (t) {
 			case "D":
 				n = "color:#05A;";

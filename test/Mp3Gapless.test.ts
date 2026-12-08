@@ -9,6 +9,7 @@ import {parseMp3Gapless, trimMp3Gapless} from '../src/sn/Mp3Gapless';
 
 import {readFileSync} from 'node:fs';
 import {expect, it} from 'bun:test';
+import {must} from './must';
 
 
 const load = (path: string)=> new Uint8Array(readFileSync(`test/${path}`)).buffer;
@@ -38,7 +39,7 @@ it('parse_non_mp3_is_null', ()=> {
 });
 
 it('trim_only_untrimmed_buffer', ()=> {
-	const g = parseMp3Gapless(load('mat/snd.mp3'))!;
+	const g = must(parseMp3Gapless(load('mat/snd.mp3')));
 	const t = trimMp3Gapless(ctx, mkBuf(89856, 22050), g);
 	expect(t.length).toBe(88200);
 	expect(t.getChannelData(0)[0]).toBe(576);

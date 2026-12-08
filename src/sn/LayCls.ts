@@ -19,7 +19,7 @@
 import type {Layer} from './Layer';
 
 export type T_LayerFactory = ()=> Layer;
-export const A_BUILTIN_LAY_CLS = ['grp', 'txt'] as const;
+export const A_BUILTIN_LAY_CLS = <const>['grp', 'txt'];
 
 const hFactoryCls = new Map<string, T_LayerFactory | null>(
 	A_BUILTIN_LAY_CLS.map(c=> [c, null]));

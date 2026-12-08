@@ -132,6 +132,7 @@ const H_GCO: {readonly [css: string]: GlobalCompositeOperation} = {
 // sheet face の現在フレーム（elapsedMs から一巡内の位置を出す。CSS アニメと同じ算式）
 function sheetFrame(sh: T_SHEET, elapsedMs: number): T_FRAME {
 	const k = sh.sec > 0 ? Math.floor(elapsedMs / 1000 / sh.sec * sh.cnt) % sh.cnt : 0;
+	// eslint-disable-next-line @typescript-eslint/no-non-null-assertion -- ここでは必ず値がある
 	return sh.frames[k] ?? sh.frames[0]!;
 }
 
@@ -185,7 +186,7 @@ async function makeFxSource(
 	const movF = aFace.filter(f=> f.isMovie);
 
 	// 基本画像の描画関数と自然サイズ（アニメ png シート／動画／静止画）
-	let baseW = 1, baseH = 1;
+	let baseW: number, baseH: number;
 	let drawBase: (ctx: CanvasRenderingContext2D)=> void;
 	if (base.isMovie) {
 		const v = base.videoEl;
@@ -229,6 +230,7 @@ async function makeFxSource(
 	const statImgs = await Promise.all(stat.map(f=> loadImg(f.src)));
 	const drawStatFaces = ()=> stat.forEach((f, i)=> {
 		ctx.globalCompositeOperation = H_GCO[f.blendmode] ?? 'source-over';
+		// eslint-disable-next-line @typescript-eslint/no-non-null-assertion -- ここでは必ず値がある
 		ctx.drawImage(statImgs[i]!, f.dx, f.dy);
 	});
 
@@ -261,6 +263,7 @@ async function makeFxSource(
 		});
 		movF.forEach((f, i)=> {
 			ctx.globalCompositeOperation = H_GCO[f.blendmode] ?? 'source-over';
+			// eslint-disable-next-line @typescript-eslint/no-non-null-assertion -- ここでは必ず値がある
 			try {ctx.drawImage(faceVids[i]!, f.dx, f.dy)} catch {/* まだフレーム無し */}
 		});
 		return cvs;
@@ -319,9 +322,11 @@ function FxImg({baseSrc, isSheet, isMovie, getVideoEl, aFace, aFx, active, onRea
 			const r = needCvs
 				? await makeFxSource({src: baseSrc, isSheet, isMovie, videoEl: getVideoEl()}, aFace, padRatio, padBRatio)
 				: {source: baseSrc, pl: 0, pt: 0, w: 0, h: 0};
+			// eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- 後で後始末の側が書き換える
 			if (! alive) {if (typeof r.source === 'function') r.source.dispose?.(); return}
 			const {runFx} = await import('../ts/FxRunner');
 			const h = await runFx({canvas: cvs, source: r.source, aFx: aFxRef.current, active: activeRef.current});
+			// eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- 後で後始末の側が書き換える
 			if (alive) {
 				handle.current = h;
 				// runFx が画像を読んでいる間に aFx/active が変わっていると、handle 未設定の update effect は
@@ -333,7 +338,6 @@ function FxImg({baseSrc, isSheet, isMovie, getVideoEl, aFace, aFx, active, onRea
 			else h.dispose();
 		})().catch((e: unknown)=> {console.error(`[add_fx] ${String(e)}`)});
 		return ()=> {alive = false; onReady(false); setBox(null); handle.current?.dispose(); handle.current = null};
-		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [sourceKey]);
 	// シェーダ構成／パラメータ／enabled（[pause_fx]）／active（不可視ページ）の変化は
 	//	canvasを保ったまま handle.update() で反映（構成変化はプログラムだけ組み直す）。
@@ -346,7 +350,6 @@ function FxImg({baseSrc, isSheet, isMovie, getVideoEl, aFace, aFx, active, onRea
 	//	（単発の花火を続けて2回目に押しても発火しない。2026-09-02 実機で確認）
 	useEffect(()=> {
 		handle.current?.update(aFx, active);
-		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [aFx, active]);
 
 	// 基本<img>の上に敷く（div0はposition:absolute＝これの包含ブロック）。
@@ -366,7 +369,7 @@ export default function GrpLayer({cmn: {styChild, isDesignMode}, sty, nm, fn, sr
 	// 差分合成（face）の重ね方針：
 	//	・div0（ラッパー）を Stage 上の配置単位（Moveableの対象）とし、styChild/sty4Moveableはここに適用する
 	//	・基本画像（fn）は通常フローで配置し、その自然サイズでdiv0をサイズ確定させる
-	//	　（position:absoluteにするとサイズが親のサイズ計算に反映されなくなるため）
+	//	  （position:absoluteにするとサイズが親のサイズ計算に反映されなくなるため）
 	//	・差分絵（face）は div0 を基準に position:absolute で dx,dy に配置し、blendmodeをmix-blend-modeへそのまま渡す
 	//	・重なり順は aFace の配列順（[lay face=A,B,C]の記述順）＝DOM順で自然に実現される
 	// アニメpng（スプライトシート）。`[lay fn=…]`のパス解決結果が.jsonなら**シートの定義**で、
@@ -422,7 +425,7 @@ export default function GrpLayer({cmn: {styChild, isDesignMode}, sty, nm, fn, sr
 	//	基本画像にしかwidth/heightを適用しないため常に自然サイズ。スプライトシート対応の可否とは
 	//	別の話——各要素は等しくアニメpngシート判定される。下のFaceImg参照）
 	const styFit: CSSProperties = {display: 'block',
-		...('width' in sty ? {width: '100%'} : {}), ...('height' in sty ? {height: '100%'} : {})};
+		...'width' in sty ? {width: '100%'} : {}, ...'height' in sty ? {height: '100%'} : {}};
 
 	// div0はposition:absoluteかつwidth未指定（[lay width=]の明示が無い）とき、CSSのshrink-to-fit
 	//	計算に落ちる。available width（containing blockの右端までの残り幅）が画像の自然幅より

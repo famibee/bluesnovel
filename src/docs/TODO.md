@@ -25,7 +25,7 @@
 
 - [ ] タッチ端末：スワイプの予約、長押し（`rightclick`）後のドラッグ（合成イベントでしか確認していない。
       試し方は [dev-notes.md](dev-notes.md)）
-- [ ] ESLint 復活（TS 7.1 対応待ち）時に `eslint-plugin-import` → `-import-x` へ切替
+- [ ] `eslint-plugin-import` → `-import-x` へ切替（本家と同時に）
       → [deferred-infra.md](deferred-infra.md)
 
 ## 凍結

@@ -14,6 +14,7 @@
 
 import {expect, test} from '@playwright/test';
 import {gotoSn, mesStr, pressKey, traceText, waitIdle} from './snPage';
+import {must} from '../must';
 
 const NS = 'bluesnovel_e2e_sys';	// prj_sys/prj.json の save_ns
 
@@ -32,7 +33,7 @@ test('[toggle_full_screen key=…]で予約したキーが全画面要求を切�
 	// store.fullScrは「全画面にしたい」という要求（実際にそうなったかはブラウザ次第）。
 	//	実フルスクリーンAPIはヘッドレスで当てにならないので、ここでは要求が立つことだけを見る
 	const fullScr = async ()=> page.evaluate(
-		()=> (globalThis as any).__sn.store.getState().fullScr as boolean);
+		()=> <boolean>globalThis.__sn.store.getState().fullScr);
 	expect(await fullScr()).toBe(false);
 
 	await page.keyboard.press('w');
@@ -70,7 +71,7 @@ test('全画面のときステージは画面の中央へ寄る', async ({page})
 		{timeout: 5_000}).toBe(true);
 
 	const o = await page.evaluate(()=> {
-		const el = document.fullscreenElement!;
+		const el = globalThis.must(document.fullscreenElement);
 		const r = el.getBoundingClientRect();
 		return {
 			cx: r.left + r.width / 2, cy: r.top + r.height / 2,
@@ -105,11 +106,11 @@ test('ウインドウ移動・リサイズ通知（sn_win_inf）がsys:const.sn.
 	// 書き込みは最短500ms間隔にまとめられる（SaveMng.flush()）ので、pollで待つ
 	await expect.poll(async ()=> {
 		const raw = await page.evaluate(k=> localStorage.getItem(k), `skynovel.${NS} - sys`);
-		return raw && (JSON.parse(raw) as {[k: string]: unknown})['const.sn.nativeWindow.x'];
+		return raw && (<{[k: string]: unknown}>JSON.parse(raw))['const.sn.nativeWindow.x'];
 	}).toBe(12);
 
-	const sys = JSON.parse((await page.evaluate(k=> localStorage.getItem(k),
-		`skynovel.${NS} - sys`))!) as {[k: string]: unknown};
+	const sys = <{[k: string]: unknown}>JSON.parse(must(await page.evaluate(k=> localStorage.getItem(k),
+		`skynovel.${NS} - sys`)));
 	expect(sys['const.sn.nativeWindow.y']).toBe(34);
 	expect(sys['const.sn.nativeWindow.w']).toBe(800);
 	expect(sys['const.sn.nativeWindow.h']).toBe(600);

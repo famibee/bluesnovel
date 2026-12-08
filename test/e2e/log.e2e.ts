@@ -46,7 +46,7 @@ test('記録した本文がconst.sn.log.json経由でフレームへ渡り描画
 
 test('[frame visible=true]で本文履歴フレームが表示される', async ({page})=> {
 	const display = ()=> page.evaluate(
-		()=> (document.getElementById('log') as HTMLIFrameElement | null)?.style.display ?? '(no frame)');
+		()=> (<HTMLIFrameElement | null>document.getElementById('log'))?.style.display ?? '(no frame)');
 
 	await seeText(page, 'いちぎょうめ');
 	await advance(page, 'にぎょうめ');

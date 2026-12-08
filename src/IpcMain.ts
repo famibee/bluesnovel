@@ -30,6 +30,7 @@ export class IpcListener<T extends IpcEventMap> {
 		listener: (e: IpcMainEvent, ...args: ExtractArgs<T>[E])=> void | Promise<void>,
 	) {
 		this.#listeners.push(channel);
+		// eslint-disable-next-line @typescript-eslint/no-misused-promises -- 非同期のlistenerも受ける（戻り値は使われない）
 		ipcMain.on(channel, listener);
 	}
 

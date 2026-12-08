@@ -15,11 +15,12 @@
 
 import {expect, test, type Page} from '@playwright/test';
 import {gainNodeCount, gotoSn, mesStr, pressKey, pressKeyToWaitMark, traceText, waitIdle, waitWaitMark} from './snPage';
+import {must} from '../must';
 
 test.beforeEach(async ({page})=> {await gotoSn(page, 'crypto')});
 
 const imgSrc = (page: import('@playwright/test').Page, sel: string)=>
-	page.$eval(sel, el=> (el as HTMLImageElement).getAttribute('src') ?? '');
+	page.$eval(sel, el=> (<HTMLImageElement>el).getAttribute('src') ?? '');
 // [add_frame]はDOMを跨ぐ非同期処理でstep()の途中から一旦返るため、waitIdle()（pressKey内部）
 //	だけでは「まだ手前の停止点」と区別できない（frame.e2e.tsと同じ事情）。表示の確定はpollで待つ
 const seeText = async (page: import('@playwright/test').Page, s: string)=>
@@ -112,7 +113,7 @@ test('暗号化インライン画像([graph])が静止画・アニメpngシー�
 			const img = new Image;
 			img.src = u;
 			const ok = await img.decode().then(()=> true, ()=> false);
-			return `${u.split(':')[0]!}:${String(ok)}`;
+			return `${globalThis.must(u.split(':')[0])}:${String(ok)}`;
 		}));
 	});
 	await expect.poll(readBg, {timeout: 10_000}).toEqual(['blob:true', 'blob:true']);
@@ -193,7 +194,7 @@ test('[record_place]が復号を待たずに写した画像も、[reload_script]
 	await expect.poll(src).toMatch(/^blob:/);
 
 	await pressKey(page, 'Space');	// [s]（待ちマーカーが消える）
-	await expect.poll(()=> page.evaluate(()=> (globalThis as any).__sn.store.getState().wait)).toBeNull();
+	await expect.poll(()=> page.evaluate(()=> globalThis.__sn.store.getState().wait)).toBeNull();
 	await page.keyboard.press('t');
 	await waitWaitMark(page);	// 読み直して[l]まで流れ直した
 	await expect.poll(src).toMatch(/^blob:/);
@@ -206,15 +207,15 @@ test('[trans glsl= rule=]にも復号したルール画像が渡る', async ({pa
 	await expect(cvs).toHaveCount(1);
 	// シェーダはルール画像（左が黒・右が白）をそのまま出す。渡っていなければ全面が透明＝黒
 	const bright = async ()=> {
-		const box = (await cvs.boundingBox())!;
+		const box = must(await cvs.boundingBox());
 		const b64 = (await page.screenshot({clip: {x: box.x + box.width * 0.9, y: box.y + box.height * 0.5, width: 1, height: 1}})).toString('base64');
 		return page.evaluate(async b64=> {
 			const img = new Image;
 			img.src = `data:image/png;base64,${b64}`;
 			await img.decode();
-			const ctx = document.createElement('canvas').getContext('2d')!;
+			const ctx = globalThis.must(document.createElement('canvas').getContext('2d'));
 			ctx.drawImage(img, 0, 0);
-			return ctx.getImageData(0, 0, 1, 1).data[0]!;
+			return globalThis.must(ctx.getImageData(0, 0, 1, 1).data[0]);
 		}, b64);
 	};
 	await expect.poll(bright, {timeout: 10_000}).toBeGreaterThan(180);
@@ -231,15 +232,15 @@ test('[trans glsl= rule=]のルール画像が取れなくても、ルール無�
 
 // 画像の取得を、呼ぶまで止めておく
 async function holdPic(page: Page, re: RegExp) {
-	let release = ()=> {};
-	const gate = new Promise<void>(r=> release = r);
+	let release = ()=> { /* 何もしない */ };
+	const gate = new Promise<void>(r=> {release = r});
 	await page.route(re, async r=> {await gate; await r.continue()});
 	return release;
 }
 const bgState = (page: Page)=> page.evaluate(()=> {
-	const s = (globalThis as any).__sn.store.getState();
-	const e = s.aPage[s.foreIdx].find((v: any)=> v.nm === 'bg');
-	return {fn: e.fn as string, blob: (e.src as string).startsWith('blob:')};
+	const s = globalThis.__sn.store.getState();
+	const e = s.aPage[s.foreIdx].find(v=> v.nm === 'bg');
+	return {fn: e?.fn, blob: e?.src?.startsWith('blob:')};
 });
 
 test('復号待ちの[lay]は、[reload_script]で戻した画像を上書きしない', async ({page})=> {
@@ -303,9 +304,9 @@ test('復号待ちの[add_fx tex=]も[record_place]の写しに入り、[reload_
 	await page.keyboard.press('Space');	// [reload_script]（texの復号を待つ）
 	release();
 	await expect.poll(()=> page.evaluate(()=> {
-		const s = (globalThis as any).__sn.store.getState();
-		const f = s.aPage[s.foreIdx].find((v: any)=> v.nm === 'bg').aFx?.[0];
-		return String(f?.texSrc ?? '').startsWith('blob:');
+		const s = globalThis.__sn.store.getState();
+		const f = s.aPage[s.foreIdx].find(v=> v.nm === 'bg')?.aFx?.[0];
+		return (f?.texSrc ?? '').startsWith('blob:');
 	})).toBe(true);
 	expect(await traceText(page)).toBe('');
 });
@@ -331,7 +332,7 @@ test('[reload_script]を繰り返しても、同じ画像のBlob URLは作り直
 	const org = await src();
 	await waitIdle(page);	// 文字送り中のSpaceは「瞬時完了」で消費されるので、終わるまで待つ
 	await pressKey(page, 'Space');	// [s]
-	await expect.poll(()=> page.evaluate(()=> (globalThis as any).__sn.store.getState().wait)).toBeNull();
+	await expect.poll(()=> page.evaluate(()=> globalThis.__sn.store.getState().wait)).toBeNull();
 	await page.keyboard.press('t');
 	await waitWaitMark(page);
 	expect(await src()).toBe(org);
@@ -353,7 +354,7 @@ test('[add_fx tex=]のテクスチャが届くまで、uTex2は透明', async ({
 			await img.decode();
 			const c = document.createElement('canvas');
 			c.width = img.width; c.height = img.height;
-			const ctx = c.getContext('2d')!;
+			const ctx = globalThis.must(c.getContext('2d'));
 			ctx.drawImage(img, 0, 0);
 			return ctx.getImageData(0, 0, c.width, c.height).data.reduce((m, v, i)=> i % 4 === 3 ? m : Math.max(m, v), 0);
 		}, b64);
@@ -380,19 +381,19 @@ test('[load]の復号待ちの間にプロジェクトを畳むと、画面へ�
 	const req = page.waitForRequest(/bpic\.png/);
 	await page.keyboard.press('l');
 	await req;
-	await page.evaluate(()=> (globalThis as any).__sn.stop());
+	await page.evaluate(()=> globalThis.__sn.stop());
 	const res = page.waitForResponse(/bpic\.png/);
 	release();
 	await (await res).finished();
 	await page.waitForTimeout(500);	// 書き込みが起きないことの確認
-	expect(await page.evaluate(()=> (globalThis as any).__sn.store.getState().aPage)).toEqual([[], []]);
+	expect(await page.evaluate(()=> globalThis.__sn.store.getState().aPage)).toEqual([[], []]);
 });
 
 test('blob:をfetchできないCSPでも、画面の撮影に復号した画像が入る', async ({page})=> {
 	// アプリ版テンプレートのCSPはconnect-srcがdefault-src 'self'で、blob:のfetchが拒否される
 	await page.route(/index\.html\?prj=crypto/, async r=> {
 		const res = await r.fetch();
-		await r.fulfill({response: res, headers: {...res.headers(), 'content-security-policy': "connect-src 'self' ws://localhost:5199"}});
+		await r.fulfill({response: res, headers: {...res.headers(), 'content-security-policy': 'connect-src \'self\' ws://localhost:5199'}});
 	});
 	const aErr: string[] = [];
 	page.on('console', m=> {if (m.text().includes('Content Security Policy')) aErr.push(m.text())});
@@ -408,12 +409,12 @@ test('blob:をfetchできないCSPでも、画面の撮影に復号した画像�
 
 // 指定の面（fore/back）の、bgの画像・mesの枠画像・ボタンb3の画像が復号済みか
 const picState = (page: Page, side: 'fore' | 'back')=> page.evaluate(side=> {
-	const s = (globalThis as any).__sn.store.getState();
-	const a = s.aPage[side === 'fore' ? s.foreIdx : 1 - s.foreIdx];
-	const bg = a.find((v: any)=> v.nm === 'bg'), mes = a.find((v: any)=> v.nm === 'mes');
-	const ok = (u: unknown)=> String(u ?? '').startsWith('blob:');
-	return {bg: bg.fn === 'slow' && ok(bg.src), bPic: mes.b_pic === 'slow' && ok(mes.b_src),
-		btn: ok(mes.aBtn.find((b: any)=> b.nm === 'b3')?.sty?.src)};
+	const s = globalThis.__sn.store.getState();
+	const a = s.aPage[side === 'fore' ? s.foreIdx : s.foreIdx === 0 ? 1 : 0];
+	const bg = a.find(v=> v.nm === 'bg'), mes = a.find(v=> v.nm === 'mes');
+	const ok = (u: string | undefined)=> (u ?? '').startsWith('blob:');
+	return {bg: bg?.fn === 'slow' && ok(bg.src), bPic: mes?.b_pic === 'slow' && ok(mes.b_src),
+		btn: ok(mes?.aBtn?.find(b=> b.nm === 'b3')?.sty?.src)};
 }, side);
 
 test('復号待ちに別レイヤの[trans]が挟まっても、画像は置いた面へ入る', async ({page})=> {
@@ -434,7 +435,7 @@ test('復号待ちのまま[trans]で写したページにも、画像が入る'
 	await page.keyboard.press('b');
 	await seeText(page, 'うつし。');
 	release();
-	for (const side of ['fore', 'back'] as const) {
+	for (const side of <const>['fore', 'back']) {
 		await expect.poll(()=> picState(page, side)).toMatchObject({bg: true, bPic: true});
 	}
 	expect(await traceText(page)).toBe('');

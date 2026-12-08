@@ -1,3 +1,5 @@
+// 添字や直前の条件で値があると分かる所に `!` を使う（本家と同じく許す）
+/* eslint-disable @typescript-eslint/no-non-null-assertion */
 /* ***** BEGIN LICENSE BLOCK *****
 	Copyright (c) 2026-2026 Famibee (famibee.blog38.fc2.com)
 
@@ -29,12 +31,12 @@ export const DEF_KINSOKU_EOL	= '［（｛〈「『【〔“〝';
 export const DEF_KINSOKU_DNS	= '─‥…';
 export const DEF_KINSOKU_BURA	= DEF_KINSOKU_SOL;
 
-export const DEF_KINSOKU = {
+export const DEF_KINSOKU = <const>{
 	sol		: DEF_KINSOKU_SOL,
 	eol		: DEF_KINSOKU_EOL,
 	dns		: DEF_KINSOKU_DNS,
 	bura	: DEF_KINSOKU_BURA,
-} as const;
+};
 
 export type T_KINSOKU = {sol?: string | undefined; eol?: string | undefined; dns?: string | undefined; bura?: string | undefined};
 

@@ -51,8 +51,8 @@ export default function Layer({styChild, isDesignMode, nm, sty, keepRatio = fals
 			keepRatio={keepRatio}
 			onResize={({target: {style}, width, height, drag: {transform}})=> {
 				evt(style, transform);
-				style.width = `${width}px`;
-				style.height = `${height}px`;
+				style.width = `${String(width)}px`;
+				style.height = `${String(height)}px`;
 			}}
 
 			/* rotatable */

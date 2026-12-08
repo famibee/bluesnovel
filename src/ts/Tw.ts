@@ -33,7 +33,6 @@
 
 import {animate, type AnimationPlaybackControls} from 'motion';
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 export class Tw {
 	// eslint-disable-next-line @typescript-eslint/no-explicit-any
 	readonly #target: any;
@@ -51,7 +50,7 @@ export class Tw {
 	#ctrl		: AnimationPlaybackControls | undefined;
 	#finished	= false;
 
-	// eslint-disable-next-line @typescript-eslint/no-explicit-any
+	// eslint-disable-next-line @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-assignment
 	constructor(target: any) {this.#target = target}
 
 	// eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -80,18 +79,19 @@ export class Tw {
 		this.#onStartFn?.();
 
 		const proxy: {[k: string]: number} = {};
+		// eslint-disable-next-line @typescript-eslint/no-unsafe-member-access -- 対象は何のオブジェクトでもよい
 		for (const k of Object.keys(this.#hTo)) proxy[k] = <number>this.#target[k];
 
 		// `<any>proxy`は本家 CmnTween.ts:75 のまま踏襲：`animate()`はオブジェクト対象の
 		//	オーバーロードを持つが、インデックスシグネチャ型からの総称型推論に失敗し、
 		//	`number | number[]`用の別オーバーロードへ誤って解決されてしまう（tsc実測）
-		// eslint-disable-next-line @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-argument
+		// eslint-disable-next-line @typescript-eslint/no-explicit-any
 		this.#ctrl = animate(<any>proxy, this.#hTo, {
 			duration	: this.#durationSec,
 			delay		: this.#delaySec,
 			ease		: this.#ease,
 			repeat		: this.#repeatN,
-			...this.#yoyo ? {repeatType: 'reverse' as const} : {},
+			...this.#yoyo ? {repeatType: <const>'reverse'} : {},
 			// 上のコメント参照：OSのreduce-motion設定でleft/top/width/height/scale_*等が
 			//	勝手に瞬時完了にされるのを防ぐ
 			reduceMotion: false,
@@ -114,6 +114,7 @@ export class Tw {
 	}
 	// 同名トゥイーンの差し替え時（#runTsy/#beginFadeSnd）に使う、黙った停止（chain先まで辿る）
 	kill(): void {
+		// eslint-disable-next-line @typescript-eslint/no-this-alias -- 自分から順に連なりをたどる
 		let node: Tw | undefined = this;
 		while (node) {
 			node.#ctrl?.stop();

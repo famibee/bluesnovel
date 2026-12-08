@@ -22,12 +22,12 @@ test.beforeEach(async ({page})=> {await gotoSn(page, 'frame')});
 
 // フレーム内のvar変数を覗く（srcdocで作るiframeは同一オリジンなので触れる）
 const frmVar = (page: Page, nm: string)=> page.evaluate(
-	nm=> ((document.getElementById('yesno') as HTMLIFrameElement)
-		.contentWindow as unknown as Record<string, unknown>)[nm], nm);
+	nm=> (<{ [key: string]: unknown }><unknown>(<HTMLIFrameElement>document.getElementById('yesno'))
+		.contentWindow)[nm], nm);
 // iframeのstyle.display。position:absoluteなので算出値はinlineでもblockになる（CSSのblockification）。
 //	本家が書くのは'inline'なので、書かれた値そのものを見る
 const frmDisplay = (page: Page)=> page.evaluate(
-	()=> (document.getElementById('yesno') as HTMLIFrameElement | null)?.style.display ?? '(no frame)');
+	()=> (<HTMLIFrameElement | null>document.getElementById('yesno'))?.style.display ?? '(no frame)');
 
 const seeText = async (page: Page, s: string)=> {
 	await expect.poll(async ()=> mesStr(page), {timeout: 10_000}).toBe(s);
@@ -105,7 +105,7 @@ test('[tsy_frame]がフレームの見た目を時間をかけて動かす', asy
 
 	// フレームの現在値はストアではなくFrameMngが持つので、iframeのstyleを直接見る
 	const sty = ()=> page.locator('#yesno').evaluate(e=> {
-		const s = (e as HTMLIFrameElement).style;
+		const s = (<HTMLIFrameElement>e).style;
 		return {left: parseFloat(s.left), opacity: parseFloat(s.opacity)};
 	});
 	expect(await sty()).toEqual({left: 0, opacity: 1});
@@ -152,8 +152,8 @@ test('別フレームに前面から覆われている間、[frame disabled=]無
 	}
 
 	const frmActiveId = ()=> page.evaluate(
-		()=> (document.getElementById('yesno') as HTMLIFrameElement)
-			.contentDocument?.activeElement?.id || null);
+		()=> (<HTMLIFrameElement>document.getElementById('yesno'))
+			.contentDocument?.activeElement?.id || null);	// eslint-disable-line @typescript-eslint/prefer-nullish-coalescing -- id無しの空文字もnull扱い
 	// [l]/[p]待ちマーカーのプロキシ（TxtLayer.tsx）はtextContentが空なので、data-wait-focus
 	//	属性で見分けて分かりやすい印に置き換える
 	const activeText = ()=> page.evaluate(()=> {
@@ -210,9 +210,9 @@ test('フレーム内の<img data-src=…>はプロジェクトのパス解決�
 
 	// **絵の読み込みを待つ**：srcが入った直後はnaturalWidthがまだ0
 	const readPics = ()=> page.evaluate(()=> {
-		const d = (document.getElementById('yesno') as HTMLIFrameElement).contentDocument!;
+		const d = globalThis.must((<HTMLIFrameElement>document.getElementById('yesno')).contentDocument);
 		const get = (id: string)=> {
-			const i = d.getElementById(id) as HTMLImageElement;
+			const i = <HTMLImageElement>d.getElementById(id);
 			return {src: i.getAttribute('src') ?? '', w: i.naturalWidth};
 		};
 		return {asset: get('pic_asset'), local: get('pic_local'), ud: get('pic_ud')};
@@ -253,13 +253,13 @@ test('フレーム内にフォーカスがある時にウインドウを離れ�
 	await waitIdle(page);
 	await page.frameLocator('#yesno').locator('#chk1').focus();
 
-	const ctrl = ()=> page.evaluate(()=> (globalThis as any).__sn.getVal('const.sn.key.control'));
+	const ctrl = ()=> page.evaluate(()=> globalThis.__sn.getVal('const.sn.key.control'));
 	await page.keyboard.down('Control');
 	await expect.poll(ctrl).toBe(true);
 	// Alt+Tab等でウインドウを離れると、blurはフォーカスのあるフレームの window へ来る
 	//	（親の window へは来ない）。実OSのウインドウ切替の代わりに、そのblurだけを再現する
 	await page.evaluate(()=> {
-		(document.getElementById('yesno') as HTMLIFrameElement).contentWindow!.dispatchEvent(new Event('blur'));
+		globalThis.must((<HTMLIFrameElement>document.getElementById('yesno')).contentWindow).dispatchEvent(new Event('blur'));
 	});
 	await expect.poll(ctrl).toBe(false);
 	await page.keyboard.up('Control');

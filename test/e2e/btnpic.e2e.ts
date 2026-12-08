@@ -17,12 +17,13 @@
 import {expect, test} from '@playwright/test';
 import type {Locator, Page} from '@playwright/test';
 import {SEL_FORE, gotoSn, pressKey, waitIdle} from './snPage';
+import {must} from '../must';
 
 test.beforeEach(async ({page})=> {await gotoSn(page, 'btnpic')});
 
 // 画像ボタンの中心1点の色。画面を撮ってその座標を数える
 async function centerColor(page: Page, loc: Locator): Promise<[number, number, number]> {
-	const box = (await loc.boundingBox())!;
+	const box = must(await loc.boundingBox());
 	const pt = {x: box.x + box.width / 2, y: box.y + box.height / 2};
 	const b64 = (await page.screenshot()).toString('base64');
 	return page.evaluate(async ({b64, pt})=> {
@@ -32,14 +33,14 @@ async function centerColor(page: Page, loc: Locator): Promise<[number, number, n
 		const cvs = document.createElement('canvas');
 		cvs.width = img.naturalWidth;
 		cvs.height = img.naturalHeight;
-		const ctx = cvs.getContext('2d')!;
+		const ctx = globalThis.must(cvs.getContext('2d'));
 		ctx.drawImage(img, 0, 0);
 		const d = ctx.getImageData(Math.round(pt.x), Math.round(pt.y), 1, 1).data;
-		return [d[0]!, d[1]!, d[2]!] as [number, number, number];
+		return <[number, number, number]>[globalThis.must(d[0]), globalThis.must(d[1]), globalThis.must(d[2])];
 	}, {b64, pt});
 }
 function near(a: [number, number, number], b: [number, number, number]) {
-	for (let i = 0; i < 3; ++i) expect(Math.abs(a[i]! - b[i]!)).toBeLessThan(24);
+	for (let i = 0; i < 3; ++i) expect(Math.abs(must(a[i]) - must(b[i]))).toBeLessThan(24);
 }
 // 表ページのボタン（span）をn番目で拾う。[l]/[p]/[waitclick]待ちマーカーもフォーカス対応の
 //	プロキシとして同じtabindex="0"を持つ（TxtLayer.tsx。todo.md対応）ため、
@@ -50,7 +51,7 @@ const btn = (page: Page, i: number)=> page.locator(`${SEL_FORE} span[tabindex="0
 //	**絵の実寸が入るのは画像を読み終えてから**（BtnLayerがImageで測る）なので、
 //	一度きりの計測ではなく落ち着くまで待つ
 const boxSize = (loc: Locator)=> loc.evaluate(el=> ({
-	w: (el as HTMLElement).offsetWidth, h: (el as HTMLElement).offsetHeight}));
+	w: (<HTMLElement>el).offsetWidth, h: (<HTMLElement>el).offsetHeight}));
 const expectBoxSize = (loc: Locator, w: number, h: number)=>
 	expect.poll(()=> boxSize(loc)).toEqual({w, h});
 
@@ -78,7 +79,7 @@ test('通常は1コマ目・ホバーで3コマ目・押下で2コマ目', async
 	near(await centerColor(page, b), [0, 0, 255]);	// ホバー＝3コマ目（青）
 
 	// 押下中（:active）。マウスを離すとラベルへ飛んでしまうので、押したままで撮る
-	const box = (await b.boundingBox())!;
+	const box = must(await b.boundingBox());
 	await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
 	await page.mouse.down();
 	near(await centerColor(page, b), [0, 255, 0]);	// 押下＝2コマ目（緑）

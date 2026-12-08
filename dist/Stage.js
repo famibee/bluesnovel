@@ -9794,7 +9794,7 @@ function gu({ styChild: e, isDesignMode: t, nm: n, sty: r, keepRatio: i = !1, ch
 		resizable: !0,
 		keepRatio: i,
 		onResize: ({ target: { style: e }, width: t, height: n, drag: { transform: r } }) => {
-			s(e, r), e.width = `${t}px`, e.height = `${n}px`;
+			s(e, r), e.width = `${String(t)}px`, e.height = `${String(n)}px`;
 		},
 		rotatable: !0,
 		throttleRotate: 0,
@@ -9902,7 +9902,7 @@ async function wu(e) {
 	return t;
 }
 async function Tu(e, t, n = 0, r = 0) {
-	let i = t.filter((e) => !e.isSheet && !e.isMovie), a = t.filter((e) => e.isSheet), o = t.filter((e) => e.isMovie), s = 1, c = 1, l;
+	let i = t.filter((e) => !e.isSheet && !e.isMovie), a = t.filter((e) => e.isSheet), o = t.filter((e) => e.isMovie), s, c, l;
 	if (e.isMovie) {
 		let t = e.videoEl;
 		if (!t) throw Error("動画レイヤの<video>要素が取得できません");
@@ -10508,7 +10508,7 @@ function Uu({ cmn: { styChild: e, isDesignMode: t }, sty: n, nm: r, isFore: a, s
 		Le
 	]);
 	(0, W.useEffect)(() => Le, [Le]);
-	let ze = (0, W.useMemo)(() => RegExp(`[　${d ?? ""}]`), [d]), Be = (0, W.useCallback)((e) => l ? ze.test(e) ? "" : l : "", [l, ze]), Ve = (0, W.useMemo)(() => new H({
+	let ze = (0, W.useMemo)(() => RegExp(`[\u3000${d ?? ""}]`), [d]), Be = (0, W.useCallback)((e) => l ? ze.test(e) ? "" : l : "", [l, ze]), Ve = (0, W.useMemo)(() => new H({
 		sol: m,
 		eol: g,
 		dns: _,
@@ -10730,7 +10730,7 @@ function Uu({ cmn: { styChild: e, isDesignMode: t }, sty: n, nm: r, isFore: a, s
 			枠画像は左上を原点にそのままの大きさで置く（本家もレイヤ左上に等倍で置き、
 			文字表示領域のサイズを画像に合わせる）。b_alphaは画像・単色どちらにも効かせたいので、
 			画像のときは要素のopacityではなく擬似要素で敷いて透過させる */
-		background-color: ${gt || O ? "transparent" : `rgba(${dt}, ${ft}, ${pt}, ${ht})`};
+		background-color: ${gt || O ? "transparent" : `rgba(${String(dt)}, ${String(ft)}, ${String(pt)}, ${String(ht)})`};
 		border: none;
 		${O ? `
 		&::before {
@@ -10740,7 +10740,7 @@ function Uu({ cmn: { styChild: e, isDesignMode: t }, sty: n, nm: r, isFore: a, s
 			background-image: url(${JSON.stringify(O)});
 			background-repeat: no-repeat;
 			background-position: left top;
-			opacity: ${ht};
+			opacity: ${String(ht)};
 			pointer-events: none;
 			z-index: -1;
 		}` : ""}
@@ -10934,7 +10934,7 @@ function Uu({ cmn: { styChild: e, isDesignMode: t }, sty: n, nm: r, isFore: a, s
 			resizable: !0,
 			keepRatio: !1,
 			onResize: ({ target: { style: e }, width: t, height: n, drag: { transform: r } }) => {
-				Ct(e, r), e.width = `${t}px`, e.height = `${n}px`;
+				Ct(e, r), e.width = `${String(t)}px`, e.height = `${String(n)}px`;
 			},
 			rotatable: !0,
 			throttleRotate: 0,
@@ -11003,7 +11003,9 @@ function Gu(e, t, n, r, i, a, o) {
 	} finally {
 		u.remove();
 	}
-	t.forEach((e) => e.style.marginBlockStart = ""), e.querySelectorAll(":scope > br").forEach((e) => {
+	t.forEach((e) => {
+		e.style.marginBlockStart = "";
+	}), e.querySelectorAll(":scope > br").forEach((e) => {
 		let t = e.nextElementSibling, n = t?.querySelector("rt");
 		n && (t.style.marginBlockStart = `${String(a ? n.offsetWidth : n.offsetHeight)}px`);
 	});
@@ -11685,7 +11687,7 @@ function od({ arg: { heStage: e, sys: t, scrMng: n }, onClick: r, onAuxClick: l,
 	});
 }
 function sd({ width: e, height: t }, a) {
-	let o = 0, s = 0, c = 1;
+	let o, s, c;
 	return a ? (o = Math.min(e, i.stageW), s = n(i.stageH / i.stageW * o), c = o / i.stageW) : r(i.hDip, "expanding", !0) || i.stageW > e || i.stageH > t ? (i.stageW / i.stageH <= e / t ? (s = t, o = n(i.stageW / i.stageH * t)) : (o = e, s = n(i.stageH / i.stageW * e)), c = o / i.stageW) : (o = i.stageW, s = i.stageH, c = 1), {
 		cvsScale: c,
 		cvsWidth: o,

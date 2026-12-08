@@ -12,14 +12,13 @@
 //	BrowserWindowは`show: false`で作られる＝位置と大きさが決まるまで見せない作り）。
 //	なので loaded() の最後で必ず送る。
 
-import type {T_HPlugin, T_Plugin, T_PluginInitArg} from './sn/CmnInterface';
+import type {T_HPlugin, T_Plugin, T_PluginInitArg, T_SysBaseParams, T_SysBaseLoadedParams} from './sn/CmnInterface';
 export type {T_HPlugin, T_Plugin, T_PluginInitArg};
 import type {TArg} from './sn/Grammar';
 export type {TArg};
 
 import {SysBase} from './sn/SysBase';
 import {CmnLib} from './sn/CmnLib';
-import type {T_SysBaseParams, T_SysBaseLoadedParams} from './sn/CmnInterface';
 import type {TAG_WINDOW, T_CAPTURE_RECT, T_IpcEvents, T_IpcRendererEvent} from './preload';
 import type {T_HINFO} from './appMain_cmn';
 import {decTransportField, type T_DATA4VARI, type T_DATA4VARI_TRANSPORT} from './ts/SaveMng';
@@ -33,7 +32,7 @@ import {PROTOCOL_USERDATA} from './sn/Config';
 export class SysApp extends SysBase {
 	constructor(...[hPlg = {}, arg = {cur: 'prj/', crypto: false, dip: ''}]: T_SysBaseParams) {	// DOMContentLoaded は呼び出し側でやる
 		super(hPlg, arg);
-		queueMicrotask(async ()=> this.loaded(hPlg, arg));
+		queueMicrotask(()=> void this.loaded(hPlg, arg));
 	}
 
 	override readonly isApp = true;
@@ -195,6 +194,7 @@ export class SysApp extends SysBase {
 		if (await this.#em.invoke('Store_isEmpty')) return undefined;
 
 		const d = await this.#em.invoke('Store_get');
+		// eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- 保存ファイルは欠けていることがある
 		return {sys: d.sys ?? {}, mark: d.mark ?? {}, kidoku: d.kidoku ?? {}, storage: d.storage ?? {}};
 	}
 	override async storeBackup(_ns: string): Promise<void> {

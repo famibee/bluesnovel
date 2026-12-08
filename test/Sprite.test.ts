@@ -13,6 +13,7 @@
 import {aniSpriteCss, loadSheet, parseSheet, setDecFncs, setFetch, sheetImgSrc} from '../src/ts/Sprite';
 
 import {expect, it} from 'bun:test';
+import {must} from './must';
 
 
 // 縦優先（2コマ目が真下）。ギャラリーの clock.5x8：150x150のコマが5列8行＝40コマ。trim無し
@@ -45,7 +46,7 @@ const TRIMMED = {
 
 it('parseSheet_usesActualFrameCoordsNotGrid', ()=> {
 	// 均等格子と仮定した位置ではなく、各コマの実座標をそのまま持つ
-	const o = parseSheet(CLOCK, '/prj/mat/clock.5x8.png')!;
+	const o = must(parseSheet(CLOCK, '/prj/mat/clock.5x8.png'));
 	expect(o).toMatchObject({img: '/prj/mat/clock.5x8.png', boxW: 150, boxH: 150});
 	expect(o.frames).toEqual([
 		{x: 0, y: 0, w: 150, h: 150, ox: 0, oy: 0},
@@ -56,7 +57,7 @@ it('parseSheet_usesActualFrameCoordsNotGrid', ()=> {
 
 it('parseSheet_trimmedKeepsSourceSizeAndOffset', ()=> {
 	// trimmed時はboxがsourceSize（トリム前の共通サイズ）、各コマにox/oyオフセットを持つ
-	const o = parseSheet(TRIMMED, 'x.png')!;
+	const o = must(parseSheet(TRIMMED, 'x.png'));
 	expect(o).toMatchObject({boxW: 28, boxH: 32});
 	expect(o.frames).toEqual([
 		{x: 70, y: 190, w: 24, h: 22, ox: 0, oy: 5},
@@ -67,15 +68,15 @@ it('parseSheet_trimmedKeepsSourceSizeAndOffset', ()=> {
 it('parseSheet_secFromAnimationSpeed', ()=> {
 	// 本家（pixi AnimatedSprite）のanimationSpeedは「1tick=1/60秒あたりに進むコマ数」。
 	//	0.2なら毎秒12コマ＝ここのコマ数3つで 3/12 = 0.25秒
-	expect(parseSheet(CLOCK, 'x.png')!.sec).toBeCloseTo(3 / 12);
+	expect(must(parseSheet(CLOCK, 'x.png')).sec).toBeCloseTo(3 / 12);
 	// 未指定は1.0＝毎秒60コマ
-	expect(parseSheet({...CLOCK, meta: {...CLOCK.meta, animationSpeed: undefined}}, 'x.png')!.sec)
+	expect(must(parseSheet({...CLOCK, meta: {...CLOCK.meta, animationSpeed: undefined}}, 'x.png')).sec)
 		.toBeCloseTo(3 / 60);
 });
 
 it('parseSheet_cntIsActualFrames', ()=> {
 	// 格子（5x8=40）ではなく**実際に定義されているコマ数**
-	expect(parseSheet(CLOCK, 'x.png')!.cnt).toBe(3);
+	expect(must(parseSheet(CLOCK, 'x.png')).cnt).toBe(3);
 });
 
 it('parseSheet_undefinedOnBrokenJson', ()=> {
@@ -93,7 +94,7 @@ it('sheetImgSrc_resolvesBesideJson', ()=> {
 
 it('aniSpriteCss_stepCountMatchesCntNotGrid', ()=> {
 	// CLOCKは格子5x8=40マスだが実コマは3つ。余りマス（37個）の位置を踏んではいけない
-	const sh = parseSheet(CLOCK, 'x.png')!;
+	const sh = must(parseSheet(CLOCK, 'x.png'));
 	const css = aniSpriteCss(sh, 'sn_ani1');
 	// 各コマの位置（実座標そのまま：1コマ目=(0,0), 2コマ目=(0,-150px), 3コマ目=(0,-300px)）
 	expect(css).toContain('background-position: 0px 0px; clip-path: inset(0px 0px 0px 0px); animation-timing-function: step-end;');
@@ -107,7 +108,7 @@ it('aniSpriteCss_stepCountMatchesCntNotGrid', ()=> {
 
 it('aniSpriteCss_trimmedClipsToActualFrameRect', ()=> {
 	// trim分の余白に背景画像の無関係な隣コマが透けないよう、実絵の矩形だけをclip-pathで残す
-	const sh = parseSheet(TRIMMED, 'x.png')!;
+	const sh = must(parseSheet(TRIMMED, 'x.png'));
 	const css = aniSpriteCss(sh, 'sn_ani3');
 	// f0: box28x32, frame(70,190,24,22), offset(0,5) → position=(-70,-185), inset(top=5, right=28-0-24=4, bottom=32-5-22=5, left=0)
 	expect(css).toContain('background-position: -70px -185px; clip-path: inset(5px 4px 5px 0px); animation-timing-function: step-end;');
@@ -117,7 +118,7 @@ it('aniSpriteCss_trimmedClipsToActualFrameRect', ()=> {
 
 it('aniSpriteCss_wrapsToFirstFrameAt100Percent', ()=> {
 	// 一巡の終わりは次周期の1コマ目位置へ（stepsのラップ挙動を模倣）
-	const sh = parseSheet(BLINK, 'x.png')!;
+	const sh = must(parseSheet(BLINK, 'x.png'));
 	const css = aniSpriteCss(sh, 'sn_ani2');
 	expect(css).toContain('100% {background-position: 0px 0px; clip-path: inset(0px 0px 0px 0px);}');
 	expect(css).toContain('50% {background-position: -200px 0px; clip-path: inset(0px 0px 0px 0px); animation-timing-function: step-end;}');
@@ -130,16 +131,16 @@ it('loadSheet_decryptsJsonAndSheetImageThroughInjectedFncs', async ()=> {
 	const json = {frames: {a: {frame: {x: 0, y: 0, w: 10, h: 10}}}, meta: {image: 'clock.5x8.png', size: {w: 10, h: 10}}};
 	const encJson = `ENC:${JSON.stringify(json)}`;
 
-	setFetch((async (url: string)=> {
-		if (url === '/prj/mat/clock.json') return new Response(encJson);
-		if (url === '/prj/mat/clock.5x8.png') return new Response(new Uint8Array([1, 2, 3]).buffer);
+	setFetch((url: string)=> {
+		if (url === '/prj/mat/clock.json') return Promise.resolve(new Response(encJson));
+		if (url === '/prj/mat/clock.5x8.png') return Promise.resolve(new Response(new Uint8Array([1, 2, 3]).buffer));
 		throw `想定外のURL ${url}`;
-	}) as typeof fetch);
+	});
 
 	const called = {dec: false, decAB: false};
 	setDecFncs(
-		async (ext, tx)=> {called.dec = true; expect(ext).toBe('json'); return tx.replace(/^ENC:/, '')},
-		async ab=> {called.decAB = true; return ab},
+		(ext, tx)=> {called.dec = true; expect(ext).toBe('json'); return Promise.resolve(tx.replace(/^ENC:/, ''))},
+		ab=> {called.decAB = true; return Promise.resolve(ab)},
 		true,	// crypto:true
 	);
 
@@ -158,10 +159,10 @@ it('loadSheet_decryptsJsonAndSheetImageThroughInjectedFncs', async ()=> {
 it('loadSheet_keepsOriginalImageUrlWhenCryptoFalse', async ()=> {
 	const json = {frames: {a: {frame: {x: 0, y: 0, w: 10, h: 10}}}, meta: {image: 'walk.4x1.png', size: {w: 10, h: 10}}};
 
-	setFetch((async (url: string)=> {
-		if (url === '/prj/mat/walk.json') return new Response(JSON.stringify(json));
+	setFetch((url: string)=> {
+		if (url === '/prj/mat/walk.json') return Promise.resolve(new Response(JSON.stringify(json)));
 		throw `想定外のURL ${url}`;	// crypto:falseならシート画像へのfetchは発生しない
-	}) as typeof fetch);
+	});
 
 	const sh = await loadSheet('/prj/mat/walk.json');
 	expect(sh?.img).toBe('/prj/mat/walk.4x1.png');

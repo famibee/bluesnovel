@@ -46,7 +46,7 @@ function upstreamDefaults(): {[attr: string]: Set<string>} {
 		const src = readFileSync(DIR + fn, 'utf8');
 		const reg = /argChk_(?:Num|Boolean)\(hArg, '([a-z_0-9]+)', ([^,()]+?)\)/g;
 		let m;
-		while ((m = reg.exec(src))) {
+		while ((m = reg.exec(src)) !== null) {
 			const [, attr = '', def = ''] = m;
 			if (! /^(?:-?[\d.]+|0x[0-9A-Fa-f]+|true|false)$/.test(def)) continue;
 			(h[attr] ??= new Set()).add(def);
@@ -129,9 +129,9 @@ const A_NOT_YET: {[attr: string]: string} = {
 // **属性を1つも書かないタグを実行して、積まれたアクションに既定が出ることを確かめる**。
 //	本家の該当箇所を添えてあるので、食い違ったらどちらが正しいかをすぐ引ける
 const LAYS = '[add_lay layer=base class=grp][add_lay layer=mes class=txt][current layer=mes]';
-function actOf(src: string, t: string): Record<string, unknown> | undefined {
+function actOf(src: string, t: string): { [key: string]: unknown } | undefined {
 	return new ScriptEngine('t1', `${LAYS}${src}[s]`).step()
-		.find(v=> v.t === t) as Record<string, unknown> | undefined;
+		.find(v=> v.t === t);
 }
 
 it('省略時の既定が本家と同じ値で積まれる', ()=> {

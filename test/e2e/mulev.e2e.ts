@@ -34,7 +34,7 @@ async function chkPattern(page: Page, label: string, msec: number) {
 	const t0 = Date.now();
 	await pressKeyToWaitMark(page, 'Space');	// このクリックの中で効果が始まり「p.」に着く
 	expect(await mesStr(page)).toBe('p.');
-	expect((await page.evaluate(()=> (globalThis as any).__sn.store.getState().wait))?.kind).toBe('p');
+	expect((await page.evaluate(()=> globalThis.__sn.store.getState().wait))?.kind).toBe('p');
 
 	await pressKeyToWaitMark(page, 'Space');	// [p]を通過。[wq]等の待ちタグが効果終了まで止める
 

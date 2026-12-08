@@ -292,7 +292,7 @@ it('stopfadese_noop', ()=> {
 	// 本家で既に廃止済みの空実装。受けても何もアクションを積まない
 	const a = acts('[stopfadese]あ[s]');
 	expect(a.some(v=> v.t === 'chgStr' && v.str === 'あ')).toBe(true);
-	expect(a.some(v=> v.t.toString().toLowerCase().includes('fade'))).toBe(false);
+	expect(a.some(v=> v.t.toLowerCase().includes('fade'))).toBe(false);
 });
 
 

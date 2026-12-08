@@ -562,7 +562,7 @@ function P(e, t, n) {
 }
 function F(e) {
 	let t = e.startsWith("="), n = parseFloat(t ? e.slice(1) : e);
-	return Number.isFinite(n) ? t ? `${n}em` : `${n}px` : "0px";
+	return Number.isFinite(n) ? t ? `${String(n)}em` : `${String(n)}px` : "0px";
 }
 var I = /^(?:linear|ease|ease-in|ease-out|ease-in-out|cubic-bezier\([^()]+\)|steps\([^()]+\))$/;
 function L(e) {

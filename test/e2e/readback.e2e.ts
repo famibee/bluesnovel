@@ -88,7 +88,7 @@ test('PageDownで最新へ戻っても、本文の文字にアニメは走らな
 	await pressKey(page, 'PageDown');	// 最新へ復帰
 
 	const nAnim = await page.evaluate(()=> document.getAnimations().filter(a=>
-		a.playState === 'running' && (a.effect as KeyframeEffect | null)?.target?.closest('[data-lay-txt]')).length);
+		a.playState === 'running' && (<KeyframeEffect | null>a.effect)?.target?.closest('[data-lay-txt]')).length);
 	expect(nAnim).toBe(0);
 	expect(await mesStr(page)).toBe('二ページ目のいち。おしまい。');
 });

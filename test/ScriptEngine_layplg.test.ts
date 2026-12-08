@@ -20,7 +20,7 @@ import {afterEach, beforeEach, expect, it} from 'bun:test';
 beforeEach(()=> {
 	// ScriptEngineはaddLayCls()の登録有無（hasLayCls）しか見ないので、
 	//	工場関数はダミーでよい（DOM/documentに触れない）
-	addLayCls('dmy', ()=> ({}) as unknown as Layer);
+	addLayCls('dmy', ()=> <Layer><unknown>({}));
 });
 afterEach(()=> {
 	clearPlgLayCls();

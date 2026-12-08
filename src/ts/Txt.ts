@@ -109,7 +109,7 @@ function parseCmd(r: string): {cmd: string; o: T_CMD_ARG} | undefined {
 	if (! A_CMD.includes(cmd)) return undefined;
 
 	const a1 = r.slice(i + 1);
-	try {return {cmd, o: (a1 ? JSON.parse(a1) : {}) as T_CMD_ARG}}
+	try {return {cmd, o: <T_CMD_ARG>(a1 ? JSON.parse(a1) : {})}}
 	catch {return {cmd, o: {}}}	// 壊れたJSONでも本文表示は続ける（命令として捨てる）
 }
 
@@ -144,15 +144,15 @@ export function splitCh(raw: string): T_CH[] {
 		const {ra: raInline, ruby} = r ? splitRubyAlign(r) : {ra: undefined, ruby: undefined};
 		const ra = raInline ?? rAlign;
 		aCh.push({c,
-			...(ruby ? {r: ruby} : {}),
-			...(ra ? {ra} : {}),
-			...(s ? {s} : {}),
-			...(rst ? {rs: rst} : {}),
-			...(tcy ? {tcy} : {}),
-			...(lnk ? {lnk} : {}),
-			...(ci !== undefined ? {cis: ci} : {}),
-			...(co !== undefined ? {cos: co} : {}),
-			...(w !== undefined ? {w} : {}),
+			...ruby ? {r: ruby} : {},
+			...ra ? {ra} : {},
+			...s ? {s} : {},
+			...rst ? {rs: rst} : {},
+			...tcy ? {tcy} : {},
+			...lnk ? {lnk} : {},
+			...ci !== undefined ? {cis: ci} : {},
+			...co !== undefined ? {cos: co} : {},
+			...w !== undefined ? {w} : {},
 		});
 	};
 
@@ -168,7 +168,7 @@ export function splitCh(raw: string): T_CH[] {
 			case 'span':
 				sty = o.style ?? ''; rSty = o.r_style ?? '';
 				cis = o.ch_in_style; cos = o.ch_out_style; wait = num(o.wait);
-				if (o.r_align) rAlign = o.r_align as T_R_ALIGN;
+				if (o.r_align) rAlign = <T_R_ALIGN>o.r_align;
 				break;
 			case 'add':		add = o;	break;
 			case 'add_close':	add = undefined;	break;
@@ -184,21 +184,21 @@ export function splitCh(raw: string): T_CH[] {
 					fn		: o.fn ?? '',
 					call	: o.call === 'true',
 					arg		: o.arg ?? '',
-					...(o.url ? {url: o.url} : {}),
-					...(o.onenter ? {onenter: o.onenter} : {}),
-					...(o.onleave ? {onleave: o.onleave} : {}),
-					...(o.style_hover ? {sh: o.style_hover} : {}),
+					...o.url ? {url: o.url} : {},
+					...o.onenter ? {onenter: o.onenter} : {},
+					...o.onleave ? {onleave: o.onleave} : {},
+					...o.style_hover ? {sh: o.style_hover} : {},
 					// style_clicked省略時は「styleの値」＝クリック中も追加CSSなし（tag.html仕様）。
 					//	r_style_hover/r_style_clickedも同様に、本文側の対応値へ落ちる
-					...(o.style_clicked ? {sc: o.style_clicked} : {}),
-					...((o.r_style_hover ?? o.style_hover) ? {rsh: o.r_style_hover ?? o.style_hover} : {}),
-					...((o.r_style_clicked ?? o.r_style) ? {rsc: o.r_style_clicked ?? o.r_style} : {}),
-					...(o.hint ? {hint: o.hint} : {}),
-					...(o.hint_style ? {hs: o.hint_style} : {}),
-					...(o.hint_opt ? {ho: o.hint_opt} : {}),
-					...(o.clickse ? {clickse: o.clickse, clicksebuf: o.clicksebuf} : {}),
-					...(o.enterse ? {enterse: o.enterse, entersebuf: o.entersebuf} : {}),
-					...(o.leavese ? {leavese: o.leavese, leavesebuf: o.leavesebuf} : {}),
+					...o.style_clicked ? {sc: o.style_clicked} : {},
+					...o.r_style_hover ?? o.style_hover ? {rsh: o.r_style_hover ?? o.style_hover} : {},
+					...o.r_style_clicked ?? o.r_style ? {rsc: o.r_style_clicked ?? o.r_style} : {},
+					...o.hint ? {hint: o.hint} : {},
+					...o.hint_style ? {hs: o.hint_style} : {},
+					...o.hint_opt ? {ho: o.hint_opt} : {},
+					...o.clickse ? {clickse: o.clickse, clicksebuf: o.clicksebuf} : {},
+					...o.enterse ? {enterse: o.enterse, entersebuf: o.entersebuf} : {},
+					...o.leavese ? {leavese: o.leavese, leavesebuf: o.leavesebuf} : {},
 				};
 				break;
 			case 'endlink': {
@@ -215,11 +215,12 @@ export function splitCh(raw: string): T_CH[] {
 			//	（本家も`&emsp;`を置いてそこへ画像を重ねる）、平文にもその1文字が残る
 			case 'grp':	if (o.pic) {
 				put('　', o.r, o);
+				// eslint-disable-next-line @typescript-eslint/no-non-null-assertion -- ここでは必ず値がある
 				Object.assign(aCh.at(-1)!, {pic: o.pic,
-					...(num(o.width) !== undefined ? {gw: num(o.width)} : {}),
-					...(num(o.height) !== undefined ? {gh: num(o.height)} : {}),
-					...(num(o.x) !== undefined ? {gx: num(o.x)} : {}),
-					...(num(o.y) !== undefined ? {gy: num(o.y)} : {}),
+					...num(o.width) !== undefined ? {gw: num(o.width)} : {},
+					...num(o.height) !== undefined ? {gh: num(o.height)} : {},
+					...num(o.x) !== undefined ? {gx: num(o.x)} : {},
+					...num(o.y) !== undefined ? {gy: num(o.y)} : {},
 				});
 			}	break;
 
@@ -239,13 +240,13 @@ export function plainTxt(raw: string): string {return plainOf(splitCh(raw))}
 
 // ルビ文字は `位置指定｜ルビ` の形を取れる（本家 TxtLayer.ts:587-599 の #putCh() switch。
 //	傍点は`center｜ヽ`で同じ形）。位置指定はレイヤ既定[lay r_align=]を1文字だけ上書きする
-export const A_R_ALIGN = ['start', 'left', 'center', 'right', 'justify', '121', 'even', '1ruby'] as const;
+export const A_R_ALIGN = <const>['start', 'left', 'center', 'right', 'justify', '121', 'even', '1ruby'];
 export type T_R_ALIGN = typeof A_R_ALIGN[number];
 export function splitRubyAlign(r: string): {ra?: T_R_ALIGN; ruby: string} {
 	const i = r.indexOf('｜');
 	if (i > 0) {
 		const a0 = r.slice(0, i);
-		if ((A_R_ALIGN as readonly string[]).includes(a0)) return {ra: a0 as T_R_ALIGN, ruby: r.slice(i + 1)};
+		if ((<readonly string[]>A_R_ALIGN).includes(a0)) return {ra: <T_R_ALIGN>a0, ruby: r.slice(i + 1)};
 	}
 	return {ruby: r};
 }

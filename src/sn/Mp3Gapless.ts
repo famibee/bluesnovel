@@ -27,17 +27,17 @@ export function parseMp3Gapless(ab: ArrayBuffer): T_MP3_GAPLESS | null {
 	const str = (i: number, len: number)=> String.fromCharCode(...d.subarray(i, i +len));
 
 	let i = 0;
-	if (str(0, 3) === 'ID3') i = 10 +((at(6) <<21) | (at(7) <<14) | (at(8) <<7) | at(9));
+	if (str(0, 3) === 'ID3') i = 10 +(at(6) <<21 | at(7) <<14 | at(8) <<7 | at(9));
 	// 先頭フレーム（Layer III）。ID3の後に詰め物がある場合に備え、少し先まで探す
 	const end = Math.min(i +4096, d.length -4);
 	while (i < end && ! (at(i) === 0xFF && (at(i +1) & 0xE6) === 0xE2)) ++i;
 	if (i >= end) return null;
 
-	const ver = (at(i +1) >>3) & 3;
-	const rate = A_RATE[ver]?.[(at(i +2) >>2) & 3];
+	const ver = at(i +1) >>3 & 3;
+	const rate = A_RATE[ver]?.[at(i +2) >>2 & 3];
 	if (! rate) return null;
 
-	const mono = (at(i +3) >>6) === 3;
+	const mono = at(i +3) >>6 === 3;
 	const tag = i +4 +(ver === 3 ?mono ?17 :32 :mono ?9 :17);
 	if (str(tag, 4) !== 'Xing' && str(tag, 4) !== 'Info') return null;
 
@@ -53,8 +53,8 @@ export function parseMp3Gapless(ab: ArrayBuffer): T_MP3_GAPLESS | null {
 
 	// LAME拡張：エンコーダ名9バイトから21バイト後に、delayとpadが12bitずつ
 	if (p +24 > d.length || ! /^(LAME|Lavc|Lavf)/.test(str(p, 4))) return null;
-	const delay = (at(p +21) <<4) | (at(p +22) >>4);
-	const pad = ((at(p +22) & 0x0F) <<8) | at(p +23);
+	const delay = at(p +21) <<4 | at(p +22) >>4;
+	const pad = (at(p +22) & 0x0F) <<8 | at(p +23);
 	if (delay +pad === 0) return null;
 
 	return {rate, raw: frames *(ver === 3 ?1152 :576), delay, pad};

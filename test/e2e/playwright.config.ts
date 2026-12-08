@@ -1,3 +1,5 @@
+// CIかどうかは環境変数で受け取る
+/* eslint-disable no-process-env */
 /* ***** BEGIN LICENSE BLOCK *****
 	Copyright (c) 2026-2026 Famibee (famibee.blog38.fc2.com)
 
@@ -16,7 +18,7 @@ import {fileURLToPath} from 'node:url';
 //	別プロジェクト（tmp_blues等）のdevサーバーが居座っていることがあり、
 //	そちらを掴むと「別のアプリを叩いて全部落ちる」ため意図的に離す
 const PORT = 5199;
-const BASE = `http://localhost:${PORT}`;
+const BASE = `http://localhost:${String(PORT)}`;
 
 // リポジトリルート。viteのルート（＝配信の基点）をここへ固定する
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));

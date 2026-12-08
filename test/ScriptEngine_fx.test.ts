@@ -14,6 +14,7 @@ import {ScriptEngine, type T_ENGINE_ACTION} from '../src/ts/ScriptEngine';
 import {bldFx} from '../src/ts/Fx';
 
 import {expect, it} from 'bun:test';
+import {must} from './must';
 
 
 const LAYS = '[add_lay layer=base class=grp][add_lay layer=mes class=txt]';
@@ -163,7 +164,7 @@ it('bldFx_done は bldFx が絶対に付けない（[load] 復元専用。Script
 });
 
 it('bldFx_grayscale / sepia / negative / tint も blur と同じランプ型（amp=1／尺 800／keep 既定 true）', ()=> {
-	for (const fx of ['grayscale', 'sepia', 'negative', 'tint'] as const) {
+	for (const fx of <const>['grayscale', 'sepia', 'negative', 'tint']) {
 		expect(bldFx({fx})).toEqual({
 			name: '', fx, time: 0, speed: 1, enabled: true, params: {amp: 1}, keep: true,
 		});
@@ -229,7 +230,7 @@ it('defFx_pad=／pad_b=（基本画像高さ比の余白）を宣言でき、[ad
 	const b = acts(`[def_fx name=aura2 glsl="${RAW}" pad=0.2][add_fx layer=base fx=aura2]`);
 	const fb = b.find(v=> v.t === 'addFx');
 	expect(fb).toMatchObject({fx: {fx: 'aura2', pad: 0.2}});
-	expect((fb as {fx: {padB?: number}}).fx.padB).toBeUndefined();
+	expect((<{fx: {padB?: number}}>fb).fx.padB).toBeUndefined();
 	// pad 未宣言は従来どおり pad/padB を持たない（既存 fx の T_FX 形を変えない）
 	expect(bldFx({fx: 'nopad'}, {nopad: {}})).not.toHaveProperty('pad');
 });
@@ -300,7 +301,7 @@ it('waitFx_layer= も name= も無ければ throw（最低一方必須）', ()=>
 
 it('waitFx_自体で step() が止まる（[s] まで進まない＝stop を返す）', ()=> {
 	const a = acts('[add_fx layer=base fx=wave time=500][wait_fx layer=base]');
-	expect(a.at(-1)!.t).toBe('waitFx');	// [s] の stop アクションはここには来ない
+	expect(must(a.at(-1)).t).toBe('waitFx');	// [s] の stop アクションはここには来ない
 	expect(a.some(v=> v.t === 'addFx')).toBe(true);
 });
 
@@ -326,5 +327,5 @@ it('pauseFx_index= は layer= 併用が要る', ()=> {
 });
 
 it('pauseFx_自体は待たない（skip＝[s] まで到達）', ()=> {
-	expect(acts('[pause_fx layer=base]').at(-1)!.t).toBe('stop');
+	expect(must(acts('[pause_fx layer=base]').at(-1)).t).toBe('stop');
 });

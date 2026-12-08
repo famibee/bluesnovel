@@ -1,3 +1,5 @@
+// 添字や直前の条件で値があると分かる所に `!` を使う（本家と同じく許す）
+/* eslint-disable @typescript-eslint/no-non-null-assertion */
 /* ***** BEGIN LICENSE BLOCK *****
 	Copyright (c) 2026-2026 Famibee (famibee.blog38.fc2.com)
 
@@ -15,7 +17,6 @@
 //	箱（位置・回転・拡縮・Moveable）はcomponents/Layer.tsxが持つので、
 //	ここが持つLayer.ctnは「中身を入れるための素のdiv」だけでよい
 
-import type {TArg} from '../sn/Grammar';
 import {getLayCls} from '../sn/LayCls';
 import type {Layer, T_RecordPlayBack_lay} from '../sn/Layer';
 import type {T_PAGE_BOTH} from '../store/store';
@@ -29,8 +30,8 @@ export type T_RecordPlayBack_plgLay = {
 
 export class PlgLayMng {
 	// key = `${nm}:${pageIdx}`。本家Pagesが1レイヤにつきfore/back 2個のLayerを持つのと同じ
-	readonly #hLay: {[key: string]: Layer} = Object.create(null);
-	readonly #hCls: {[nm: string]: string} = Object.create(null);
+	readonly #hLay = <{[key: string]: Layer}>Object.create(null);
+	readonly #hCls = <{[nm: string]: string}>Object.create(null);
 
 	// いまの表ページ物理index と、[trans]演出中か（演出中は裏ページも見えているので両方可視）。
 	//	ScriptMng が trans 開始／終了・foreIdx 反転のたびに setPageState() で更新する。
@@ -52,7 +53,7 @@ export class PlgLayMng {
 	add(nm: string, cls: string): void {
 		const f = getLayCls(cls);
 		if (! f) throw `[add_lay] 属性 class【${cls}】が不正です`;
-		for (const i of [0, 1] as const) {
+		for (const i of <const>[0, 1]) {
 			const l = f();
 			l.layname = nm;
 			// 本家 Pages.ts:29-31（f.ctn.name = f.name = nm +'A'/'B'）相当。デバッグ表示・dump用の名前
@@ -67,17 +68,17 @@ export class PlgLayMng {
 	lay(nm: string, pageIdx: 0 | 1, hArg: {[k: string]: string}): boolean {
 		const l = this.#hLay[`${nm}:${String(pageIdx)}`];
 		if (! l) throw `[lay] 存在しないプラグインレイヤー ${nm} です`;
-		return l.lay(hArg as unknown as TArg);
+		return l.lay(hArg);
 	}
 
 	// [clear_lay]。aLayNm=nullは全プラグインレイヤー対象（本家 LayerMng.#getLayers()と同じ既定）。
 	//	pageは'both'なら表裏両方、'fore'/'back'はforeIdxから解決した片方だけ
 	clearLay(aLayNm: string[] | null, page: T_PAGE_BOTH, foreIdx: 0 | 1): void {
 		const aNm = aLayNm ?? Object.keys(this.#hCls);
-		const aIdx: (0 | 1)[] = page === 'both' ? [0, 1] : [page === 'fore' ? foreIdx : (1 - foreIdx) as 0 | 1];
+		const aIdx: (0 | 1)[] = page === 'both' ? [0, 1] : [page === 'fore' ? foreIdx : <0 | 1>(1 - foreIdx)];
 		for (const nm of aNm) {
 			if (! (nm in this.#hCls)) continue;	// grp/txtレイヤはここの管轄外
-			for (const idx of aIdx) this.#hLay[`${nm}:${String(idx)}`]?.clearLay({} as TArg);
+			for (const idx of aIdx) this.#hLay[`${nm}:${String(idx)}`]?.clearLay({});
 		}
 	}
 
@@ -125,8 +126,11 @@ export class PlgLayMng {
 			if (nm in hh) continue;
 			this.#hLay[`${nm}:0`]?.destroy();
 			this.#hLay[`${nm}:1`]?.destroy();
+			// eslint-disable-next-line @typescript-eslint/no-dynamic-delete -- 名前を鍵にした辞書から消す
 			delete this.#hLay[`${nm}:0`];
+			// eslint-disable-next-line @typescript-eslint/no-dynamic-delete -- 名前を鍵にした辞書から消す
 			delete this.#hLay[`${nm}:1`];
+			// eslint-disable-next-line @typescript-eslint/no-dynamic-delete -- 名前を鍵にした辞書から消す
 			delete this.#hCls[nm];
 		}
 		for (const nm of Object.keys(hh)) {
@@ -146,7 +150,7 @@ export class PlgLayMng {
 	//	store外のためここまで手が届かない。oldForeIdxは反転前のforeIdx
 	//	（呼び出し側がstore側のfinishTrans()/startTrans()を呼ぶ**前**に読んでおくこと）
 	finishTrans(aLayNm: string[] | null, oldForeIdx: 0 | 1, aPrm: Promise<void>[]): void {
-		const bi = (1 - oldForeIdx) as 0 | 1;	// 新しい表の物理index（store側finTransのbiと同じ）
+		const bi = <0 | 1>(1 - oldForeIdx);	// 新しい表の物理index（store側finTransのbiと同じ）
 		for (const nm of Object.keys(this.#hCls)) {
 			// 交換対象外は、foreIdxの反転後も同じ実体が表になるよう表裏を入れ替える（store側finTransと同じ）
 			if (aLayNm && ! aLayNm.includes(nm)) {this.#swapPage(nm); continue}
@@ -161,6 +165,7 @@ export class PlgLayMng {
 		const l0 = this.#hLay[k0], l1 = this.#hLay[k1];
 		if (! l0 || ! l1) return;
 
+		// eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- 型の上では不要だが、実行時の備えに残す
 		const p0 = l0.ctn?.parentElement, p1 = l1.ctn?.parentElement;
 		this.#hLay[k0] = l1;
 		this.#hLay[k1] = l0;
@@ -172,7 +177,9 @@ export class PlgLayMng {
 	//	全Layerインスタンスを破棄し、次のプロジェクトへ古いWebGLコンテキスト等を持ち越さない
 	destroy(): void {
 		for (const l of Object.values(this.#hLay)) l.destroy();
+		// eslint-disable-next-line @typescript-eslint/no-dynamic-delete -- 名前を鍵にした辞書から消す
 		for (const k of Object.keys(this.#hLay)) delete this.#hLay[k];
+		// eslint-disable-next-line @typescript-eslint/no-dynamic-delete -- 名前を鍵にした辞書から消す
 		for (const k of Object.keys(this.#hCls)) delete this.#hCls[k];
 		this.#foreIdx = 0;
 		this.#transActive = false;

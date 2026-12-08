@@ -146,7 +146,8 @@ async function resolveUpdUrl(defaultUrl: string, deps: T_UpdateCheckDeps): Promi
 
 		const tx = await deps.readFile(path);
 		const {url} = <T_UpdUrlOverride>JSON.parse(await deps.dec('json', tx));
-		if (! url || ! url.endsWith('/')) throw `${FN_UPD_URL_OVERRIDE} の url が不正です（末尾/が必要）`;
+		// eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- 外から読むJSONなので、型どおりとは限らない
+		if (! url?.endsWith('/')) throw `${FN_UPD_URL_OVERRIDE} の url が不正です（末尾/が必要）`;
 
 		if (deps.debugLog) console.info(`[update_check] ${FN_UPD_URL_OVERRIDE} でURLを上書きしました url=${url}`);
 		return url;

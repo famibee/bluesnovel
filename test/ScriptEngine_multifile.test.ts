@@ -25,7 +25,8 @@ function runFiles(hSrc: {[fn: string]: string}, fnFirst = 'main'): string {
 	const getScr = (fn: string)=> {
 		const src = hSrc[fn];
 		if (src === undefined) throw `テスト用スクリプト【${fn}】がありません`;
-		return hScr[fn] ??= new Script(fn, src);
+		const scr = hScr[fn] ??= new Script(fn, src);
+		return scr;
 	};
 
 	const se = new ScriptEngine(getScr(fnFirst));
@@ -174,7 +175,7 @@ it('escape_charIsStrippedOnDisplay', ()=> {
 		const a = se.step();
 		const str = a.filter(v=> v.t === 'chgStr').at(-1);
 		expect(str).toEqual({t: 'chgStr', nm: 'mes', page: 'fore', str: '\\[esc\\]\\;\\&\\\\'});
-		expect(plainOf(splitCh((str as {str: string}).str))).toBe('[esc];&\\');
+		expect(plainOf(splitCh((<{str: string}>str).str))).toBe('[esc];&\\');
 	} finally {setEscape('')}	// 他テストのsplitCh()前提（エスケープ未設定）を壊さない
 });
 
@@ -188,7 +189,7 @@ it('escape_pipeNotReinterpretedAsRuby', ()=> {
 		const se = new ScriptEngine(new Script('t1', '¥｜¥¥母様《おっかさん》[s]', grm));
 		const a = se.step();
 		const str = a.filter(v=> v.t === 'chgStr').at(-1);
-		expect(plainOf(splitCh((str as {str: string}).str))).toBe('｜¥母様');
+		expect(plainOf(splitCh((<{str: string}>str).str))).toBe('｜¥母様');
 	} finally {setEscape('')}
 });
 

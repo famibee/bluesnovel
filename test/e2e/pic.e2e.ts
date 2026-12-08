@@ -13,6 +13,7 @@
 
 import {expect, test} from '@playwright/test';
 import {SEL_FORE, gotoSn, grpBoxStyle, mesStr, pressKey, snap, traceText} from './snPage';
+import {must} from '../must';
 
 test.beforeEach(async ({page})=> {await gotoSn(page, 'pic')});
 
@@ -39,9 +40,9 @@ test('[lay fn=…]がpath.json経由で解決され、画像が表示される',
 
 	const a = await imgs(page, 1);
 	expect(a).toHaveLength(1);
-	expect(a[0]!.src).toContain('bg.png');
-	expect(a[0]!.w).toBe(40);	// 実際に読めている（読めなければ0）
-	expect(a[0]!.h).toBe(30);
+	expect(must(a[0]).src).toContain('bg.png');
+	expect(must(a[0]).w).toBe(40);	// 実際に読めている（読めなければ0）
+	expect(must(a[0]).h).toBe(30);
 
 	// ストアは論理名と解決済みURLの両方を持つ（前者は[dump_lay]・デバッグ用）
 	const lay = (await snap(page)).aLay.find(l=> l.nm === 'base');
@@ -55,11 +56,11 @@ test('[add_face]の差分絵が親画像の上に重なる', async ({page})=> {
 
 	const a = await imgs(page, 2);
 	expect(a).toHaveLength(2);	// 親＋差分。重なり順＝記述順
-	expect(a[1]!.src).toContain('face_a.png');
-	expect(a[1]!.w).toBe(10);
+	expect(must(a[1]).src).toContain('face_a.png');
+	expect(must(a[1]).w).toBe(10);
 	// dx/dyは親画像の左上を原点とした相対座標
-	expect(a[1]!.left).toBe('5px');
-	expect(a[1]!.top).toBe('6px');
+	expect(must(a[1]).left).toBe('5px');
+	expect(must(a[1]).top).toBe('6px');
 });
 
 test('サーチパスに無い画像はエラーを出すが、画面は落ちない', async ({page})=> {
@@ -93,8 +94,8 @@ test('[lay width=/height=]で画像の表示サイズが拡縮される（本家
 
 	const a = await imgs(page, 1);
 	expect(a).toHaveLength(1);
-	expect(a[0]!.w).toBe(40);	// naturalWidth/Heightは元のまま（拡縮は表示サイズだけ）
-	expect(a[0]!.h).toBe(30);
+	expect(must(a[0]).w).toBe(40);	// naturalWidth/Heightは元のまま（拡縮は表示サイズだけ）
+	expect(must(a[0]).h).toBe(30);
 
 	const box = await page.$eval(`${SEL_FORE} div[data-lay="base"] img`,
 		el=> ({w: getComputedStyle(el).width, h: getComputedStyle(el).height}));

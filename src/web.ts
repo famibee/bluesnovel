@@ -5,15 +5,13 @@
 	http://opensource.org/licenses/mit-license.php
 ** ***** END LICENSE BLOCK ***** */
 
-import type {T_HPlugin, T_Plugin, T_PluginInitArg} from './sn/CmnInterface';
+import type {T_HPlugin, T_Plugin, T_PluginInitArg, T_SysBaseParams, T_SysBaseLoadedParams} from './sn/CmnInterface';
 export type {T_HPlugin, T_Plugin, T_PluginInitArg};
 import type {TArg, TTag} from './sn/Grammar';
 export type {TArg, TTag};
 
 import {SysBase} from './sn/SysBase';
-import {CmnLib} from './sn/CmnLib';
-import type {T_SysBaseParams, T_SysBaseLoadedParams} from './sn/CmnInterface';
-import {argChk_Num, argChk_Boolean} from './sn/CmnLib';
+import {CmnLib, argChk_Num, argChk_Boolean} from './sn/CmnLib';
 import {Layer} from './sn/Layer';
 import type {T_RecordPlayBack_lay} from './sn/Layer';
 import {PlgLayer} from './sn/PlgLayer';
@@ -30,7 +28,7 @@ export class SysWeb extends SysBase {
 		super(hPlg, arg);
 		const a = arg.cur.split('/');
 		this.#path_base = a.length > 2 ? a.slice(0, -2).join('/') + '/' : '';
-		queueMicrotask(async ()=> this.loaded(hPlg, arg));
+		queueMicrotask(()=> void this.loaded(hPlg, arg));
 	}
 
 	// 本家 SysWeb.ts:81-82
@@ -40,7 +38,9 @@ export class SysWeb extends SysBase {
 		// ディップスイッチ dbg（本家 SysWeb.ts:49-60）。const.sn.isDbg になる
 		const dip = new URLSearchParams(location.search).get('dip');
 		try {
-			const h = {...JSON.parse(arg.dip || '{}'), ...JSON.parse(dip || '{}')} as {dbg?: unknown};
+			// eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing -- 空文字も未指定と同じ扱い
+			const h = <{dbg?: unknown}>{...JSON.parse(arg.dip || '{}'), ...JSON.parse(dip || '{}')};
+			// eslint-disable-next-line @typescript-eslint/no-base-to-string -- 外から渡る値は何でも文字にして比べる
 			CmnLib.isDbg = String(h.dbg ?? false) !== 'false';
 		}
 		catch (e) {console.error(`dipの書式が不正です ${String(e)}`)}
@@ -72,6 +72,7 @@ export class SysWeb extends SysBase {
 		//	理由・仕組みは DevToolsGuard.ts 参照。Electronアプリ版は appMain_cmn.ts が別途対応済み）。
 		//	this.cfgが無い＝run()内でプロジェクト読み込みが失敗した場合は、エラー確認のため
 		//	devtoolを塞がない（ガード自体を初期化しない）
+		// eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- 型の上では不要だが、実行時の備えに残す
 		if (this.cfg && ! this.cfg.oCfg.debug.devtool) {
 			const {initDevToolsGuard} = await import('./ts/DevToolsGuard');
 			initDevToolsGuard();
@@ -104,6 +105,7 @@ export class SysWeb extends SysBase {
 	//	（本家はoutputFile()を別メソッドに分けて[save pic=]等とも共有するが、こちらは[log]専用なので
 	//	1メソッドにまとめる）
 	readonly #hAppendFile: {[path: string]: string} = {};
+	// eslint-disable-next-line @typescript-eslint/require-await -- 型はPromiseを返す。失敗もPromiseで返したいのでasyncのまま
 	override async appendFile(path: string, data: string) {
 		const txt = (this.#hAppendFile[path] ?? '') + data;
 		this.#hAppendFile[path] = txt;

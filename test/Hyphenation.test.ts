@@ -18,8 +18,7 @@ import {chkKinsoku, DEF_KINSOKU, Kinsoku, type T_KIN_CH} from '../src/ts/Hyphena
 
 import {expect, it} from 'bun:test';
 
-let	kin	: Kinsoku;
-kin = new Kinsoku;
+const	kin	= new Kinsoku;
 
 
 //MARK: ぶら下げなし

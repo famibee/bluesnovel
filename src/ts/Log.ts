@@ -64,7 +64,7 @@ export class Log {
 	#last	= '';					// 書きかけの現ページ（本家 #LastLog）
 	// `[rec_ch]`のtext以外の属性（本家 #LastLog がhArgを丸ごと持つのと同じ、ページ単位の
 	//	任意メタデータ）。**そのページ内の直近の指定が丸ごと勝つ**（本家 Log.ts:67）
-	#attr	: Record<string, string> = {};
+	#attr	: { [key: string]: string } = {};
 	// 書きかけの現ページを演じ直す PageLog エントリの key（分家独自。[page place=N]用）。
 	//	**そのページ内の最初の停止点の分が勝つ**（[l]で複数エントリができても頭を指す）。
 	//	改ページで空へ戻す
@@ -91,7 +91,7 @@ export class Log {
 	}
 
 	// `[rec_ch]`のtext以外の属性を差し替える（本家 Log.ts:67）
-	setAttr(attr: Record<string, string>) {this.#attr = attr}
+	setAttr(attr: { [key: string]: string }) {this.#attr = attr}
 
 	// 改ページ。**空ページは積まない**（本家 Log.ts:105）ので、
 	//	`[er]`が続いたりUI画面を出入りしただけでは履歴が増えない
@@ -105,7 +105,7 @@ export class Log {
 		if (! text) return;
 
 		const max = this.maxLen();
-		if (this.#aLog.push({...attr, text, ...(place ? {place} : {})}) > max) {
+		if (this.#aLog.push({...attr, text, ...place ? {place} : {}}) > max) {
 			this.#aLog = this.#aLog.slice(-max);
 		}
 	}
@@ -116,14 +116,14 @@ export class Log {
 	// 組み込み変数 `const.sn.log.json`（本家 Log.ts:39 defTmp）。
 	//	本家と同じく**書きかけの現ページも末尾に含める**（履歴画面は「今読んでいる文」まで見せる）
 	json(): string {return JSON.stringify([...this.#aLog,
-		{...this.#attr, text: htmlOf(this.#last), ...(this.#placeKey ? {place: this.#placeKey} : {})}])}
+		{...this.#attr, text: htmlOf(this.#last), ...this.#placeKey ? {place: this.#placeKey} : {}}])}
 
 	// `save:const.sn.sLog`からの復帰（本家 Log.ts:113 playback()）。
 	//	本家と同じく書きかけページは捨て、保存時点の全ページを確定ページとして読み直す
 	playback(json: string) {
 		try {
 			const a: unknown = JSON.parse(json);
-			this.#aLog = Array.isArray(a) ?a as T_LOG_ENTRY[] :[];
+			this.#aLog = Array.isArray(a) ?<T_LOG_ENTRY[]>a :[];
 		}
 		catch {this.#aLog = []}	// 壊れていても履歴が消えるだけ。進行は止めない
 		this.#last = '';

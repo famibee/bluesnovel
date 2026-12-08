@@ -32,10 +32,10 @@ type T_Exts = {[ext: string]: string};
 // ScriptMngがDOM側で担う部分だけを最小限まねて、[s]に着くまで回す
 type T_ADDBTN_ACT = Extract<T_ENGINE_ACTION, {t: 'addBtn'}>;
 function runToStop(): {fn: string; stops: number; hCnt: {[t: string]: number}; aBtn: T_ADDBTN_ACT[]} {
-	const hPath = JSON.parse(readFileSync(`${DIR}path.json`, 'utf8')) as {[fn: string]: T_Exts};
+	const hPath = <{[fn: string]: T_Exts}>JSON.parse(readFileSync(`${DIR}path.json`, 'utf8'));
 
 	// Grammarが[call fn=ext_*]のワイルドカードを展開するのに使う（Config.matchPath相当）
-	const cfg = {
+	const cfg = <T_Config><unknown>{
 		matchPath: (fnptn: string, extptn: string)=> {
 			const reg = new RegExp(fnptn);
 			const aRet: T_Exts[] = [];
@@ -47,7 +47,7 @@ function runToStop(): {fn: string; stops: number; hCnt: {[t: string]: number}; a
 			}
 			return aRet;
 		},
-	} as unknown as T_Config;
+	};
 
 	const grm = new Grammar(cfg);
 	const hScr: {[fn: string]: Script} = {};
@@ -56,7 +56,8 @@ function runToStop(): {fn: string; stops: number; hCnt: {[t: string]: number}; a
 
 		const p = hPath[fn]?.sn;
 		if (! p) throw `スクリプトが見つかりません fn:${fn}`;
-		return hScr[fn] = new Script(fn, readFileSync(DIR + p, 'utf8'), grm);
+		const scr = hScr[fn] = new Script(fn, readFileSync(DIR + p, 'utf8'), grm);
+		return scr;
 	};
 
 	const se = new ScriptEngine(getScript('main'));

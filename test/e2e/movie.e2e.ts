@@ -51,16 +51,16 @@ test('[wv]は動画の自然終了（ended）まで進行を止める', async ({
 	//	した直後はfalseになる。再生位置が末尾にあることで判定する
 	await page.addInitScript(()=> {
 		new MutationObserver((_, mo)=> {
-			if (! document.querySelector('#skynovel [data-page="fore"] [data-lay-txt="mes"]')?.textContent?.includes('ど')) return;
+			if (! document.querySelector('#skynovel [data-page="fore"] [data-lay-txt="mes"]')?.textContent.includes('ど')) return;
 			const v = document.querySelector<HTMLVideoElement>('#skynovel [data-page="fore"] video');
-			(globalThis as any).__endAtText = !! v && v.currentTime >= v.duration - 0.05;
+			globalThis.__endAtText = !! v && v.currentTime >= v.duration - 0.05;
 			mo.disconnect();
 		}).observe(document, {subtree: true, childList: true, characterData: true});
 	});
 	await gotoSn(page, 'movie');
 
 	await expect.poll(async ()=> mesStr(page), {timeout: 10_000}).toBe('どうがしゅうりょう');
-	await expect.poll(()=> page.evaluate(()=> (globalThis as any).__endAtText)).toBe(true);
+	await expect.poll(()=> page.evaluate(()=> globalThis.__endAtText)).toBe(true);
 });
 
 test('[wv]待機中のクリックで打ち切れる', async ({page})=> {
@@ -72,7 +72,7 @@ test('[wv]待機中のクリックで打ち切れる', async ({page})=> {
 });
 
 test('動画の読み込み前（長さが不明）に打ち切っても、1回のキーで先へ進む', async ({page})=> {
-	let release = ()=> {};
+	let release = ()=> { /* 何もしない */ };
 	const gate = new Promise<void>(re=> {release = re});
 	await page.route(/movie2\.mp4/, async r=> {await gate; await r.continue()});
 	await expect.poll(()=> mesStr(page), {timeout: 10_000}).toBe('どうがしゅうりょう');

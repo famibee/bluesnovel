@@ -24,7 +24,7 @@ test('連続する[trans]の演出間で、下地の板のopacityが1へリセ�
 
 	await page.keyboard.press('Space');	// 1本目のtrans（layer=base time=1000）開始
 	await page.waitForFunction(
-		()=> (globalThis as any).__sn.store.getState().trans?.aLayNm?.join(',') === 'base',
+		()=> globalThis.__sn.store.getState().trans?.aLayNm?.join(',') === 'base',
 		undefined, {timeout: 15_000},
 	);
 
@@ -32,7 +32,7 @@ test('連続する[trans]の演出間で、下地の板のopacityが1へリセ�
 	//	[wt]を経ての切り替わりなのでtrans自体は常にnon-nullのまま＝対象レイヤの変化で検知する
 	//	（seqはtrans:null経由の有無に関わらずnullから毎回1で始まるカウントなので使えない）
 	await page.waitForFunction(
-		()=> (globalThis as any).__sn.store.getState().trans?.aLayNm?.join(',') === 'base,mes',
+		()=> globalThis.__sn.store.getState().trans?.aLayNm?.join(',') === 'base,mes',
 		undefined, {timeout: 15_000},
 	);
 

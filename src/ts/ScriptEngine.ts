@@ -1,3 +1,7 @@
+// タグの属性は空文字も未指定と同じ扱いにするので、`??` でなく `||` を使う
+/* eslint-disable @typescript-eslint/prefer-nullish-coalescing */
+// 添字や直前の条件で値があると分かる所に `!` を使う（本家と同じく許す）
+/* eslint-disable @typescript-eslint/no-non-null-assertion */
 /* ***** BEGIN LICENSE BLOCK *****
 	Copyright (c) 2026-2026 Famibee (famibee.blog38.fc2.com)
 
@@ -278,7 +282,7 @@ export class ScriptEngine {
 		// 「%」「*」が参照するのは、今いるサブルーチン／マクロを呼んだタグの属性
 		//	（本家 #aCallStk.at(-1).csArg）。[call]で積んだ枠でも参照できるのは本家と同じ
 		const cs = this.#aCallStk.at(-1);
-		const args: {[k: string]: string} = Object.create(null);
+		const args = <{[k: string]: string}>Object.create(null);
 		if (alz.isKomeParam) {	// 「*」：受け取った属性を全て引き継ぐ
 			if (! cs) throw '属性「*」はマクロのみ有効です';
 			Object.assign(args, cs.hArgs);
@@ -352,7 +356,7 @@ export class ScriptEngine {
 	//	（本家 SoundMng も同じ対）。「どのタグが BGM か」の台帳をここ 1 箇所に置く
 	static readonly #A_BGM_TAG = new Set(['playbgm', 'stopbgm', 'fadebgm', 'fadeoutbgm', 'wl', 'wb']);
 	static #bufOf(name: string, args: {[k: string]: string}): string {
-		return ScriptEngine.#A_BGM_TAG.has(name) ? 'BGM' : (args.buf || 'SE');
+		return ScriptEngine.#A_BGM_TAG.has(name) ? 'BGM' : args.buf || 'SE';
 	}
 	// clickse/enterse/leavese の buf 既定（ボタン・リンク共通。[playse] 自体の既定 'SE' とは別。
 	//	属性の既定値は1箇所ルールによりエンジン入口のここで確定＝Txt.ts/TxtLayer.tsx ではフォールバックしない）
@@ -390,7 +394,7 @@ export class ScriptEngine {
 		if (! v.trimStart().startsWith('{')) return v;	// CSSはそのまま
 
 		let o: {[k: string]: unknown};
-		try {o = JSON.parse(v) as {[k: string]: unknown}}
+		try {o = <{[k: string]: unknown}>JSON.parse(v)}
 		catch {return v}	// JSONのつもりで壊れていたら、CSSとしてそのまま渡す（表示は止めない）
 
 		return Object.entries(o)
@@ -407,10 +411,10 @@ export class ScriptEngine {
 	}
 
 	// [add_frame]/[frame]の見た目属性。**書かれた属性だけ**を拾う（[lay]と同じ流儀）
-	static readonly #A_FRM_NUM = ['alpha', 'x', 'y', 'width', 'height', 'scale_x', 'scale_y', 'rotate'] as const;
+	static readonly #A_FRM_NUM = <const>['alpha', 'x', 'y', 'width', 'height', 'scale_x', 'scale_y', 'rotate'];
 	// [button]の配置・寸法・変形（本家 Button.ts）。left/topはcenter/right/middle/bottom/s_right/s_bottom
 	//	と排他関係にあるため、このループでなく専用処理（[lay]と同じ else if）で扱う
-	static readonly #A_BTN_NUM = ['width', 'height', 'rotation', 'pivot_x', 'pivot_y', 'scale_x', 'scale_y', 'alpha'] as const;
+	static readonly #A_BTN_NUM = <const>['width', 'height', 'rotation', 'pivot_x', 'pivot_y', 'scale_x', 'scale_y', 'alpha'];
 	static #argFrmSty(tag: string, args: {[k: string]: string}): T_FRM_STY {
 		const sty: T_FRM_STY = {};
 		if (args.visible !== undefined) sty.visible = args.visible !== 'false';
@@ -427,8 +431,8 @@ export class ScriptEngine {
 	static #argTsyPath(tag: string, args: {[k: string]: string}, aPrp?: readonly string[]): {aPath?: T_TSY_TO[]; chain?: string} {
 		const aPath = args.path ? parseTsyPath(tag, args.path, aPrp) : undefined;
 		return {
-			...(aPath?.length ? {aPath} : {}),
-			...(args.chain ? {chain: args.chain} : {}),
+			...aPath?.length ? {aPath} : {},
+			...args.chain ? {chain: args.chain} : {},
 		};
 	}
 
@@ -453,8 +457,8 @@ export class ScriptEngine {
 	//	Object.prototype のキーが `in` や参照でヒットしてしまい、
 	//	その名前のレイヤ・差分名・マクロを定義できなくなる
 	#curTxtLayer = 'mes';
-	#hTxt: {[nm: string]: string} = Object.create(null);	// レイヤ名 -> そのページの蓄積文字列（しおりに含む。nowMarkPart参照）
-	#hTxtBk: {[nm: string]: string} = Object.create(null);	// 同上、裏ページ分（layer=/page=対応で追加）
+	#hTxt = <{[nm: string]: string}>Object.create(null);	// レイヤ名 -> そのページの蓄積文字列（しおりに含む。nowMarkPart参照）
+	#hTxtBk = <{[nm: string]: string}>Object.create(null);	// 同上、裏ページ分（layer=/page=対応で追加）
 	#hTxtOf(page: T_PAGE) {return page === 'back' ? this.#hTxtBk : this.#hTxt}
 	// 前回[p]で停止した後、次のstep()開始時に現在レイヤをクリアするか。
 	//	**ページログ（読み戻り）が覚えて戻す**：改ページはトークンではなくこのフラグで起きるので、
@@ -462,7 +466,7 @@ export class ScriptEngine {
 	#clearOnResume = false;
 	get clearOnResume() {return this.#clearOnResume}
 	set clearOnResume(b: boolean) {this.#clearOnResume = b}
-	readonly #hFace: {[name: string]: T_FACE} = Object.create(null);	// [add_face]で定義した差分名 -> {fn, dx, dy, blendmode}（本家 SpritesMng.#hFace 相当）
+	readonly #hFace = <{[name: string]: T_FACE}>Object.create(null);	// [add_face]で定義した差分名 -> {fn, dx, dy, blendmode}（本家 SpritesMng.#hFace 相当）
 	// [def_fx name= glsl= duration= pad= pad_b=]で定義したユーザープリセット名の台帳（分家独自。
 	//	ここは名前と数値メタ（duration＝[add_fx loop=false]がtimeへ解決する尺。ms。0=未宣言／
 	//	pad・padB＝fxキャンバスを画像枠外へ広げる余白。基本画像高さ比。0=無し）だけ＝純粋部分。
@@ -470,16 +474,16 @@ export class ScriptEngine {
 	//	#hFace/#hMacro と同じくセーブには載らず、[load]でエンジンごと作り直し→起動スクリプトの
 	//	[def_fx]再実行で埋め直す運用（ANIMATION_RESEARCH.md §7）
 	//	キー自体の存在で「定義済み」を見る＝`in`で判定（bldFx()と同じ流儀。Fx.ts）
-	readonly #hDefFx: {[name: string]: T_DEF_FX_META} = Object.create(null);
+	readonly #hDefFx = <{[name: string]: T_DEF_FX_META}>Object.create(null);
 	// [add_lay]で作ったレイヤ名 -> クラス（grp/txt/プラグインcls）。#applyLayPage()の判定専用
 	//	（本家 GrpLayer/TxtLayer はクラスごとに別インスタンスだが、こちらは単一の関数で両方を
 	//	処理するため、判定材料をここに持たせる）
-	readonly #hLayCls: {[nm: string]: string} = Object.create(null);
+	readonly #hLayCls = <{[nm: string]: string}>Object.create(null);
 
 	// ループ再生中のサウンドバッファ表（本家 SndBuf.ts のモジュール変数hLPをインスタンスに閉じ込めた版。
 	//	モジュール変数のままだとテストごとに新しいScriptEngineを作っても前のテストの値が残ってしまう）。
 	//	[load]でのBGM復元（Phase 3）が読む save:const.sn.loopPlaying の実体
-	readonly #hLoopPlay: {[buf: string]: string} = Object.create(null);
+	readonly #hLoopPlay = <{[buf: string]: string}>Object.create(null);
 	#setLoopPlay(buf: string, fn: string) {
 		this.#hLoopPlay[buf] = fn;
 		this.#val.setNochk('save:const.sn.loopPlaying', JSON.stringify(this.#hLoopPlay));
@@ -587,13 +591,13 @@ export class ScriptEngine {
 	// 予約イベント表（本家 ReadingState.#hLocalEvt2Fnc / #hGlobalEvt2Fnc 相当）。
 	//	ローカルは[call]で退避・[return]で復元、[jump]系のイベント発火で消去される「一回きり」の予約。
 	//	グローバル（[event global=true]）はそれらに影響されず残り続ける
-	#hLocalEvt: {[key: string]: T_EVENT_RSV} = Object.create(null);
-	readonly #hGlobalEvt: {[key: string]: T_EVENT_RSV} = Object.create(null);
+	#hLocalEvt = <{[key: string]: T_EVENT_RSV}>Object.create(null);
+	readonly #hGlobalEvt = <{[key: string]: T_EVENT_RSV}>Object.create(null);
 
 	// 既読領域（スクリプト名 -> 読んだトークン索引の集合。本家 Variable.#hAreaKidoku 相当）。
 	//	本家はVariableが持つが、こちらはエンジンが抱えてgetKidoku()/setKidoku()で出し入れし、
 	//	localStorageへの保存はScriptMng（SaveMng.ts）が停止点ごとに行う
-	readonly #hAreaKidoku: {[fn: string]: Areas} = Object.create(null);
+	readonly #hAreaKidoku = <{[fn: string]: Areas}>Object.create(null);
 	#isKidoku = false;
 
 	// マクロ定義：マクロ名 -> 本体開始位置（定義元のスクリプト名と、[macro name=...]の次のトークン索引）
@@ -602,7 +606,7 @@ export class ScriptEngine {
 	//	実行が[macro]に到達した時点で開始位置だけを記録し、[endmacro]まで読み飛ばす。
 	//	呼び出し時は[call]と同じ枠組みでこの位置へジャンプし、[endmacro]は[return]と同じ処理で戻る
 	//	（本家 ScriptIterator.ts:100 hTag.endmacro = ()=> this.#return(o) と同じ規約）
-	readonly #hMacro: {[name: string]: {fn: string; idx: number}} = Object.create(null);
+	readonly #hMacro = <{[name: string]: {fn: string; idx: number}}>Object.create(null);
 
 	// マクロ名に使えない文字（本家 ScriptIterator.ts:1362 #REG_NG4MAC_NM をそのまま移植）。
 	//	" ' # ; \ ] と全角空白。タグ記述やタグ引数解析と衝突するため
@@ -643,7 +647,7 @@ export class ScriptEngine {
 	//	本家はマクロもhTagへ動的登録するので `name in this.hTag` で済むが、
 	//	試作はタグをswitch文で捌いているため、予約語表とマクロ表から都度組み立てる
 	#hTagNames(): {[nm: string]: boolean} {
-		const h: {[nm: string]: boolean} = Object.create(null);
+		const h = <{[nm: string]: boolean}>Object.create(null);
 		for (const nm of ScriptEngine.RESERVED_TAGS) h[nm] = true;
 		for (const nm of getPlgTagNames()) h[nm] = true;
 		for (const nm in this.#hMacro) h[nm] = true;
@@ -730,10 +734,10 @@ export class ScriptEngine {
 
 	// 修飾キー等の押下状態（const.sn.key.*）。DOM側（Main.tsx）が押した・離したを教えてくる。
 	//	キー名はKeyboardEvent.keyそのまま（本家 #hDownKeys と同じ綴り）
-	#hDownKey: {[key: string]: boolean} = Object.create(null);
+	#hDownKey = <{[key: string]: boolean}>Object.create(null);
 	setKeyDown(key: string, down: boolean) {this.#hDownKey[key] = down}
 	// ウインドウのフォーカスが外れた時。押したまま離れたキーが「押しっぱなし」で残らないように
-	clearKeyDown() {this.#hDownKey = Object.create(null)}
+	clearKeyDown() {this.#hDownKey = <{[key: string]: boolean}>Object.create(null)}
 
 	// 実行中スクリプトの差し替え＝ファイル切替。
 	//	ScriptMngが'loadScript'アクションを受けてfetch・パースした結果を渡してくる。
@@ -846,7 +850,7 @@ export class ScriptEngine {
 			const uc = token.charCodeAt(0);
 			if (uc === 9 || uc === 10) continue;	// \t / \n はスキップしてさらに次を見る
 			// [ タグ / & 変数操作・表示 / ; コメント / *ラベル定義 は実行しないと文字が定まらない
-			if (uc === 91 || uc === 38 || uc === 59 || (uc === 42 && token.length > 1)) return undefined;
+			if (uc === 91 || uc === 38 || uc === 59 || uc === 42 && token.length > 1) return undefined;
 			return token.charAt(0);	// 地の文（プレーンテキスト）の先頭1文字
 		}
 		return undefined;	// スクリプト終端
@@ -936,8 +940,8 @@ export class ScriptEngine {
 			for (const k of Object.keys(this.#hLayCls)) delete this.#hLayCls[k];	// eslint-disable-line @typescript-eslint/no-dynamic-delete
 			Object.assign(this.#hLayCls, o.hLayCls);
 		}
-		this.#hTxt = Object.assign(Object.create(null) as {[nm: string]: string}, o.hTxt);	// 古いしおり（hTxt導入前）は空＝次の本文から積み直しになる
-		this.#hTxtBk = Object.assign(Object.create(null) as {[nm: string]: string}, o.hTxtBk);	// 更に古いしおり（hTxtBk導入前）も同様
+		this.#hTxt = Object.assign(<{[nm: string]: string}>Object.create(null), o.hTxt);	// 古いしおり（hTxt導入前）は空＝次の本文から積み直しになる
+		this.#hTxtBk = Object.assign(<{[nm: string]: string}>Object.create(null), o.hTxtBk);	// 更に古いしおり（hTxtBk導入前）も同様
 		this.#aTransPending = undefined;	// 復元前の[trans]は復元後の本文へ掛けない
 		// 既定文字レイヤも戻す（[current]はsave:へ書いてあるので、そこから引く）
 		this.#curTxtLayer = String(this.#val.get('save:const.sn.mesLayer') ?? this.#curTxtLayer);
@@ -958,7 +962,7 @@ export class ScriptEngine {
 		//	DOM/WebAudioに触れないエンジンではなくScriptMng側の責務（#procLoad()参照）
 		for (const k of Object.keys(this.#hLoopPlay)) delete this.#hLoopPlay[k];	// eslint-disable-line @typescript-eslint/no-dynamic-delete
 		try {
-			const hLP = JSON.parse(String(this.#val.get('save:const.sn.loopPlaying', '{}'))) as {[buf: string]: string};
+			const hLP = <{[buf: string]: string}>JSON.parse(String(this.#val.get('save:const.sn.loopPlaying', '{}')));
 			Object.assign(this.#hLoopPlay, hLP);
 		} catch { /* 壊れたJSONは空のまま（本家も#stop_allse()相当で無音スタート） */ }
 	}
@@ -1125,12 +1129,12 @@ export class ScriptEngine {
 		return this.#hLocalEvt[k] ?? this.#hGlobalEvt[k];
 	}
 	clearEvent(global = false) {
-		if (! global) {this.#hLocalEvt = Object.create(null); return}
+		if (! global) {this.#hLocalEvt = <{[key: string]: T_EVENT_RSV}>Object.create(null); return}
 		for (const k in this.#hGlobalEvt) delete this.#hGlobalEvt[k];	// eslint-disable-line @typescript-eslint/no-dynamic-delete
 	}
 	#popLocalEvt(): {[key: string]: T_EVENT_RSV} {
 		const h = this.#hLocalEvt;
-		this.#hLocalEvt = Object.create(null);
+		this.#hLocalEvt = <{[key: string]: T_EVENT_RSV}>Object.create(null);
 		return h;
 	}
 
@@ -1448,9 +1452,9 @@ export class ScriptEngine {
 			RubySpliter.setting(args);
 			// ルビ位置の既定（本家 TxtLayer.ts:307）。記法内指定（`位置｜ルビ`）があればそちらが勝つ
 			if (args.r_align !== undefined) {
-				if (! (A_R_ALIGN as readonly string[]).includes(args.r_align))
+				if (! (<readonly string[]>A_R_ALIGN).includes(args.r_align))
 					throw `[lay] r_alignの値が不正です：${args.r_align}`;
-				sty.r_align = args.r_align as T_R_ALIGN;
+				sty.r_align = <T_R_ALIGN>args.r_align;
 			}
 			// 文字出現・消去演出の指定（本家 TxtLayer.ts:67）。定義済みかはストア側で引く
 			if (args.in_style !== undefined) sty.in_style = args.in_style;
@@ -1461,8 +1465,8 @@ export class ScriptEngine {
 		//	[lay pos=c] 等は上で align を立てているので該当しない（＝絶対だが寄せ付き）
 		const xAbs = sty.left !== undefined && sty.align_x === undefined;
 		const yAbs = sty.top !== undefined && sty.align_y === undefined;
-		const reposition = xAbs ? (yAbs ? 'xy' : 'x') : yAbs ? 'y' : undefined;
-		if (Object.keys(sty).length > 0) aAct.push({t: 'chgLay', nm: nmLay, page, sty, ...(reposition ? {reposition} : {})});
+		const reposition = xAbs ? yAbs ? 'xy' : 'x' : yAbs ? 'y' : undefined;
+		if (Object.keys(sty).length > 0) aAct.push({t: 'chgLay', nm: nmLay, page, sty, ...reposition ? {reposition} : {}});
 
 		// [lay filter=…]はフィルターを**置き換える**（本家 Layer.lay() の
 		//	`c.filters = [bldFilters(hArg)]`。重ねたいなら[add_filter]）。プラグインの箱にも効く
@@ -1588,21 +1592,21 @@ export class ScriptEngine {
 			if (! dfName) throw '[def_fx] nameは必須です';
 			const glsl = args.glsl ?? '';
 			if (! glsl) throw '[def_fx] glsl=（フラグメントシェーダ）は必須です';
-			if ((A_FX_PRESET as readonly string[]).includes(dfName)) throw `[def_fx] name【${dfName}】は組み込みプリセット名なので使えません`;
+			if ((<readonly string[]>A_FX_PRESET).includes(dfName)) throw `[def_fx] name【${dfName}】は組み込みプリセット名なので使えません`;
 			if (dfName in this.#hDefFx) throw `[def_fx] name【${dfName}】は既に定義済みです`;
 			// duration=（ms）：[add_fx fx=このname loop=false]が time= として使う「単発の尺」。
 			//	未指定は0＝このプリセットへ loop=false（time= を伴わず）を使うと bldFx() が例外にする
 			const duration = ScriptEngine.#argNumDef('def_fx', 'duration', args.duration, 0);
-			if (duration < 0) throw `[def_fx] durationは0以上にしてください：${duration}`;
+			if (duration < 0) throw `[def_fx] durationは0以上にしてください：${String(duration)}`;
 			// pad=／pad_b=（基本画像高さに対する比率）：fx キャンバスを画像枠の外側へ広げ、
 			//	立ち絵レイヤをそのまま（別レイヤ・余白 png 無しで）枠外までシェーダ出力できるようにする
 			//	（オーラ等）。pad＝上左右、pad_b＝下端（既定 0。立ち絵は grp 下端接地で足元が画面外のため）。
 			//	GrpLayer.makeFxSource() が px へ換算し、div0 の外へ絶対配置で描く（箱＝基本画像サイズは不変
 			//	＝[tsy]／Moveable のピボットは変わらない）
 			const pad = ScriptEngine.#argNumDef('def_fx', 'pad', args.pad, 0);
-			if (pad < 0) throw `[def_fx] padは0以上にしてください：${pad}`;
+			if (pad < 0) throw `[def_fx] padは0以上にしてください：${String(pad)}`;
 			const padB = ScriptEngine.#argNumDef('def_fx', 'pad_b', args.pad_b, 0);
-			if (padB < 0) throw `[def_fx] pad_bは0以上にしてください：${padB}`;
+			if (padB < 0) throw `[def_fx] pad_bは0以上にしてください：${String(padB)}`;
 			// keep=（既定false）：[add_fx fx=このname]の keep= 既定。ランプ型（progress を使い切って
 			//	終わる）プリセットは最終フレームを保つのが自然なので、ここで宣言しておける
 			//	（組み込み blur は Fx.ts の H_FX_BUILTIN_KEEP。個別 [add_fx keep=] が常に勝つ）
@@ -1966,7 +1970,7 @@ export class ScriptEngine {
 		case 'span': {	// インラインスタイル設定（本家 LayerMng.ts:1053 #span()）
 			//	属性なしの[span]は指定の解除（本家 #mergePushSpan の「どちらも指定されてなければクリア」）
 			//	r_alignだけは本家同様「指定時のみ上書き、無指定でも解除しない」（[lay r_align=]と同じ値域）
-			if (args.r_align !== undefined && ! (A_R_ALIGN as readonly string[]).includes(args.r_align))
+			if (args.r_align !== undefined && ! (<readonly string[]>A_R_ALIGN).includes(args.r_align))
 				throw `[span] r_alignの値が不正です：${args.r_align}`;
 			const {nm, page} = this.#txtTarget(args);
 			// in_style/out_styleはレイヤ状態（本家 TxtLayer.ts:357 #$ch_in_style。#mergePushSpanが
@@ -1997,8 +2001,11 @@ export class ScriptEngine {
 			if (args.leavese !== undefined) args.leavesebuf = args.leavesebuf || ScriptEngine.#BTN_SE_BUF;
 			// リンクだと分かる既定の赤背景（本家 LayerMng.ts:1029-1031）。styleは属性の既定値は
 			//	1箇所ルールにより必ずここで確定させる（Txt.ts/TxtLayer.tsxではフォールバックしない）
+			// eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- 属性は書かれていないことがある
 			args.style ??= 'background-color: rgba(255,0,0,0.5);';
+			// eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- 属性は書かれていないことがある
 			args.style_hover ??= 'background-color: rgba(255,0,0,0.9);';
+			// eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- 属性は書かれていないことがある
 			args.style_clicked ??= args.style;
 			const {nm, page} = this.#txtTarget(args);
 			this.#appendTxt(aAct, ScriptEngine.#cmdTxt('link', {...args, layer: undefined, page: undefined}), true, nm, page);
@@ -2060,7 +2067,7 @@ export class ScriptEngine {
 			this.#val.setNochk('save:const.sn.autowc.enabled', ena);
 
 			const {text} = args;
-			if (('text' in args) !== ('time' in args)) throw '[autowc] textとtimeは同時指定必須です';
+			if ('text' in args !== 'time' in args) throw '[autowc] textとtimeは同時指定必須です';
 			this.#val.setNochk('save:const.sn.autowc.text', text ?? '');
 			if (! text) {	// 表を空にするだけ（enabledは上で反映済み）
 				this.#val.setNochk('save:const.sn.autowc.time', '');
@@ -2069,7 +2076,7 @@ export class ScriptEngine {
 			}
 
 			const aCh = Array.from(text);	// サロゲートペアを1文字として数える
-			const aTm = String(args.time ?? '').split(',');
+			const aTm = (args.time ?? '').split(',');
 			if (aTm.length !== aCh.length) throw '[autowc] text文字数とtimeに記述された待ち時間（コンマ区切り）は同数にして下さい';
 
 			const hWait: {[ch: string]: number} = {};
@@ -2342,14 +2349,14 @@ export class ScriptEngine {
 			if (args.onleave !== undefined) sty.onleave = args.onleave;
 
 			aAct.push({t: 'addBtn', layerNm, page, text: pic ?'' :args.text ?? '', label, call,
-				...(nm === undefined ? {} : {nm}),
-				...(fn ? {fn} : {}),
+				...nm === undefined ? {} : {nm},
+				...fn ? {fn} : {},
 				// url：指定時はラベルへ飛ばず別タブでURLを開く（本家 Main.ts:179 resumeByJumpOrCall。
 				//	fn・labelより優先。[link url=]/[event url=]と同じ扱い）
-				...(args.url === undefined ? {} : {url: args.url}),
+				...args.url === undefined ? {} : {url: args.url},
 				// arg：クリック時に&sn.eventArgとして受け取れる（本家 Main.ts:174、[event]/[link]と同じ仕組み）
-				...(args.arg === undefined ? {} : {arg: args.arg}),
-				...(Object.keys(sty).length > 0 ? {sty} : {})});
+				...args.arg === undefined ? {} : {arg: args.arg},
+				...Object.keys(sty).length > 0 ? {sty} : {}});
 			return 'skip';
 		}
 
@@ -2393,7 +2400,7 @@ export class ScriptEngine {
 			}
 			if (args.to === undefined) return 'skip';
 
-			const to = args.to as T_PAGE_TO;
+			const to = <T_PAGE_TO>args.to;
 			if (! A_PAGE_TO.includes(to)) throw `[page] 属性to「${args.to}」は異常です`;
 
 			aAct.push({t: 'pageTo', to});
@@ -2507,7 +2514,7 @@ export class ScriptEngine {
 				//	「透過2桁＋赤2桁＋緑2桁＋青2桁」）。0x0で完全透過、不透明な黒は0xFF000000。
 				//	CSS色名も受け付ける（parseArgColorSnapshot。色名はアルファ情報を持たないため
 				//	不透明固定になる。tag-notes.md参照）
-				...(args.b_color === undefined ? {} : {b_color: parseArgColorSnapshot(args.b_color, '[snapshot] b_color')}),
+				...args.b_color === undefined ? {} : {b_color: parseArgColorSnapshot(args.b_color, '[snapshot] b_color')},
 			});
 			return 'stop';	// 画像化は非同期＝ScriptMng待ち（本家も撮り終わるまで進めない）
 		}
@@ -2617,16 +2624,16 @@ export class ScriptEngine {
 		case 'load': {	// しおりの読込（本家 ScriptIterator.ts:1415 #load()）
 			// index指定時は「ページ移動用」で、fn単独でよい（labelは無視される。本家1454行目）。
 			//	それ以外は従来どおりfn/labelをセットで要求する
-			if (args.index === undefined && ('fn' in args) !== ('label' in args)) throw '[load] fnとlabelはセットで指定して下さい';
+			if (args.index === undefined && 'fn' in args !== 'label' in args) throw '[load] fnとlabelはセットで指定して下さい';
 
 			aAct.push({
 				t		: 'load',
 				place	: ScriptEngine.#argNumDef('load', 'place', args.place, 0),
 				fn		: args.fn ?? '',
 				label	: args.label ?? '',
-				...(args.index === undefined ? {} : {index: ScriptEngine.#argNum('load', 'index', args.index)}),
+				...args.index === undefined ? {} : {index: ScriptEngine.#argNum('load', 'index', args.index)},
 				// do_rec（既定true）：ロードした状態を次の[record_place]代わりに持たせるか（本家1434行目）
-				...(args.do_rec === undefined ? {} : {doRec: args.do_rec !== 'false'}),
+				...args.do_rec === undefined ? {} : {doRec: args.do_rec !== 'false'},
 			});
 			return 'stop';	// 復元とスクリプトの読み直しが要る＝ScriptMng待ち
 		}
@@ -2683,7 +2690,7 @@ export class ScriptEngine {
 			// url指定時はラベルへ飛ばずURLを開く（本家も fn・label より優先）
 			const {url} = args;
 			if (! url && ! label && ! args.fn) throw '[event] fn,label いずれかは必須です';
-			h[key] = {fn, label, call: args.call === 'true', arg: args.arg ?? '', ...(url ? {url} : {})};
+			h[key] = {fn, label, call: args.call === 'true', arg: args.arg ?? '', ...url ? {url} : {}};
 			if (isDom) aAct.push({t: 'resvDomEvent', rawKey, key, del: false,
 				needErr: (args.need_err ?? 'true') !== 'false'});
 			return 'skip';
@@ -2733,8 +2740,8 @@ export class ScriptEngine {
 				: undefined;
 			aAct.push({
 				t: 'frame', id, sty: ScriptEngine.#argFrmSty('frame', args),
-				...(order ? {order} : {}),
-				...(args.disabled !== undefined ? {disabled: args.disabled !== 'false'} : {}),
+				...order ? {order} : {},
+				...args.disabled !== undefined ? {disabled: args.disabled !== 'false'} : {},
 			});
 			return 'skip';
 		}
@@ -2802,7 +2809,7 @@ export class ScriptEngine {
 			// 待ちマークの位置・寸法（本家 LayerMng.ts:159 の breakLine/breakPage が
 			//	そのままタグ属性を画像へ渡す）。**書かれた属性だけ**を拾う
 			const mark: T_MARK_STY = {};
-			for (const k of ['x', 'y', 'width', 'height'] as const) {
+			for (const k of <const>['x', 'y', 'width', 'height']) {
 				const v = args[k];
 				if (v !== undefined) mark[k] = ScriptEngine.#argNum(name, k, v);
 			}
@@ -2929,7 +2936,9 @@ export class ScriptEngine {
 			//	交換前のまま取り残される不備）を踏襲しない＝常に両方入れ替える
 			const lp = this.#hLoopPlay[buf];
 			const lp2 = this.#hLoopPlay[buf2];
+			// eslint-disable-next-line @typescript-eslint/no-dynamic-delete -- 名前を鍵にした辞書から消す
 			if (lp2 === undefined) delete this.#hLoopPlay[buf]; else this.#hLoopPlay[buf] = lp2;
+			// eslint-disable-next-line @typescript-eslint/no-dynamic-delete -- 名前を鍵にした辞書から消す
 			if (lp === undefined) delete this.#hLoopPlay[buf2]; else this.#hLoopPlay[buf2] = lp;
 			this.#val.setNochk('save:const.sn.loopPlaying', JSON.stringify(this.#hLoopPlay));
 

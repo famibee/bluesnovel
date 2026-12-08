@@ -10,7 +10,7 @@
 //	ScriptEngineは実行状態（現在位置・スタック・変数）だけを持ち、
 //	どのScriptを実行中かを差し替えることでファイルを跨ぐ（本家 ScriptIterator の #script 相当）。
 
-import {Grammar, type TArg, type T_HTag, type Script as T_TOKENS} from '../sn/Grammar';
+import {Grammar, type T_HTag, type Script as T_TOKENS} from '../sn/Grammar';
 
 export class Script {
 	// Grammarのトークン列。[char2macro]/[bracket2macro]は定義位置より後ろのトークンを
@@ -19,7 +19,7 @@ export class Script {
 	get aToken(): readonly string[] {return this.#scr.aToken}
 	get aLNum(): readonly number[] {return this.#scr.aLNum}
 
-	#hLabel: {[label: string]: number} = Object.create(null);	// *label -> トークン索引
+	#hLabel = <{[label: string]: number}>Object.create(null);	// *label -> トークン索引
 
 	// grmはプロジェクト単位で共有するもの（エスケープ文字・[char2macro]/[bracket2macro]の
 	//	定義はGrammarインスタンスが保持するため、ファイルごとに別だと設定が行き渡らない）。
@@ -35,7 +35,7 @@ export class Script {
 	//	[let_ml]〜[endlet_ml]の本文は「ただのテキスト」なので、中に「*〜」の行があっても
 	//	ラベルとして拾わない（本家 ScriptIterator.ts:1196 の in_let_ml と同じ）
 	#makeLabel() {
-		const h: {[label: string]: number} = Object.create(null);
+		const h = <{[label: string]: number}>Object.create(null);
 		let inLetMl = false;
 		this.aToken.forEach((tkn, i)=> {
 			if (inLetMl) {
@@ -75,9 +75,11 @@ export class Script {
 		const m = label.match(Script.#REG_NONAME_LABEL);
 		if (! m) return this.#hLabel[label];
 
+		// eslint-disable-next-line @typescript-eslint/no-non-null-assertion -- ここでは必ず値がある
 		const marker = m[1]!;
 		if (m[2] === 'before') {
 			for (let i = fromIdx - 1; i >= 0; --i) {
+				// eslint-disable-next-line @typescript-eslint/no-non-null-assertion -- ここでは必ず値がある
 				if (inMacro && Script.#REG_TOKEN_MACRO_BEGIN.test(this.aToken[i]!)) return undefined;
 				if (this.aToken[i] === marker) return i + 1;
 			}
@@ -85,6 +87,7 @@ export class Script {
 		}
 		if (m[2] === 'after') {
 			for (let i = fromIdx + 1; i < this.len; ++i) {
+				// eslint-disable-next-line @typescript-eslint/no-non-null-assertion -- ここでは必ず値がある
 				if (Script.#REG_TOKEN_MACRO_END.test(this.aToken[i]!)) return undefined;
 				if (this.aToken[i] === marker) return i + 1;
 			}
@@ -103,7 +106,7 @@ export class Script {
 	defC2M(tag: 'char2macro' | 'bracket2macro', args: {[k: string]: string}, hTag: {[nm: string]: boolean}, start_idx: number) {
 		// 本家のTArg/T_HTagは属性名・タグ名を列挙した固定型なので、試作の「名前->値」表からは
 		//	unknown経由で渡す（本家から移植したtest/Grammar.test.tsと同じ流儀）
-		this.grm[tag](<TArg><unknown>args, <T_HTag><unknown>hTag, this.#scr, start_idx);
+		this.grm[tag](args, <T_HTag><unknown>hTag, this.#scr, start_idx);
 		this.#makeLabel();
 	}
 }

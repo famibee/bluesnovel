@@ -11,8 +11,7 @@
 //	試作の都合で削るのではなく、テストごと丸移植して全て通す方針とする
 
 import {Grammar, type T_HTag, REG_TAG, splitAmpersand} from '../src/sn/Grammar';
-import type {T_Config, T_Exts, T_SEARCHPATH} from '../src/sn/ConfigBase';
-import {creCFG, type SEARCH_PATH_ARG_EXT} from '../src/sn/ConfigBase';
+import {creCFG, type SEARCH_PATH_ARG_EXT, type T_Config, type T_Exts, type T_SEARCHPATH} from '../src/sn/ConfigBase';
 
 import {beforeEach, expect, it} from 'bun:test';
 
@@ -77,7 +76,7 @@ it('testAnalyzeScript_n3t2n5', ()=> {
 });
 
 it('testAnalyzeScript_ans', ()=> {
-	const sScr = `\t[add_lay layer=mes class=txt]\n\t[add_lay layer=upd class=grp]\n\t[lay layer="mes" visible=true b_alpha=0 r_size=12 r_align="121" layout='blockProgression="rl" lineHeight="36" paddingTop="15" paddingRight="15" fontSize="24" color="0xffffff"']\n\n\t[title text="&tmp:const.flash.desktop.NativeApplication.nativeApplication.applicationDescriptor.filename +'  ver '+ tmp:const.flash.desktop.NativeApplication.nativeApplication.applicationDescriptor.version"]\n\n\t空気《え あ》小説《のべる》[r]\n\tばい　ふぁみべぇ[r]\n[r]\n\tクリックで更新確認[r]\n\tするよー[p][er]\n\n\t[lay layer=upd fn="update" visible=true left=86 top=86]\n[update_check url="http://ugainovel.ddo.jp/ans/ver.xml" config_fn="update.xml"]\n\t何かあれば[r]\n\t通知します。[r]\n[r][r][r][r]\n\t数秒経っても無反応なら更新はありません。\n*loop\n[l]\n[jump label=*loop]\n`;
+	const sScr = `\t[add_lay layer=mes class=txt]\n\t[add_lay layer=upd class=grp]\n\t[lay layer="mes" visible=true b_alpha=0 r_size=12 r_align="121" layout='blockProgression="rl" lineHeight="36" paddingTop="15" paddingRight="15" fontSize="24" color="0xffffff"']\n\n\t[title text="&tmp:const.flash.desktop.NativeApplication.nativeApplication.applicationDescriptor.filename +'  ver '+ tmp:const.flash.desktop.NativeApplication.nativeApplication.applicationDescriptor.version"]\n\n\t空気《え あ》小説《のべる》[r]\n\tばい\u3000ふぁみべぇ[r]\n[r]\n\tクリックで更新確認[r]\n\tするよー[p][er]\n\n\t[lay layer=upd fn="update" visible=true left=86 top=86]\n[update_check url="http://ugainovel.ddo.jp/ans/ver.xml" config_fn="update.xml"]\n\t何かあれば[r]\n\t通知します。[r]\n[r][r][r][r]\n\t数秒経っても無反応なら更新はありません。\n*loop\n[l]\n[jump label=*loop]\n`;
 	const {aToken, len} = grm.resolveScript(sScr);
 
 	expect(len).toBe(58);
@@ -253,7 +252,7 @@ it('testAnalyzeScript_bug150603_4', ()=> {
 it('test_let_expansion_0_cr', ()=> {
 	const sScr = '&text=1+2=int\n[tcy t="!!"] あ。/\nあ。/';
 	const {aToken, len} = grm.resolveScript(sScr);
-	let ch = '';
+	let ch: string;
 
 	expect(len).toBe(6);
 	expect(aToken[0]).toBe('&text=1+2=int');
@@ -283,7 +282,7 @@ it('test_let_expansion_0_cr', ()=> {
 it('test_let_expansion_0_cr_spc', ()=> {
 	const sScr = '&text = 1 + 2 = int\t;';
 	const {aToken, len} = grm.resolveScript(sScr);
-	let ch = '';
+	let ch: string;
 
 	expect(len).toBe(2);
 	expect(aToken[0]).toBe('&text = 1 + 2 = int\t');
@@ -297,7 +296,7 @@ it('test_let_expansion_0_cr_spc', ()=> {
 it('test_let_expansion_0_cr_spc_var', ()=> {
 	const sScr = '&text = hA[#ar$BB#]\t;';
 	const {aToken, len} = grm.resolveScript(sScr);
-	let ch = '';
+	let ch: string;
 
 	expect(len).toBe(2);
 	expect(aToken[0]).toBe('&text = hA[#ar$BB#]\t');
@@ -311,7 +310,7 @@ it('test_let_expansion_0_cr_spc_var', ()=> {
 it('test_let_expansion_1_tab', ()=> {
 	const sScr = '&text=1+2=int\t;';
 	const {aToken, len} = grm.resolveScript(sScr);
-	let ch = '';
+	let ch: string;
 
 	expect(len).toBe(2);
 	expect(aToken[0]).toBe('&text=1+2=int\t');
@@ -325,7 +324,7 @@ it('test_let_expansion_1_tab', ()=> {
 it('test_let_expansion_1_tab_spc', ()=> {
 	const sScr = '&text = 1 + 2 = int\t;';
 	const {aToken, len} = grm.resolveScript(sScr);
-	let ch = '';
+	let ch: string;
 
 	expect(len).toBe(2);
 	expect(aToken[0]).toBe('&text = 1 + 2 = int\t');
@@ -339,7 +338,7 @@ it('test_let_expansion_1_tab_spc', ()=> {
 it('test_let_expansion_1_tab_spc_var', ()=> {
 	const sScr = '&text = hA[#ar$BB#]\t;';
 	const {aToken, len} = grm.resolveScript(sScr);
-	let ch = '';
+	let ch: string;
 
 	expect(len).toBe(2);
 	expect(aToken[0]).toBe('&text = hA[#ar$BB#]\t');
@@ -353,7 +352,7 @@ it('test_let_expansion_1_tab_spc_var', ()=> {
 	it('test_let_expansion_1_tab_spc_var2', ()=> {
 		const sScr = '&text = hA[#a;r$BB#]\t;';
 		const {aToken, len} = grm.resolveScript(sScr);
-		let ch = '';
+		let ch: string;
 
 		expect(len).toBe(2);
 		expect(aToken[0]).toBe('&text = hA[#a;r$BB#]\t');
@@ -367,7 +366,7 @@ it('test_let_expansion_1_tab_spc_var', ()=> {
 it('test_let_expansion_2_spc', ()=> {
 	const sScr = '&text=1+2=int ;';
 	const {aToken, len} = grm.resolveScript(sScr);
-	let ch = '';
+	let ch: string;
 
 	expect(len).toBe(2);
 	expect(aToken[0]).toBe('&text=1+2=int ');
@@ -381,7 +380,7 @@ it('test_let_expansion_2_spc', ()=> {
 it('test_let_expansion_2_spc2', ()=> {
 	const sScr = '&text=1+2=int  ;';
 	const {aToken, len} = grm.resolveScript(sScr);
-	let ch = '';
+	let ch: string;
 
 	expect(len).toBe(2);
 	expect(aToken[0]).toBe('&text=1+2=int  ');
@@ -395,7 +394,7 @@ it('test_let_expansion_2_spc2', ()=> {
 it('test_let_expansion_3_comment', ()=> {
 	const sScr = '&text=1+2=int\t; [tcy t="!!"]';
 	const {aToken, len} = grm.resolveScript(sScr);
-	let ch = '';
+	let ch: string;
 
 	expect(len).toBe(2);
 	expect(aToken[0]).toBe('&text=1+2=int\t');
@@ -409,7 +408,7 @@ it('test_let_expansion_3_comment', ()=> {
 it('test_let_expansion_3_comment2', ()=> {
 	const sScr = '&text=1+2=int\t\t; [tcy t="!!"]';
 	const {aToken, len} = grm.resolveScript(sScr);
-	let ch = '';
+	let ch: string;
 
 	expect(len).toBe(2);
 	expect(aToken[0]).toBe('&text=1+2=int\t\t');
@@ -423,7 +422,7 @@ it('test_let_expansion_3_comment2', ()=> {
 it('test_let_expansion_4_OperatorEq', ()=> {
 	const sScr = '&text=1+2 == null\t\t; [tcy t="!!"]';
 	const {aToken, len} = grm.resolveScript(sScr);
-	let ch = '';
+	let ch: string;
 
 	expect(len).toBe(2);
 	expect(aToken[0]).toBe('&text=1+2 == null\t\t');
@@ -437,7 +436,7 @@ it('test_let_expansion_4_OperatorEq', ()=> {
 it('test_let_expansion_4_OperatorNotEq', ()=> {
 	const sScr = '&text=1+2 != null\t\t; [tcy t="!!"]';
 	const {aToken, len} = grm.resolveScript(sScr);
-	let ch = '';
+	let ch: string;
 
 	expect(len).toBe(2);
 	expect(aToken[0]).toBe('&text=1+2 != null\t\t');
@@ -451,7 +450,7 @@ it('test_let_expansion_4_OperatorNotEq', ()=> {
 it('test_let_bug_20120321s_aira', ()=> {
 	const sScr = `&&'tex'+0 = 1+2\t;[tcy t='!!']`;
 	const {aToken, len} = grm.resolveScript(sScr);
-	let ch = '';
+	let ch: string;
 
 	expect(len).toBe(2);
 	expect(aToken[0]).toBe(`&&'tex'+0 = 1+2\t`);
@@ -466,7 +465,7 @@ it('test_let_bug_20120321s_aira', ()=> {
 it('test_ch_expansion_0_cr', ()=> {
 	const sScr = '&test&\n[tcy t="!!"]';
 	const {aToken, len} = grm.resolveScript(sScr);
-	let ch = '';
+	let ch: string;
 
 	expect(len).toBe(3);
 	expect(aToken[0]).toBe('&test&');
@@ -484,7 +483,7 @@ it('test_ch_expansion_0_cr', ()=> {
 it('test_ch_expansion_0_cr_spc', ()=> {
 	const sScr = '&test cr spc&\n[tcy t="!!"]';
 	const {aToken, len} = grm.resolveScript(sScr);
-	let ch = '';
+	let ch: string;
 
 	expect(len).toBe(3);
 	expect(aToken[0]).toBe('&test cr spc&');
@@ -502,7 +501,7 @@ it('test_ch_expansion_0_cr_spc', ()=> {
 it('test_ch_expansion_0_cr_spc_var', ()=> {
 	const sScr = '&test hA[#ar$BB#]&\n[tcy t="!!"]';
 	const {aToken, len} = grm.resolveScript(sScr);
-	let ch = '';
+	let ch: string;
 
 	expect(len).toBe(3);
 	expect(aToken[0]).toBe('&test hA[#ar$BB#]&');
@@ -520,7 +519,7 @@ it('test_ch_expansion_0_cr_spc_var', ()=> {
 it('test_ch_expansion_1_tab', ()=> {
 	const sScr = '&test&\t[tcy t="!!"]';
 	const {aToken, len} = grm.resolveScript(sScr);
-	let ch = '';
+	let ch: string;
 
 	expect(len).toBe(3);
 	expect(aToken[0]).toBe('&test&');
@@ -538,7 +537,7 @@ it('test_ch_expansion_1_tab', ()=> {
 it('test_ch_expansion_1_tab_spc', ()=> {
 	const sScr = '&test tab spc&\t[tcy t="!!"]';
 	const {aToken, len} = grm.resolveScript(sScr);
-	let ch = '';
+	let ch: string;
 
 	expect(len).toBe(3);
 	expect(aToken[0]).toBe('&test tab spc&');
@@ -556,7 +555,7 @@ it('test_ch_expansion_1_tab_spc', ()=> {
 it('test_ch_expansion_1_tab_spc_var', ()=> {
 	const sScr = '&test hA[#ar$BB#]&\t[tcy t="!!"]';
 	const {aToken, len} = grm.resolveScript(sScr);
-	let ch = '';
+	let ch: string;
 
 	expect(len).toBe(3);
 	expect(aToken[0]).toBe('&test hA[#ar$BB#]&');
@@ -574,7 +573,7 @@ it('test_ch_expansion_1_tab_spc_var', ()=> {
 it('test_ch_expansion_2_spc', ()=> {
 	const sScr = '&test& [tcy t="!!"]';
 	const {aToken, len} = grm.resolveScript(sScr);
-	let ch = '';
+	let ch: string;
 
 	expect(len).toBe(3);
 	expect(aToken[0]).toBe('&test&');
@@ -592,7 +591,7 @@ it('test_ch_expansion_2_spc', ()=> {
 it('test_ch_expansion_2_spc2', ()=> {
 	const sScr = '&test&  [tcy t="!!"]';
 	const {aToken, len} = grm.resolveScript(sScr);
-	let ch = '';
+	let ch: string;
 
 	expect(len).toBe(3);
 	expect(aToken[0]).toBe('&test&');
@@ -610,7 +609,7 @@ it('test_ch_expansion_2_spc2', ()=> {
 it('test_ch_expansion_2_comment', ()=> {
 	const sScr = '&test&\t; [tcy t="!!"]';
 	const {aToken, len} = grm.resolveScript(sScr);
-	let ch = '';
+	let ch: string;
 
 	expect(len).toBe(3);
 	expect(aToken[0]).toBe('&test&');
@@ -628,7 +627,7 @@ it('test_ch_expansion_2_comment', ()=> {
 it('test_ch_expansion_miss_0', ()=> {
 	const sScr = '&te\nst&\n[tcy t="!!"]';
 	const {aToken, len} = grm.resolveScript(sScr);
-	let ch = '';
+	let ch: string;
 
 	expect(len).toBe(5);
 	expect(aToken[0]).toBe('&te');
@@ -654,7 +653,7 @@ it('test_ch_expansion_miss_0', ()=> {
 it('test_ch_expansion_miss_1', ()=> {
 	const sScr = '&te\n\tst&\n[tcy t="!!"]';
 	const {aToken, len} = grm.resolveScript(sScr);
-	let ch = '';
+	let ch: string;
 
 	expect(len).toBe(6);
 	expect(aToken[0]).toBe('&te');
@@ -685,7 +684,7 @@ it('test_ch_expansion_miss_1', ()=> {
 it('test_let_bug_20140606_comment_in_str', ()=> {
 	const sScr = `&st_hv='back;'\t\t; [tcy t="!!"]`;
 	const {aToken, len} = grm.resolveScript(sScr);
-	let ch = '';
+	let ch: string;
 
 	expect(len).toBe(2);
 	expect(aToken[0]).toBe(`&st_hv='back;'\t\t`);
@@ -702,7 +701,7 @@ it('test_let_bug_20140606_comment_in_str', ()=> {
 it('test_char2macro_0', ()=> {
 	const sScr = '[tcy t="!!"] あ。/\nあ。/';
 	const {aToken, len} = grm.resolveScript(sScr);
-	let ch = '';
+	let ch: string;
 
 	expect(len).toBe(4);
 	expect(aToken[0]).toBe('[tcy t="!!"]');
@@ -1073,7 +1072,7 @@ it('test_let_ml_1', ()=> {
 ]
 [endlet_ml]`;
 	const {aToken, len} = grm.resolveScript(sScr);
-	let ch = '';
+	let ch: string;
 
 	expect(len).toBe(3);
 	expect(aToken[0]).toBe('[let_ml name=ml]');
@@ -1106,7 +1105,7 @@ it('test_let_ml_2', ()=> {
 }
 [endlet_ml]`;
 	const {aToken, len} = grm.resolveScript(sScr);
-	let ch = '';
+	let ch: string;
 
 	expect(len).toBe(3);
 	expect(aToken[0]).toBe('[let_ml name=const.db]');
@@ -1189,7 +1188,7 @@ it('test_let_ml_2023/04/06 [let_ml]の[if]はさまない', ()=> {
 	}
 [endlet_ml]`;
 	const {aToken, len} = grm.resolveScript(sScr);
-	let ch = '';
+	let ch: string;
 
 	expect(len).toBe(3);
 	expect(aToken[0]).toBe('[let_ml name=dicUI]');
@@ -1225,7 +1224,7 @@ it('test_let_ml_2023/04/06 [let_ml]の[if]はさみ', ()=> {
 [endlet_ml]
 	[endif]`;
 	const {aToken, len} = grm.resolveScript(sScr);
-	let ch = '';
+	let ch: string;
 
 	expect(len).toBe(8);
 	expect(aToken[0]).toBe('[if exp=true]');
@@ -1411,7 +1410,6 @@ it('test_mth_splitAmpersand_err0', ()=> {
 		throw new Error('Error:ccc');
 	}
 	catch (s) {
-		// eslint-disable-next-line jest/no-conditional-expect
 		expect(s).toBe('「&計算」書式では「=」指定が一つか二つ必要です');
 	}
 });
@@ -1421,7 +1419,6 @@ it('test_mth_splitAmpersand_err1', ()=> {
 		throw new Error('Error:ccc');
 	}
 	catch (s) {
-		// eslint-disable-next-line jest/no-conditional-expect
 		expect(s).toBe('「&計算」書式では「&」指定が不要です');
 	}
 });

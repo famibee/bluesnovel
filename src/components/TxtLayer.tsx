@@ -1,3 +1,5 @@
+// 添字や直前の条件で値があると分かる所に `!` を使う（本家と同じく許す）
+/* eslint-disable @typescript-eslint/no-non-null-assertion */
 /* ***** BEGIN LICENSE BLOCK *****
 	Copyright (c) 2024-2026 Famibee (famibee.blog38.fc2.com)
 
@@ -204,15 +206,15 @@ export default function TxtLayer({cmn: {styChild, isDesignMode}, sty, nm, isFore
 	//	コンテナのx/y・変形が本文・ボタン双方へ自動で伝播する。分家もそれに倣い、レイヤの外形は
 	//	ベースに集約してボタン箱の実の親にする。詳細refactor-candidates.md）
 	const styBoxBase: CSSProperties = natBPic && (! ('width' in sty) || ! ('height' in sty))
-		? {...sty, ...('width' in sty ? {} : {width: `${String(natBPic.w)}px`}),
-			...('height' in sty ? {} : {height: `${String(natBPic.h)}px`})}
+		? {...sty, ...'width' in sty ? {} : {width: `${String(natBPic.w)}px`},
+			...'height' in sty ? {} : {height: `${String(natBPic.h)}px`}}
 		: sty;
 	// [lay pl=/pr=/pt=/pb=]。指定された辺だけ既定のCSS padding（16px）を上書きする（文字表示側）
 	const styPad: CSSProperties = {
-		...(pl !== undefined ? {paddingLeft: `${String(pl)}px`} : {}),
-		...(pr !== undefined ? {paddingRight: `${String(pr)}px`} : {}),
-		...(pt !== undefined ? {paddingTop: `${String(pt)}px`} : {}),
-		...(pb !== undefined ? {paddingBottom: `${String(pb)}px`} : {}),
+		...pl !== undefined ? {paddingLeft: `${String(pl)}px`} : {},
+		...pr !== undefined ? {paddingRight: `${String(pr)}px`} : {},
+		...pt !== undefined ? {paddingTop: `${String(pt)}px`} : {},
+		...pb !== undefined ? {paddingBottom: `${String(pb)}px`} : {},
 	};
 
 	// 1文字ずつの文字送り演出（Web Animations API、文字ごとにdelayをずらして順に再生）
@@ -294,7 +296,7 @@ export default function TxtLayer({cmn: {styChild, isDesignMode}, sty, nm, isFore
 			if (chSty.wait <= 0) {sp.style.display = 'none'; return}	// 本家 #clearText:745 と同じ即時
 			const {keyframes, options} = chStyleAnimOut(chSty);
 			// join:false は待たずに一斉、join:true は出現時と同じ順送り（本家 #clearText:748）
-			anims.push(sp.animate(keyframes, {...options, delay: chSty.join ? (oldDelays[i] ?? 0) : 0}));
+			anims.push(sp.animate(keyframes, {...options, delay: chSty.join ? oldDelays[i] ?? 0 : 0}));
 		});
 		if (anims.length === 0) {ghost.remove(); return}	// 全部 wait=0＝待つものが無い
 
@@ -308,7 +310,7 @@ export default function TxtLayer({cmn: {styChild, isDesignMode}, sty, nm, isFore
 
 	// 文字詰め（本家 TxtLayer.ts:480 #fncFFSStyle）。**1文字ずつ当てる**必要があるのは
 	//	noffsで「この文字だけ詰めない」と外せる仕様のため（全角空白は本家も常に除く）
-	const reNoffs = useMemo(()=> new RegExp(`[　${noffs ?? ''}]`), [noffs]);	// 「詰めない文字」集合（全角空白＋noffs）。文字ごとの再コンパイルを避ける
+	const reNoffs = useMemo(()=> new RegExp(`[\u3000${noffs ?? ''}]`), [noffs]);	// 「詰めない文字」集合（全角空白＋noffs）。文字ごとの再コンパイルを避ける
 	const fncFfs = useCallback((c: string)=> {
 		if (! ffs) return '';
 		return reNoffs.test(c) ? '' : ffs;
@@ -535,11 +537,11 @@ export default function TxtLayer({cmn: {styChild, isDesignMode}, sty, nm, isFore
 	const wantWaitEl = isFore && ! isReadBack && ! isTyping && wait !== null && wait.nm === nm;
 	// マーカー画像を実際に描くのは[l]/[p]だけ（[waitclick]は本家どおりマーカーなし）。
 	//	[l]/[p]でも visible=false（テンプレの[plc visible=false]）なら描かない（本家 Reading.ts:498/518）
-	const showWaitMark = wantWaitEl && wait!.kind !== 'waitclick' && ! wait!.noMark;
+	const showWaitMark = wantWaitEl && wait.kind !== 'waitclick' && ! wait.noMark;
 	// 実際に見た目のマークを描くか。本家はbreakline/breakpage素材がプロジェクトに無ければ
 	//	breakLine/breakPageを空実装のまま（本家 LayerMng.ts:159-168,318-319）にする＝何も描かない。
 	//	素材未指定時に絵文字で代替していた旧表示は本家の見た目と食い違うため廃止（2026-08-23）
-	const hasVisibleMark = showWaitMark && (!! waitSheet || (!! waitSrc && ! isWaitSheet));
+	const hasVisibleMark = showWaitMark && (!! waitSheet || !! waitSrc && ! isWaitSheet);
 	// フォーカスの輪へ登録するか（todo.md「本文で左右キーでシステムボタンにフォーカスが移った後、
 	//	本文に戻れず読み進められなくなる」不具合対応）。[enable_event enabled=false]の間は
 	//	クリックも受けないレイヤなので、BtnLayer.tsxと同じ理由でフォーカス対象からも外す
@@ -644,6 +646,7 @@ export default function TxtLayer({cmn: {styChild, isDesignMode}, sty, nm, isFore
 			top: `${String(padIn.t + (break_fixed_top ?? 0))}px`,
 		} : {},
 		...wait?.x !== undefined || wait?.y !== undefined
+			// eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- 型の上では不要だが、実行時の備えに残す
 			? {translate: `${String(wait?.x ?? 0)}px ${String(wait?.y ?? 0)}px`} : {},
 	};
 	// [button]タグでこの文字レイヤ（UIコンテナ）に乗せたボタン群のボックス。
@@ -748,7 +751,7 @@ export default function TxtLayer({cmn: {styChild, isDesignMode}, sty, nm, isFore
 			枠画像は左上を原点にそのままの大きさで置く（本家もレイヤ左上に等倍で置き、
 			文字表示領域のサイズを画像に合わせる）。b_alphaは画像・単色どちらにも効かせたいので、
 			画像のときは要素のopacityではなく擬似要素で敷いて透過させる */
-		background-color: ${noBox || b_src ? 'transparent' : `rgba(${r}, ${g}, ${b}, ${bAlpha})`};
+		background-color: ${noBox || b_src ? 'transparent' : `rgba(${String(r)}, ${String(g)}, ${String(b)}, ${String(bAlpha)})`};
 		border: none;
 		${b_src ? `
 		&::before {
@@ -758,7 +761,7 @@ export default function TxtLayer({cmn: {styChild, isDesignMode}, sty, nm, isFore
 			background-image: url(${JSON.stringify(b_src)});
 			background-repeat: no-repeat;
 			background-position: left top;
-			opacity: ${bAlpha};
+			opacity: ${String(bAlpha)};
 			pointer-events: none;
 			z-index: -1;
 		}` : ''}
@@ -890,7 +893,7 @@ export default function TxtLayer({cmn: {styChild, isDesignMode}, sty, nm, isFore
 					// existsBreakpageが無ければ空実装のまま＝呼ばれても何も描かれない）
 					: waitSheet ? <span className={aniSpriteClass(waitSheet)}/>
 					: waitSrc && ! isWaitSheet ? <img src={waitSrc} style={{verticalAlign: 'text-bottom',
-						...wait!.width !== undefined || wait!.height !== undefined
+						...wait.width !== undefined || wait.height !== undefined
 							? {width: '100%', height: '100%'} : {}}}/>
 					: null
 				}</span>}
@@ -913,8 +916,8 @@ export default function TxtLayer({cmn: {styChild, isDesignMode}, sty, nm, isFore
 			keepRatio={false}
 			onResize={({target: {style}, width, height, drag: {transform}})=> {
 				evt(style, transform);
-				style.width = `${width}px`;
-				style.height = `${height}px`;
+				style.width = `${String(width)}px`;
+				style.height = `${String(height)}px`;
 			}}
 
 			/* rotatable */
@@ -965,7 +968,7 @@ function mkKinCh(aCh: readonly T_CH[]): {kc: T_KIN_CH[]; idx: number[]; sub: num
 		const afterBr = i > 0 && aCh[i -1]!.c === '\n';
 		const chars = Array.from(ch.c);
 		chars.forEach((c1, ci)=> {
-			kc.push({ch: c1, ...(afterBr && ci === 0 ? {afterBr: true as const} : {})});
+			kc.push({ch: c1, ...afterBr && ci === 0 ? {afterBr: true as const} : {}});
 			idx.push(i);
 			sub.push(chars.length > 1 ? ci : -1);
 		});
@@ -1005,7 +1008,7 @@ function applyKinsoku(el: HTMLSpanElement, cache: readonly HTMLSpanElement[], aC
 	//	（最後の1文字にも「次に置いたらはみ出すか」の判定材料を与える）。測定後は必ず取り除き、
 	//	文字出現演出やcache/childNodes数の前提（呼び出し元）には一切関与させない。
 	//	中身はダミーの全角スペースではなく、可能なら「実際に次へ表示される1文字」（呼び出し元が
-	//	store.nextChHintから渡す。先読みできない場合は' 'にフォールバック）を使う。
+	//	store.nextChHintから渡す。先読みできない場合はEM SPACE（U+2003）にフォールバック）を使う。
 	//	空白のままだと次に続く文字が禁則対象記号だった場合に判定が食い違い、[l]再開後に
 	//	折り返し位置がズレて見える不具合になる（src/docs/text-rendering.md
 	//	「[l]境界をまたぐ禁則ズレ」参照）
@@ -1051,7 +1054,7 @@ function applyKinsoku(el: HTMLSpanElement, cache: readonly HTMLSpanElement[], aC
 	//	新規追加時点で先付けすると古い判定のまま残る／新しく先頭になった側に付け忘れる、
 	//	の両方が起きていた）。禁則処理（上のtry節）はtop（縦書きの列内位置）だけを見ており
 	//	marginの影響を受けないので、折返し結果が確定した後にここでまとめて設定し直せる
-	cache.forEach(outer=> outer.style.marginBlockStart = '');
+	cache.forEach(outer=> {outer.style.marginBlockStart = ''});
 	el.querySelectorAll(':scope > br').forEach(br=> {
 		const outer = br.nextElementSibling as HTMLElement | null;
 		const rt = outer?.querySelector('rt');
@@ -1249,7 +1252,7 @@ function mkLink(el: HTMLElement, lnk: T_LNK, sty: string, rt: HTMLElement | unde
 	let group = hLnkGroup.get(lnk);
 	if (! group) {group = {members: [], hoverCnt: 0}; hLnkGroup.set(lnk, group)}
 	const g = group;
-	g.members.push({el, sty, rSty, ...(rt !== undefined ? {rt} : {})});
+	g.members.push({el, sty, rSty, ...rt !== undefined ? {rt} : {}});
 
 	// ツールチップ（[link hint=…]）とstyle_hover。どちらも「区間のどこかに」乗っている間だけ
 	//	効果音（本家 EventMng.ts:465-491、[button]と同じ形。enabled=falseの間は
@@ -1317,5 +1320,5 @@ function mkLink(el: HTMLElement, lnk: T_LNK, sty: string, rt: HTMLElement | unde
 //	使われない）のフォールバック
 function rgbOf(b_color?: number): {r: number; g: number; b: number} {
 	if (b_color === undefined) return {r: 127, g: 255, b: 212};
-	return {r: (b_color >> 16) & 0xFF, g: (b_color >> 8) & 0xFF, b: b_color & 0xFF};
+	return {r: b_color >> 16 & 0xFF, g: b_color >> 8 & 0xFF, b: b_color & 0xFF};
 }

@@ -1,3 +1,5 @@
+// bunの型では .rejects の戻り値がPromiseでないが、実際は await が要る
+/* eslint-disable @typescript-eslint/await-thenable */
 /* ***** BEGIN LICENSE BLOCK *****
 	Copyright (c) 2026-2026 Famibee (famibee.blog38.fc2.com)
 
@@ -64,11 +66,11 @@ const mkSys = (crypto: boolean, d: T_PLAY_DATA)=> {
 	const aSaved: T_DATA4VARI_TRANSPORT[] = [];
 	const sys: T_SaveStore = {
 		crypto,
-		enc			: async tx=> `enc:${tx}`,
-		dec			: async (_ext, tx)=> tx.replace(/^enc:/, ''),
-		storeLoad	: async ()=> undefined,
-		storeFlush	: async (_ns, o)=> {aSaved.push(o)},
-		playData	: {export: async ()=> {}, import: async ()=> d},
+		enc			: tx=> Promise.resolve(`enc:${tx}`),
+		dec			: (_ext, tx)=> Promise.resolve(tx.replace(/^enc:/, '')),
+		storeLoad	: ()=> Promise.resolve(undefined),
+		storeFlush	: (_ns, o)=> {aSaved.push(o); return Promise.resolve()},
+		playData	: {export: async ()=> { /* 何もしない */ }, import: ()=> Promise.resolve(d)},
 	};
 	return {sys, aSaved};
 };
@@ -80,7 +82,7 @@ it('import_spdTakesStoreAndFiles', async ()=> {
 	await sm.load();
 	const o = await sm.import();
 	expect(o.storage).toEqual({'userdata:/1/pic.png': PNG});
-	expect(o.mark).toEqual(DATA.mark as never);
+	expect(o.mark).toEqual(<never>DATA.mark);
 });
 
 it('import_cryptoSpdDecryptsEachField', async ()=> {
@@ -89,7 +91,7 @@ it('import_cryptoSpdDecryptsEachField', async ()=> {
 		{sys: enc(DATA.sys), mark: enc(DATA.mark), kidoku: enc({}), storage: enc({})}), files: {}});
 	const sm = new SaveMng(sys, 'prj');
 	await sm.load();
-	expect((await sm.import()).mark).toEqual(DATA.mark as never);
+	expect((await sm.import()).mark).toEqual(<never>DATA.mark);
 });
 
 it('import_rejectsOtherProject', async ()=> {

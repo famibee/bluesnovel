@@ -13,6 +13,7 @@
 import {ScriptEngine, type T_ENGINE_ACTION} from '../src/ts/ScriptEngine';
 
 import {expect, it} from 'bun:test';
+import {must} from './must';
 
 
 function acts(src: string): T_ENGINE_ACTION[] {return new ScriptEngine('t1', src).step()}
@@ -36,15 +37,15 @@ it('addFrame_pushesAndStops', ()=> {
 
 it('addFrame_sty', ()=> {
 	// 書かれた属性だけを持つ（[lay]と同じ流儀）。既定値の穴埋めはFrameMng側
-	const a = acts('[add_frame id=f src=s visible=false x=10 y=20 width=400 height=200 alpha=0.5][s]')
-		.find(v=> v.t === 'addFrame') as Extract<T_ENGINE_ACTION, {t: 'addFrame'}>;
+	const a = must(acts('[add_frame id=f src=s visible=false x=10 y=20 width=400 height=200 alpha=0.5][s]')
+		.find(v=> v.t === 'addFrame'));
 	expect(a.sty).toEqual({visible: false, x: 10, y: 20, width: 400, height: 200, alpha: 0.5});
 });
 
 it('addFrame_bColorIsRawCss', ()=> {
 	// b_colorは本家同様CSSの色をそのまま渡す（レイヤのb_colorが0xRRGGBBなのとは別物）
-	const a = acts(`[add_frame id=f src=s b_color='#fff']` + '[s]')
-		.find(v=> v.t === 'addFrame') as Extract<T_ENGINE_ACTION, {t: 'addFrame'}>;
+	const a = must(acts(`[add_frame id=f src=s b_color='#fff'][s]`)
+		.find(v=> v.t === 'addFrame'));
 	expect(a.sty).toEqual({b_color: '#fff'});
 });
 

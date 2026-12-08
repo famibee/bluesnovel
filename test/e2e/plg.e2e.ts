@@ -35,7 +35,7 @@ test('addLayClsで登録したプラグインレイヤーが実DOMへ現れ、[l
 	await expect.poll(async ()=> ctn.textContent()).toBe(JSON.stringify({layer: 'x', foo: 'bar', left: '10'}));
 
 	// 共通の見た目（[lay left=10]）は箱（components/Layer.tsx）にも効く
-	const left = await page.locator('#skynovel [data-page="fore"] [data-lay="x"]').evaluate(e=> (e as HTMLElement).style.left);
+	const left = await page.locator('#skynovel [data-page="fore"] [data-lay="x"]').evaluate(e=> (<HTMLElement>e).style.left);
 	expect(left).toBe('10px');
 
 	// [lay layer=x dmy_wait=true]：[lay]のisWait対応。DmyLayer.lay()がtrueを返した直後は

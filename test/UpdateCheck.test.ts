@@ -1,3 +1,5 @@
+// bunの型では .rejects・.resolves の戻り値がPromiseでないが、実際は await が要る
+/* eslint-disable @typescript-eslint/await-thenable */
 /* ***** BEGIN LICENSE BLOCK *****
 	Copyright (c) 2026-2026 Famibee (famibee.blog38.fc2.com)
 
@@ -17,7 +19,7 @@ import {afterEach, expect, it, mock, spyOn} from 'bun:test';
 // 既定のfetchAbが返す4バイトの0のsha512（base64）
 const SHA4 = '7C1XaR2bLUAYKsVlAyBUt9eEupaxi8tb4LtOcOP7BB7/WCyK9m7lAlZTnyGB1/nlNifAGJ2n51pNXvEOqTsgsw==';
 
-function muteErr() {return spyOn(console, 'error').mockImplementation(()=> {})}
+function muteErr() {return spyOn(console, 'error').mockImplementation(()=> { /* 何もしない */ })}
 afterEach(()=> {mock.restore()});
 
 
@@ -34,19 +36,19 @@ function mkDeps(over: Partial<T_UpdateCheckDeps> = {}): T_UpdateCheckDeps & {
 	const aMbo: T_MessageBoxOptions[] = [];
 	const aNavigateTo: string[] = [];
 	const {
-		fetchText	: fetchTextImpl	= async ()=> ({ok: false, txt: ''}),
-		fetchAb		: fetchAbImpl	= async ()=> ({ok: true, ab: new ArrayBuffer(4)}),
-		showMessageBox	: showMessageBoxImpl	= async ()=> ({response: 0}),
-		existsSync	: existsSyncImpl	= async ()=> false,	// 既定：upd_url.json 無し
-		readFile	: readFileImpl	= async ()=> '',
-		dec		: decImpl	= async (_ext, tx)=> tx,
+		fetchText	: fetchTextImpl	= ()=> Promise.resolve({ok: false, txt: ''}),
+		fetchAb		: fetchAbImpl	= ()=> Promise.resolve({ok: true, ab: new ArrayBuffer(4)}),
+		showMessageBox	: showMessageBoxImpl	= ()=> Promise.resolve({response: 0}),
+		existsSync	: existsSyncImpl	= ()=> Promise.resolve(false),	// 既定：upd_url.json 無し
+		readFile	: readFileImpl	= ()=> Promise.resolve(''),
+		dec		: decImpl	= (_ext, tx)=> Promise.resolve(tx),
 		...restOver
 	} = over;
 	return {
 		aFetchText, aFetchAb, aWriteFile, aMbo, aNavigateTo,
 		fetchText	: async u=> {aFetchText.push(u); return fetchTextImpl(u)},
 		fetchAb		: async u=> {aFetchAb.push(u); return fetchAbImpl(u)},
-		writeFile	: async (path, data)=> {aWriteFile.push({path, len: data.byteLength})},
+		writeFile	: (path, data)=> {aWriteFile.push({path, len: data.byteLength}); return Promise.resolve()},
 		showMessageBox	: async o=> {aMbo.push(structuredClone(o)); return showMessageBoxImpl(o)},
 		existsSync	: existsSyncImpl,
 		readFile	: readFileImpl,
@@ -75,7 +77,7 @@ const IDX_JSON_MATCH = JSON.stringify({
 
 it('_index.jsonが取れて自機種向けファイルがあれば、確認→ダウンロード→完了の順に進む', async ()=> {
 	const deps = mkDeps({
-		fetchText: async _u=> ({ok: true, txt: IDX_JSON_MATCH}),
+		fetchText: _u=> Promise.resolve({ok: true, txt: IDX_JSON_MATCH}),
 	});
 	await updateCheck('https://example.com/upd/', deps);
 
@@ -90,7 +92,7 @@ it('_index.jsonが取れて自機種向けファイルがあれば、確認→�
 
 it('ダウンロードした中身がsha512と違えば、保存せず例外にし、完了とも表示しない', async ()=> {
 	const bad = IDX_JSON_MATCH.replace(SHA4, SHA4.slice(0, -4) +'AAAA');
-	const deps = mkDeps({fetchText: async _u=> ({ok: true, txt: bad})});
+	const deps = mkDeps({fetchText: _u=> Promise.resolve({ok: true, txt: bad})});
 	await expect(updateCheck('https://example.com/upd/', deps)).rejects.toMatch(/sha512.*file=app-2\.0\.0-arm64\.dmg/);
 
 	expect(deps.aWriteFile).toEqual([]);
@@ -99,7 +101,7 @@ it('ダウンロードした中身がsha512と違えば、保存せず例外に�
 
 it('.ymlにsha512が無ければ、ダウンロードせず例外にする', async ()=> {
 	const deps = mkDeps({
-		fetchText: async u=> u.endsWith('_index.json') ? {ok: false, txt: ''} : {ok: true, txt: 'version: 3.0.0\npath: app-3.0.0-arm64.dmg\n'},
+		fetchText: u=> Promise.resolve(u.endsWith('_index.json') ? {ok: false, txt: ''} : {ok: true, txt: 'version: 3.0.0\npath: app-3.0.0-arm64.dmg\n'}),
 	});
 	await expect(updateCheck('https://example.com/upd/', deps)).rejects.toMatch(/sha512/);
 	expect(deps.aFetchAb).toEqual([]);
@@ -108,7 +110,7 @@ it('.ymlにsha512が無ければ、ダウンロードせず例外にする', asy
 it('バージョンが同じなら何もしない', async ()=> {
 	const deps = mkDeps({
 		appVersion	: '2.0.0',
-		fetchText	: async _u=> ({ok: true, txt: IDX_JSON_MATCH}),
+		fetchText	: _u=> Promise.resolve({ok: true, txt: IDX_JSON_MATCH}),
 	});
 	await updateCheck('https://example.com/upd/', deps);
 
@@ -119,8 +121,8 @@ it('バージョンが同じなら何もしない', async ()=> {
 
 it('確認ダイアログでCancelされたらダウンロードしない', async ()=> {
 	const deps = mkDeps({
-		fetchText		: async _u=> ({ok: true, txt: IDX_JSON_MATCH}),
-		showMessageBox	: async _o=> ({response: 1}),	// Cancel
+		fetchText		: _u=> Promise.resolve({ok: true, txt: IDX_JSON_MATCH}),
+		showMessageBox	: _o=> Promise.resolve({response: 1}),	// Cancel
 	});
 	await updateCheck('https://example.com/upd/', deps);
 
@@ -136,7 +138,7 @@ it('自機種向けファイルが無ければ同OSの全ファイルをまと�
 		win32_x64	: {path: 'app-2.0.0-win.exe', size: 1, sha512: SHA4, cn: 'CN=b'},
 	});
 	const deps = mkDeps({
-		fetchText: async _u=> ({ok: true, txt: idx}),
+		fetchText: _u=> Promise.resolve({ok: true, txt: idx}),
 	});
 	await updateCheck('https://example.com/upd/', deps);
 
@@ -150,9 +152,9 @@ it('自機種向けファイルが無ければ同OSの全ファイルをまと�
 it('_index.jsonが無ければ.ymlへフォールバックする（Mac版はlatest-mac.yml）', async ()=> {
 	const yml = `version: 3.0.0\npath: app-3.0.0-arm64.dmg\nsha512: ${SHA4}\n`;
 	const deps = mkDeps({
-		fetchText: async u=> u.endsWith('_index.json')
+		fetchText: u=> Promise.resolve(u.endsWith('_index.json')
 			? {ok: false, txt: ''}
-			: {ok: true, txt: yml},
+			: {ok: true, txt: yml}),
 	});
 	await updateCheck('https://example.com/upd/', deps);
 
@@ -169,9 +171,9 @@ it('.ymlもMac以外ならlatest.ymlを見る', async ()=> {
 		isMac		: false,
 		platform	: 'win32',
 		arch		: 'x64',
-		fetchText	: async u=> u.endsWith('_index.json')
+		fetchText	: u=> Promise.resolve(u.endsWith('_index.json')
 			? {ok: false, txt: ''}
-			: {ok: true, txt: yml},
+			: {ok: true, txt: yml}),
 	});
 	await updateCheck('https://example.com/upd/', deps);
 
@@ -180,7 +182,7 @@ it('.ymlもMac以外ならlatest.ymlを見る', async ()=> {
 
 it('.ymlも無ければdebugLogがfalseなら黙って終わる', async ()=> {
 	const deps = mkDeps({
-		fetchText: async ()=> ({ok: false, txt: ''}),
+		fetchText: ()=> Promise.resolve({ok: false, txt: ''}),
 	});
 	await updateCheck('https://example.com/upd/', deps);	// throwしない
 	expect(deps.aMbo).toEqual([]);
@@ -189,16 +191,16 @@ it('.ymlも無ければdebugLogがfalseなら黙って終わる', async ()=> {
 it('.ymlも無くdebugLogがtrueならthrowする', async ()=> {
 	const deps = mkDeps({
 		debugLog	: true,
-		fetchText	: async ()=> ({ok: false, txt: ''}),
+		fetchText	: ()=> Promise.resolve({ok: false, txt: ''}),
 	});
 	await expect(updateCheck('https://example.com/upd/', deps)).rejects.toBe('[update_check] .ymlが見つかりません');
 });
 
 it('upd_url.jsonがあればシナリオ指定のurlより優先して使う', async ()=> {
 	const deps = mkDeps({
-		fetchText	: async _u=> ({ok: true, txt: IDX_JSON_MATCH}),
-		existsSync	: async _p=> true,
-		readFile	: async _p=> JSON.stringify({url: 'https://override.example.com/upd/'}),
+		fetchText	: _u=> Promise.resolve({ok: true, txt: IDX_JSON_MATCH}),
+		existsSync	: _p=> Promise.resolve(true),
+		readFile	: _p=> Promise.resolve(JSON.stringify({url: 'https://override.example.com/upd/'})),
 	});
 	await updateCheck('https://example.com/upd/', deps);
 
@@ -209,9 +211,9 @@ it('upd_url.jsonがあればシナリオ指定のurlより優先して使う', a
 it('upd_url.jsonのurlが末尾/無しなら不正として既定urlへフォールバックする', async ()=> {
 	const spyErr = muteErr();
 	const deps = mkDeps({
-		fetchText	: async _u=> ({ok: true, txt: IDX_JSON_MATCH}),
-		existsSync	: async _p=> true,
-		readFile	: async _p=> JSON.stringify({url: 'https://override.example.com/upd'}),
+		fetchText	: _u=> Promise.resolve({ok: true, txt: IDX_JSON_MATCH}),
+		existsSync	: _p=> Promise.resolve(true),
+		readFile	: _p=> Promise.resolve(JSON.stringify({url: 'https://override.example.com/upd'})),
 	});
 	await updateCheck('https://example.com/upd/', deps);
 
@@ -221,8 +223,8 @@ it('upd_url.jsonのurlが末尾/無しなら不正として既定urlへフォー
 
 it('upd_url.jsonが無ければ既定urlのまま進む', async ()=> {
 	const deps = mkDeps({
-		fetchText	: async _u=> ({ok: true, txt: IDX_JSON_MATCH}),
-		existsSync	: async _p=> false,
+		fetchText	: _u=> Promise.resolve({ok: true, txt: IDX_JSON_MATCH}),
+		existsSync	: _p=> Promise.resolve(false),
 	});
 	await updateCheck('https://example.com/upd/', deps);
 
@@ -232,9 +234,9 @@ it('upd_url.jsonが無ければ既定urlのまま進む', async ()=> {
 it('upd_url.jsonの読込・復号に失敗しても既定urlへフォールバックする', async ()=> {
 	const spyErr = muteErr();
 	const deps = mkDeps({
-		fetchText	: async _u=> ({ok: true, txt: IDX_JSON_MATCH}),
-		existsSync	: async _p=> true,
-		readFile	: async _p=> {throw new Error('read error')},
+		fetchText	: _u=> Promise.resolve({ok: true, txt: IDX_JSON_MATCH}),
+		existsSync	: _p=> Promise.resolve(true),
+		readFile	: _p=> Promise.reject(new Error('read error')),
 	});
 	await updateCheck('https://example.com/upd/', deps);	// throwしない
 
@@ -245,7 +247,7 @@ it('upd_url.jsonの読込・復号に失敗しても既定urlへフォールバ�
 it('パッチサーバーに接続できない（fetchTextが例外）場合は親切なメッセージのダイアログを1つ出す', async ()=> {
 	const spyErr = muteErr();
 	const deps = mkDeps({
-		fetchText: async ()=> { throw new TypeError('fetch failed') },
+		fetchText: ()=> Promise.reject(new TypeError('fetch failed')),
 	});
 	await updateCheck('https://example.com/upd/', deps);	// throwしない
 
@@ -259,7 +261,7 @@ it('パッチサーバーに接続できない（fetchTextが例外）場合は�
 it('パッチサーバーに接続できない場合、homepageがあれば案内文に含める', async ()=> {
 	const spyErr = muteErr();
 	const deps = mkDeps({
-		fetchText: async ()=> { throw new TypeError('fetch failed') },
+		fetchText: ()=> Promise.reject(new TypeError('fetch failed')),
 		homepage: 'https://example.com/game/',
 	});
 	await updateCheck('https://example.com/upd/', deps);
@@ -271,7 +273,7 @@ it('パッチサーバーに接続できない場合、homepageがあれば案�
 it('パッチサーバーに接続できない場合、pubUrlが無ければサイトを開くか確認しない', async ()=> {
 	const spyErr = muteErr();
 	const deps = mkDeps({
-		fetchText: async ()=> { throw new TypeError('fetch failed') },
+		fetchText: ()=> Promise.reject(new TypeError('fetch failed')),
 	});
 	await updateCheck('https://example.com/upd/', deps);
 
@@ -283,7 +285,7 @@ it('パッチサーバーに接続できない場合、pubUrlが無ければサ�
 it('パッチサーバーに接続できない場合、pubUrlがあればサイトを開くか確認しOKならnavigateToを呼ぶ', async ()=> {
 	const spyErr = muteErr();
 	const deps = mkDeps({
-		fetchText: async ()=> { throw new TypeError('fetch failed') },
+		fetchText: ()=> Promise.reject(new TypeError('fetch failed')),
 		pubUrl	: 'https://example.com/publisher/',
 	});
 	await updateCheck('https://example.com/upd/', deps);
@@ -298,9 +300,9 @@ it('パッチサーバーに接続できない場合、pubUrlがあればサイ�
 it('サイトを開くか確認してCancelされたらnavigateToを呼ばない', async ()=> {
 	const spyErr = muteErr();
 	const deps = mkDeps({
-		fetchText: async ()=> { throw new TypeError('fetch failed') },
+		fetchText: ()=> Promise.reject(new TypeError('fetch failed')),
 		pubUrl	: 'https://example.com/publisher/',
-		showMessageBox: async o=> ({response: o.buttons.length > 1 ? 1 : 0}),	// サイト確認だけCancel
+		showMessageBox: o=> Promise.resolve({response: o.buttons.length > 1 ? 1 : 0}),	// サイト確認だけCancel
 	});
 	await updateCheck('https://example.com/upd/', deps);
 
@@ -317,8 +319,8 @@ it('ダウンロードに失敗したら完了と表示しない（機種不一�
 	const deps = mkDeps({
 		platform	: 'darwin',
 		arch		: 'arm64',	// key(darwin_arm64)には無い＝一覧経路
-		fetchText	: async _u=> ({ok: true, txt: idx}),
-		fetchAb		: async _u=> ({ok: false, ab: new ArrayBuffer(0)}),
+		fetchText	: _u=> Promise.resolve({ok: true, txt: idx}),
+		fetchAb		: _u=> Promise.resolve({ok: false, ab: new ArrayBuffer(0)}),
 	});
 	await expect(updateCheck('https://example.com/upd/', deps)).rejects.toContain('アプリファイルが見つかりません');
 
@@ -334,8 +336,8 @@ it('同OSの一覧確認でCancelされたら1つもダウンロードしない'
 		darwin_x64	: {path: 'app-2.0.0-x64.dmg', size: 1, sha512: SHA4, cn: 'CN=a'},
 	});
 	const deps = mkDeps({
-		fetchText	: async _u=> ({ok: true, txt: idx}),
-		showMessageBox	: async o=> ({response: o.message.startsWith('CPU') ? 1 : 0}),
+		fetchText	: _u=> Promise.resolve({ok: true, txt: idx}),
+		showMessageBox	: o=> Promise.resolve({response: o.message.startsWith('CPU') ? 1 : 0}),
 	});
 	await updateCheck('https://example.com/upd/', deps);
 

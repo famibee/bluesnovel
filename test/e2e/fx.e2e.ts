@@ -21,6 +21,7 @@
 import {expect, test} from '@playwright/test';
 import type {Page} from '@playwright/test';
 import {SEL_FORE, gotoSn, mesStr, pressKey, pressKeyToWaitMark, snap} from './snPage';
+import {must} from '../must';
 
 test.beforeEach(async ({page})=> {await gotoSn(page, 'fx')});
 
@@ -54,26 +55,26 @@ test('[add_fx] で <img> が WebGL <canvas> に替わり、[clear_fx] で戻る'
 	await pressKeyToWaitMark(page, 'Space');
 	expect(await mesStr(page)).toBe('wave');
 	await expect.poll(async ()=> draw(page)).toBe('canvas');
-	const a1 = (await afx(page))!;
+	const a1 = must(await afx(page));
 	expect(a1).toHaveLength(1);
 	// 無名 [add_fx] は store の chgFx が #fxN をレイヤスコープで採番（ANIMATION_RESEARCH.md §7）
 	expect(a1[0]).toMatchObject({name: '#fx1', fx: 'wave', time: 0, speed: 1});
 	// プリセット固有パラメータ（既定は H_FX_DEF、上書きは属性どおり）
-	expect(a1[0]!.params).toMatchObject({amp: 10, freq: 3});
+	expect(must(a1[0]).params).toMatchObject({amp: 10, freq: 3});
 
 	// [add_fx layer=base name=rgb fx=rgbShift shift=12]：同レイヤの aFx へ積む
 	await pressKeyToWaitMark(page, 'Space');
 	expect(await mesStr(page)).toBe('wave+rgb');
-	const a2 = (await afx(page))!;
+	const a2 = must(await afx(page));
 	expect(a2).toHaveLength(2);
 	expect(a2[1]).toMatchObject({name: 'rgb', fx: 'rgbShift'});
-	expect(a2[1]!.params).toMatchObject({shift: 12});
+	expect(must(a2[1]).params).toMatchObject({shift: 12});
 	await expect.poll(async ()=> draw(page)).toBe('canvas');
 
 	// [clear_fx layer=base name=rgb]：name 指定は同名だけ剥がす
 	await pressKeyToWaitMark(page, 'Space');
 	expect(await mesStr(page)).toBe('waveのみ');
-	const a3 = (await afx(page))!;
+	const a3 = must(await afx(page));
 	expect(a3).toHaveLength(1);
 	expect(a3[0]).toMatchObject({fx: 'wave'});
 	await expect.poll(async ()=> draw(page)).toBe('canvas');	// 無名 wave が残るので canvas のまま
@@ -90,13 +91,13 @@ test('構成切替で fx canvas を作り直さない＝一瞬消えない（バ
 	expect(await mesStr(page)).toBe('wave');
 	await expect.poll(async ()=> draw(page)).toBe('canvas');
 	// この canvas 要素に印を付ける。構成が変わっても作り直されなければ印は残る
-	await page.locator(`${LAY} canvas`).evaluate((c: any)=> {c.__fxMark = 1});
+	await page.locator(`${LAY} canvas`).evaluate(c=> {Object.assign(c, {__fxMark: 1})});
 
 	for (const mes of ['wave+rgb', 'waveのみ']) {
 		await pressKeyToWaitMark(page, 'Space');
 		expect(await mesStr(page)).toBe(mes);
 		expect(await baseImg.count()).toBe(1);			// 基本 <img> は在り続ける
-		expect(await page.locator(`${LAY} canvas`).evaluate((c: any)=> c.__fxMark)).toBe(1);	// 同じ canvas 要素
+		expect(await page.locator(`${LAY} canvas`).evaluate(c=> (<{__fxMark?: number}><unknown>c).__fxMark)).toBe(1);	// 同じ canvas 要素
 	}
 });
 
@@ -105,14 +106,14 @@ test('[add_fx page=both] は表裏どちらの base にも積まれる', async (
 	expect(await mesStr(page)).toBe('both');
 
 	// 表：直前までの無名 wave（#fx1）＋ page=both の both
-	const fore = (await afx(page))!;
+	const fore = must(await afx(page));
 	expect(fore.map(f=> f.name)).toEqual(['#fx1', 'both']);
 
 	// 裏：page=both で複製された both だけ（表だけに積んだ無名 wave は来ない）
-	const back = (await afx(page, true))!;
+	const back = must(await afx(page, true));
 	expect(back).toHaveLength(1);
 	expect(back[0]).toMatchObject({name: 'both', fx: 'wave'});
-	expect(back[0]!.params).toMatchObject({amp: 4});
+	expect(must(back[0]).params).toMatchObject({amp: 4});
 });
 
 test('[clear_lay] は aFx も落とす（A_LAY_STY_KEY 経由）', async ({page})=> {
@@ -124,7 +125,7 @@ test('[clear_lay] は aFx も落とす（A_LAY_STY_KEY 経由）', async ({page}
 	await expect.poll(async ()=> draw(page)).toBe('img');
 
 	// 裏ページ（page=fore の [clear_lay] は触らない）には both が残っている
-	const back = (await afx(page, true))!;
+	const back = must(await afx(page, true));
 	expect(back.map(f=> f.name)).toEqual(['both']);
 });
 
@@ -132,7 +133,7 @@ test('[add_fx time=] の one-shot 記述子も aFx に載る（撤去は [clear_
 	for (let i = 0; i < 6; ++i) await pressKeyToWaitMark(page, 'Space');	// 「oneshot」まで
 	expect(await mesStr(page)).toBe('oneshot');
 
-	const a = (await afx(page))!;
+	const a = must(await afx(page));
 	expect(a).toHaveLength(1);
 	expect(a[0]).toMatchObject({fx: 'rgbShift', time: 1500});
 	await expect.poll(async ()=> draw(page)).toBe('canvas');
@@ -160,12 +161,12 @@ test('[pause_fx]/[resume_fx] は記述子の enabled を反転する', async ({p
 	for (let i = 0; i < 9; ++i) await pressKeyToWaitMark(page, 'Space');	// 「pause_fx」まで（途中 wait_fx で 400ms 待つ）
 	expect(await mesStr(page)).toBe('pause_fx');
 	// [add_fx name=p] のあと [pause_fx layer=base name=p]
-	expect((await afx(page))!.find(f=> f.name === 'p')).toMatchObject({fx: 'wave', enabled: false});
+	expect(must(await afx(page)).find(f=> f.name === 'p')).toMatchObject({fx: 'wave', enabled: false});
 	await expect.poll(async ()=> draw(page)).toBe('canvas');	// enabled=false でも <canvas> のまま（記述子は残る）
 
 	await pressKeyToWaitMark(page, 'Space');	// [resume_fx layer=base]
 	expect(await mesStr(page)).toBe('resume_fx');
-	expect((await afx(page))!.find(f=> f.name === 'p')).toMatchObject({enabled: true});
+	expect(must(await afx(page)).find(f=> f.name === 'p')).toMatchObject({enabled: true});
 });
 
 test('[def_fx] で定義した GLSL を [add_fx fx=] で描く（本体は aFx に焼かれない）', async ({page})=> {
@@ -175,7 +176,7 @@ test('[def_fx] で定義した GLSL を [add_fx fx=] で描く（本体は aFx �
 	// [clear_fx] → [def_fx name=pulse glsl="…"] → [add_fx name=g fx=pulse] → [er]def_fx[l]
 	await pressKeyToWaitMark(page, 'Space');
 	expect(await mesStr(page)).toBe('def_fx');
-	const g = (await afx(page))!.find(f=> f.name === 'g')!;
+	const g = must(must(await afx(page)).find(f=> f.name === 'g'));
 	expect(g).toMatchObject({fx: 'pulse', enabled: true});
 	expect(g).not.toHaveProperty('glsl');	// GLSL 本体は記述子（＝[save] 対象）に載らない
 	await expect.poll(async ()=> draw(page)).toBe('canvas');	// コンパイル成功で <canvas>（失敗なら console.error だけ出て絵は出ない）
@@ -204,7 +205,7 @@ test('fx 合成が間に合うまで（canvas 未 ready）は DOM face を残す
 	//	一瞬消える」（アニメ png シート face を持つ立ち絵に [add_fx] した初回。2 回目以降は
 	//	キャッシュで顕在化しない）。ゲートを基本 <img> と同じ hideForFx（fxOn かつ canvas ready）へ。
 	//	ここでは FxRunner チャンクの応答を遅らせて「合成中」の窓を確実に開く
-	let release = ()=> {};
+	let release = ()=> { /* 何もしない */ };
 	const gate = new Promise<void>(r=> {release = r});	// 全マッチ要求がこの1つを待つ
 	await page.route(/FxRunner|fxPresets/, async route=> {
 		await gate;
@@ -246,10 +247,10 @@ test('天候・花火プリセット snow / rain / fireworks が 3 本重ねて�
 	for (let i = 0; i < 14; ++i) await pressKeyToWaitMark(page, 'Space');	// 「trans後」まで
 	await pressKey(page, 'Space');	// [clear_fx]→[add_fx snow]→[add_fx rain]→[add_fx fireworks]→[er]天候[s]
 	await expect.poll(async ()=> mesStr(page)).toBe('天候');
-	const a = (await afx(page))!;
+	const a = must(await afx(page));
 	expect(a.map(f=> f.fx)).toEqual(['snow', 'rain', 'fireworks']);
-	expect(a[1]!.params).toMatchObject({amp: 2});
-	expect(a[2]!.params).toMatchObject({amp: 1, freq: 1, p1: 0.25, p2: -0.35});	// 組み込み既定＋p2=横位置
+	expect(must(a[1]).params).toMatchObject({amp: 2});
+	expect(must(a[2]).params).toMatchObject({amp: 1, freq: 1, p1: 0.25, p2: -0.35});	// 組み込み既定＋p2=横位置
 	await expect.poll(async ()=> draw(page)).toBe('canvas');	// 3 パスとも compile 成功で <canvas>（失敗なら絵が出ない。color の uniform vec3・p2 の横バイアスも含む）
 	await expect.poll(()=> canvasRunning(SEL_FORE)(page)).toBe('1');	// 常時ゆらぎ＝回り続ける
 });
@@ -328,7 +329,7 @@ test('[add_fx fx=blur loop=false] は keep 既定 true・one-shot 自然経過�
 	await pressKey(page, 'Space');	// [clear_fx]→[lay]→[add_fx name=bl fx=blur loop=false time=300]→[er]blur[l]
 	await expect.poll(async ()=> mesStr(page)).toBe('blur');
 
-	const bl0 = (await afx(page))!.find(f=> f.name === 'bl')!;
+	const bl0 = must(must(await afx(page)).find(f=> f.name === 'bl'));
 	//	組み込みで loop=false の尺（H_FX_BUILTIN_DURATION.blur=800）は time= 明示が上書き。keep は既定 true
 	expect(bl0).toMatchObject({fx: 'blur', time: 300, speed: 1, keep: true});
 	expect(bl0.params).toMatchObject({amp: 8});
@@ -347,7 +348,7 @@ test('[add_fx fx=blur reverse=true] は完了済み blur の後でも「今か�
 	await pressKey(page, 'Space');	// [clear_fx]→[add_fx name=blr fx=blur loop=false time=2000 reverse=true]→[er]blur_reverse[l]
 	await expect.poll(async ()=> mesStr(page)).toBe('blur_reverse');
 
-	const blr = (await afx(page))!.find(f=> f.name === 'blr')!;
+	const blr = must(must(await afx(page)).find(f=> f.name === 'blr'));
 	expect(blr).toMatchObject({fx: 'blur', time: 2000, reverse: true, keep: true});
 	expect(blr).not.toHaveProperty('done');	// 直前の完了済み blur のタイムラインを引き継いでいない
 	await expect.poll(async ()=> draw(page)).toBe('canvas');
@@ -363,7 +364,7 @@ test('色ランプ preset（grayscale / sepia / negative / tint）が 4 本重�
 	await pressKey(page, 'Space');	// [clear_fx]→gs grayscale／sp sepia amp=0.7／ng negative amp=0.5／tn tint color=0x3366ff→[er]color_fx[s]
 	await expect.poll(async ()=> mesStr(page)).toBe('color_fx');
 
-	const a = (await afx(page))!;
+	const a = must(await afx(page));
 	expect(a.map(f=> f.fx)).toEqual(['grayscale', 'sepia', 'negative', 'tint']);
 	expect(a[0]).toMatchObject({fx: 'grayscale', time: 300, keep: true, params: {amp: 1}});
 	expect(a[1]).toMatchObject({fx: 'sepia', time: 300, keep: true, params: {amp: 0.7}});

@@ -13,6 +13,7 @@
 
 import {SysWeb} from '../../../src/web';
 import {useStore} from '../../../src/store/store';
+import {must} from '../../must';
 
 // ?prj=basic / ?prj=button でシナリオ（プロジェクトフォルダ）を切り替える。
 //	SysBase.loaded() が読むのは常に main（ScriptMng.load('main') 固定）なので、
@@ -52,6 +53,7 @@ function freezeRaf() {
 //	src/側は一切変更せず、ブラウザAPIそのものを計装して覗く方式
 let gainNodeCount = 0;
 const aGain: GainNode[] = [];	// sndvol.e2e.ts用：作られたGainNodeの現在値を読む
+// eslint-disable-next-line @typescript-eslint/unbound-method -- 差し替えた側で.call()する
 const origCreateGain = AudioContext.prototype.createGain;
 AudioContext.prototype.createGain = function(this: AudioContext) {
 	++gainNodeCount;
@@ -65,8 +67,8 @@ AudioContext.prototype.createGain = function(this: AudioContext) {
 //	sn_gallery/index.html（内蔵スクリプトビューア）と同じ。src/側は無改変
 const dumpSet: string[] = [];
 const dumpBreak: {ln: number; col: number; goto: boolean}[] = [];
-(globalThis as any).set_ed = (txt: string)=> {dumpSet.push(txt)};
-(globalThis as any).break_ed = (ln: number, col: number, goto: boolean)=> {dumpBreak.push({ln, col, goto})};
+globalThis.set_ed = (txt: string)=> {dumpSet.push(txt)};
+globalThis.break_ed = (ln: number, col: number, goto: boolean)=> {dumpBreak.push({ln, col, goto})};
 
 // ?prj=plg だけ本家互換プラグイン機構（SysBase.#initPlg()/addLayCls）の疎通確認用ダミープラグインを注入
 const hPlg = isCrypto ? {snsys_pre: await import('./snsys_pre')}
@@ -78,15 +80,18 @@ const sys = new SysWeb(hPlg, {cur: `/test/e2e/app/prj_${prj}/`, crypto: isCrypto
 //	持たず書き込みがすぐ済むので、addInitScriptで__holdImportを立てた時だけ偽物を差し込む。
 //	loaded()はqueueMicrotask後なので、ここで足せば起動時の読み込みから使われる
 let releaseImport: (()=> void) | undefined;
-if ((globalThis as any).__holdImport) {
-	const nop = async ()=> {};
-	(sys as any).userFiles = {load: async ()=> ({}), put: nop, commit: nop, revert: nop, copy: nop, remove: nop,
-		replace: ()=> new Promise<void>(re=> {releaseImport = re})};
+if (globalThis.__holdImport) {
+	const nop = async ()=> { /* 何もしない */ };
+	Object.assign(sys, {userFiles: {load: ()=> Promise.resolve({}), put: nop, commit: nop, revert: nop, copy: nop, remove: nop,
+		replace: ()=> new Promise<void>(re=> {releaseImport = re})}});
 }
 
 // isAutoPending: オート読み・既読スキップが次の停止点へ本当に落ち着いたか（waitIdle参照）。
 //	scrMngはloaded()完了後にしか生えないので都度sys.scrMngを引き直す（キャッシュしない）
-(globalThis as any).__sn = {store: useStore, freezeRaf, gainNodeCount: ()=> gainNodeCount, gainValues: ()=> aGain.map(g=> g.gain.value),
+globalThis.must = must;
+globalThis.__sn = {
+	store: <typeof globalThis.__sn.store><unknown>useStore,	// テスト用の型で見せる（globals.d.ts）
+	freezeRaf, gainNodeCount: ()=> gainNodeCount, gainValues: ()=> aGain.map(g=> g.gain.value),
 	isAutoPending: ()=> sys.scrMng?.isAutoPending ?? false,
 	getVal: (nm: string)=> sys.scrMng?.getVal(nm, undefined),
 	isImportHeld: ()=> releaseImport !== undefined, releaseImport: ()=> releaseImport?.(),

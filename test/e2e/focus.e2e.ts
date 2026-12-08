@@ -37,11 +37,11 @@ const focused = (page: Page)=> page.evaluate(()=> {
 	const a = document.activeElement;
 	if (a instanceof HTMLIFrameElement) {
 		const b = a.contentDocument?.activeElement;
-		return b && b !== a.contentDocument?.body ? `frm:${b.id}` : '(frame)';
+		return b && b !== a.contentDocument.body ? `frm:${b.id}` : '(frame)';
 	}
 	if (! a || a === document.body) return '(none)';
-	if ((a as HTMLElement).dataset.waitFocus !== undefined) return 'wait-marker';
-	return `btn:${a.textContent ?? ''}`;
+	if ((<HTMLElement>a).dataset.waitFocus !== undefined) return 'wait-marker';
+	return `btn:${a.textContent}`;
 });
 
 // [set_focus]の並ぶところまで進める
@@ -184,8 +184,8 @@ const focusNext = async (page: Page, n: number)=> {
 	}
 };
 const frameInputValue = (page: Page, id: string)=> page.evaluate(id=> {
-	const f = document.querySelector('iframe') as HTMLIFrameElement | null;
-	return (f?.contentDocument?.getElementById(id) as HTMLInputElement | null)?.value ?? '';
+	const f = document.querySelector('iframe');
+	return (<HTMLInputElement | null>f?.contentDocument?.getElementById(id))?.value ?? '';
 }, id);
 
 test('range操作：実キーボードは二重処理されず、合成イベント（ゲームパッド由来）でもstepUp/Downする', async ({page})=> {
@@ -217,13 +217,13 @@ test('ゲームパッド由来のtext操作でカーソルが動く', async ({pa
 	await expect.poll(async ()=> focused(page), {timeout: 5_000}).toBe('frm:text1');
 
 	const selStart = ()=> page.evaluate(()=> {
-		const f = document.querySelector('iframe') as HTMLIFrameElement | null;
-		return (f?.contentDocument?.getElementById('text1') as HTMLInputElement | null)?.selectionStart;
+		const f = document.querySelector('iframe');
+		return (<HTMLInputElement | null>f?.contentDocument?.getElementById('text1'))?.selectionStart;
 	});
 	// フォーカス直後のカーソル位置はブラウザ依存（全選択等）なので、明示的に中間位置へ置いてから確かめる
 	await page.evaluate(()=> {
-		const f = document.querySelector('iframe') as HTMLIFrameElement | null;
-		(f?.contentDocument?.getElementById('text1') as HTMLInputElement | null)?.setSelectionRange(3, 3);
+		const f = document.querySelector('iframe');
+		(<HTMLInputElement | null>f?.contentDocument?.getElementById('text1'))?.setSelectionRange(3, 3);
 	});
 	await dispatchKey(page, 'ArrowUp');
 	await expect.poll(selStart, {timeout: 5_000}).toBe(2);
@@ -244,8 +244,8 @@ test('ゲームパッド由来のEnterでラジオ・チェックボックスが
 	await expect.poll(async ()=> focused(page), {timeout: 5_000}).toBe('frm:radio_grp');
 
 	const radioChecked = (id: string)=> page.evaluate(id=> {
-		const f = document.querySelector('iframe') as HTMLIFrameElement | null;
-		return (f?.contentDocument?.getElementById(id) as HTMLInputElement | null)?.checked;
+		const f = document.querySelector('iframe');
+		return (<HTMLInputElement | null>f?.contentDocument?.getElementById(id))?.checked;
 	}, id);
 	expect(await radioChecked('radio1')).toBe(true);
 	await dispatchKey(page, 'ArrowDown');
@@ -269,7 +269,7 @@ test('フレーム内div（button/aでない要素）もEnterでクリック相�
 	await expect.poll(async ()=> focused(page), {timeout: 5_000}).toBe('frm:thumb1');
 
 	const thumbText = ()=> page.evaluate(()=> {
-		const f = document.querySelector('iframe') as HTMLIFrameElement | null;
+		const f = document.querySelector('iframe');
 		return f?.contentDocument?.getElementById('thumb1')?.textContent ?? '';
 	});
 	expect(await thumbText()).toBe('THUMB');
@@ -281,7 +281,7 @@ test('フレーム内div（button/aでない要素）もEnterでクリック相�
 
 	// リセットしてゲームパッド由来（合成イベント）も確認
 	await page.evaluate(()=> {
-		const f = document.querySelector('iframe') as HTMLIFrameElement | null;
+		const f = document.querySelector('iframe');
 		const el = f?.contentDocument?.getElementById('thumb1');
 		if (el) el.textContent = 'THUMB';
 	});

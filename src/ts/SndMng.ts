@@ -92,10 +92,10 @@ export class SndMng {
 		return p;
 	}
 
-	readonly #hBuf: {[buf: string]: SndBuf} = Object.create(null);
+	readonly #hBuf = <{[buf: string]: SndBuf}>Object.create(null);
 	// [ws]/[wl]の待ち合わせ。バッファごとに1件だけ（本家のReading.beginProcと違い多重登録は想定しない。
 	//	ScriptMng側が同時に複数の[ws]を同じbufへ発行しない前提＝待ち中は#runStep()がstopで止まる）
-	readonly #hWaitCb: {[buf: string]: () => void} = Object.create(null);
+	readonly #hWaitCb = <{[buf: string]: () => void}>Object.create(null);
 
 	// 再生開始。onStopは明示停止・自然終了どちらでも必ず1回呼ばれる後始末フック
 	//	（ScriptMng側がtmp:const.sn.sound.<buf>.playingを倒すのに使う。

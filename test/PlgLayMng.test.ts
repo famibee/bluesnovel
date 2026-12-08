@@ -15,6 +15,7 @@ import type {Layer, T_RecordPlayBack_lay} from '../src/sn/Layer';
 import {PlgLayMng, type T_RecordPlayBack_plgLay} from '../src/ts/PlgLayMng';
 
 import {afterEach, beforeEach, expect, it} from 'bun:test';
+import {must} from './must';
 
 
 // record()/playback()が実際に中身をやり取りできているかを見るため、layname以外に
@@ -30,7 +31,7 @@ class DmyLayer {
 	clearLay(): void { /* empty */ }
 	setActive(a: boolean): void {this.active = a; this.aActive.push(a)}
 	record(): T_RecordPlayBack_lay {return {name: this.layname, idx: 0, extra: this.extra}}
-	playback(h: T_RecordPlayBack_lay): void {this.extra = h.extra as string}
+	playback(h: T_RecordPlayBack_lay): void {this.extra = <string>h.extra}
 	copy(from: DmyLayer): void {this.extra = from.extra}
 	dump(): string {return ''}
 	destroy(): void {this.destroyed = true}
@@ -42,7 +43,7 @@ const aMade: DmyLayer[] = [];
 
 beforeEach(()=> {
 	aMade.length = 0;
-	addLayCls('dmy', ()=> {const l = new DmyLayer(); aMade.push(l); return l as unknown as Layer});
+	addLayCls('dmy', ()=> {const l = new DmyLayer(); aMade.push(l); return <Layer><unknown>l});
 });
 afterEach(()=> {
 	clearPlgLayCls();
@@ -66,14 +67,14 @@ it('playback_restoresContentIntoExistingLayer', ()=> {
 	const mng = new PlgLayMng();
 	mng.add('x', 'dmy');
 	const h = mng.record();
-	h.x!.fore.extra = 'restored-fore';
-	h.x!.back.extra = 'restored-back';
+	must(h.x).fore.extra = 'restored-fore';
+	must(h.x).back.extra = 'restored-back';
 
 	mng.playback(h, []);
 
 	const h2 = mng.record();
-	expect(h2.x!.fore.extra).toBe('restored-fore');
-	expect(h2.x!.back.extra).toBe('restored-back');
+	expect(must(h2.x).fore.extra).toBe('restored-fore');
+	expect(must(h2.x).back.extra).toBe('restored-back');
 });
 
 it('playback_reAddsLayerMissingFromCurrentState', ()=> {
@@ -86,9 +87,9 @@ it('playback_reAddsLayerMissingFromCurrentState', ()=> {
 	mng.playback(h, []);
 
 	const h2 = mng.record();
-	expect(h2.x!.cls).toBe('dmy');
-	expect(h2.x!.fore.extra).toBe('a');
-	expect(h2.x!.back.extra).toBe('b');
+	expect(must(h2.x).cls).toBe('dmy');
+	expect(must(h2.x).fore.extra).toBe('a');
+	expect(must(h2.x).back.extra).toBe('b');
 });
 
 it('playback_destroysLayerAbsentFromTargetMark', ()=> {
@@ -118,8 +119,8 @@ it('add時に現在の可視状態がsetActiveで伝わる（既定 foreIdx=0）
 	const mng = new PlgLayMng();
 	mng.add('x', 'dmy');
 	const [fore, back] = aMade;	// pageIdx 0, 1 の順で factory が呼ばれる
-	expect(fore!.active).toBe(true);	// foreIdx=0 なので pageIdx0 は可視
-	expect(back!.active).toBe(false);	// pageIdx1 は不可視
+	expect(must(fore).active).toBe(true);	// foreIdx=0 なので pageIdx0 は可視
+	expect(must(back).active).toBe(false);	// pageIdx1 は不可視
 });
 
 it('setPageStateでforeIdxを反転すると表裏のactiveが入れ替わる', ()=> {
@@ -128,13 +129,13 @@ it('setPageStateでforeIdxを反転すると表裏のactiveが入れ替わる', 
 	const [p0, p1] = aMade;
 
 	mng.setPageState(1, false);
-	expect(p0!.active).toBe(false);
-	expect(p1!.active).toBe(true);
+	expect(must(p0).active).toBe(false);
+	expect(must(p1).active).toBe(true);
 
 	// trans 中は両ページ可視
 	mng.setPageState(1, true);
-	expect(p0!.active).toBe(true);
-	expect(p1!.active).toBe(true);
+	expect(must(p0).active).toBe(true);
+	expect(must(p1).active).toBe(true);
 });
 
 it('finishTransはforeIdx反転後の不可視backをsetActive(false)する', ()=> {
@@ -144,8 +145,8 @@ it('finishTransはforeIdx反転後の不可視backをsetActive(false)する', ()
 
 	// oldForeIdx=0 で演出終了 → 新 foreIdx=1
 	mng.finishTrans(null, 0, []);
-	expect(p0!.active).toBe(false);	// 旧 fore＝新 back
-	expect(p1!.active).toBe(true);
+	expect(must(p0).active).toBe(false);	// 旧 fore＝新 back
+	expect(must(p1).active).toBe(true);
 });
 
 it('record_duringTrans_writesTheStateAfterTheTransition', ()=> {
@@ -155,8 +156,8 @@ it('record_duringTrans_writesTheStateAfterTheTransition', ()=> {
 	mng.add('y', 'dmy');
 	for (const [i, l] of aMade.entries()) l.extra = `v${String(i)}`;	// x:0 x:1 y:0 y:1
 	const h = mng.record({aLayNm: ['x'], oldForeIdx: 0});
-	expect([h.x!.fore.extra, h.x!.back.extra]).toEqual(['v1', 'v1']);
-	expect([h.y!.fore.extra, h.y!.back.extra]).toEqual(['v3', 'v2']);	// 対象外は表裏を入れ替える
+	expect([must(h.x).fore.extra, must(h.x).back.extra]).toEqual(['v1', 'v1']);
+	expect([must(h.y).fore.extra, must(h.y).back.extra]).toEqual(['v3', 'v2']);	// 対象外は表裏を入れ替える
 });
 
 it('finishTrans_keepsTheForeOfLayersOutOfTheTransition', ()=> {
@@ -167,6 +168,6 @@ it('finishTrans_keepsTheForeOfLayersOutOfTheTransition', ()=> {
 	for (const [i, l] of aMade.entries()) l.extra = `v${String(i)}`;
 	mng.finishTrans(['x'], 0, []);
 	const h = mng.record();
-	expect([h.x!.fore.extra, h.x!.back.extra]).toEqual(['v1', 'v1']);
-	expect([h.y!.fore.extra, h.y!.back.extra]).toEqual(['v3', 'v2']);
+	expect([must(h.x).fore.extra, must(h.x).back.extra]).toEqual(['v1', 'v1']);
+	expect([must(h.y).fore.extra, must(h.y).back.extra]).toEqual(['v3', 'v2']);
 });

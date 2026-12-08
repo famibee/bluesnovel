@@ -13,6 +13,7 @@
 import {ScriptEngine} from '../src/ts/ScriptEngine';
 
 import {expect, it} from 'bun:test';
+import {must} from './must';
 
 
 function run(src: string): ScriptEngine {
@@ -214,7 +215,7 @@ it('event_fireThenJump_movesExecution', ()=> {
 
 	const ev = se.beginEvent('click');
 	expect(ev).toBeDefined();
-	se.jumpToLabel(ev!.label);
+	se.jumpToLabel(must(ev).label);
 	expect(se.step().filter(v=> v.t === 'chgStr').at(-1)).toEqual({t: 'chgStr', nm: 'mes', page: 'fore', str: 'AB'});
 });
 
@@ -227,7 +228,7 @@ it('event_fireThenCall_returnsToStopPoint', ()=> {
 	expect(se.step().at(-1)).toEqual({t: 'stop', kind: 'l', key: 't1:3', nm: 'mes'});
 
 	const ev = se.beginEvent('click');
-	se.callToLabel(ev!.label);
+	se.callToLabel(must(ev).label);
 	expect(se.step().at(-1)).toEqual({t: 'stop', kind: 'l', key: 't1:3', nm: 'mes'});
 	expect(se.getVal('tmp:sn.eventLabel')).toBe('*a');
 	// [return]でコール元の予約表が書き戻される＝もう一度クリックできる

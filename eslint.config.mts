@@ -5,20 +5,16 @@ import {configs, parser, plugin} from 'typescript-eslint'
 import globals from 'globals'
 import plgImport from 'eslint-plugin-import'
 
-// ※現状このリポジトリのESLintは動かない（塩漬け）。typescript-eslintが
-//	TypeScript 7 非対応と明示的にthrowするため（issue #10940）。TS 7.1対応待ち。
-//	それでもこのファイルを置いておくのは、VSCode拡張のエラーが
-//	「設定ファイルが見つからない」から「typescript-eslintがTS 7非対応」へ変わり、
-//	本当の原因が出るようになるから。詳細は todo.md
+// typescript-eslint は TypeScript 7 に未対応（TS 7.1対応待ち。
+//	https://github.com/typescript-eslint/typescript-eslint/issues/10940 ）なので、package.json で
+//	`typescript` を TS 6 の API（@typescript/typescript6）に向け、型検査とビルドの TS 7 は
+//	別名の `@typescript/native` で入れている（本家と同じ）
 //
 // 本家 skynovel_esm/eslint.config.mts をほぼそのまま。相違は下記のみ
 //	・.tsx（React + @emotion/react のJSX）を対象に含める
 //	・ビルド成果物（dist/・dist_app/）とdocs/を globalIgnores する
 //		（本家と違いこちらは成果物をコミットしているので、放っておくと生成jsを延々と検査する）
-//	・テストランナはbun。`bun:test`からimportして使うのでjestのグローバルは要らないが、
-//		eslint-plugin-jest 自体は外せない。本家から無改変で持ってきた test/Grammar.test.ts に
-//		`eslint-disable-next-line jest/no-conditional-expect` が残っており、
-//		プラグイン未ロードだと「そんなルールは無い」と怒られるため
+//	・テストランナはbun。`bun:test`からimportして使う
 
 export default defineConfig([
 	globalIgnores([
@@ -132,6 +128,17 @@ export default defineConfig([
 			'no-unused-expressions': 'error',
 			'no-useless-call': 'error',
 			'no-useless-concat': 'error',
+		},
+	},
+	{
+		// JSXと紛れるので、.tsxは<T>x の書き方ができない（本家には.tsxが無い）
+		name: 'tsx',
+		files: ['{src,test}/**/*.tsx'],
+		rules: {
+			'@typescript-eslint/consistent-type-assertions': ['error', {
+				assertionStyle: 'as',
+				objectLiteralTypeAssertions: 'allow',
+			}],
 		},
 	},
 ]);

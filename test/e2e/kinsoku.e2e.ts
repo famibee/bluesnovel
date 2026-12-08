@@ -18,7 +18,7 @@ import {SEL_FORE, gotoSn, pressKey} from './snPage';
 // charsRef（本文の流し込み先）直下の子ノードを「文字」と「<br>」の並びで拾う
 const domRow = (page: import('@playwright/test').Page)=> page.$eval(
 	`${SEL_FORE} span[data-lay-txt="mes"] > span:first-child`,
-	el=> Array.from(el.childNodes).map(n=> n.nodeName === 'BR' ? '<br>' : (n.textContent ?? '')),
+	el=> Array.from(el.childNodes).map(n=> n.nodeName === 'BR' ? '<br>' : n.textContent ?? ''),
 );
 
 test.beforeEach(async ({page})=> {await gotoSn(page, 'kinsoku')});

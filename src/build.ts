@@ -134,10 +134,11 @@ void Promise.allSettled(aP).then(aRes=> {
 	//	types 条件で dist/ 側を指す。ここは status を見て終了コードに反映する
 	//	（この Promise.allSettled は例外を握り潰すので、プラグイン方式だと失敗が無言になる）
 	//	node_modules/.bin の実行ファイル名は OS や導入方法で違う（Windows の bun は tsc.cmd を
-	//	作らない）ので、本体のスクリプトを直接起動する。起動の失敗は status が null になる
+	//	作らない）ので、本体のスクリプトを直接起動する。起動の失敗は status が null になる。
+	//	`typescript` は typescript-eslint 用に TS 6 の API を指すので、TS 7 は別名の方を使う
 	const {status, error} = spawnSync(
 		process.execPath,
-		[`${ROOT}node_modules/typescript/bin/tsc`, '-p', `${ROOT}tsconfig.dts.json`],
+		[`${ROOT}node_modules/@typescript/native/bin/tsc`, '-p', `${ROOT}tsconfig.dts.json`],
 		{stdio: 'inherit'},
 	);
 	if (error) console.error(error);
@@ -149,14 +150,14 @@ void Promise.allSettled(aP).then(aRes=> {
 	//	（実例：2026-08-19 GSAP→motion移行後もdist/gsap.jsが残存。公開パッケージに死蔵93KBが
 	//	混入していた）。公開前に気付けるよう、どの.jsからも読み込まれていない.jsを一覧で警告する
 	//	（エラーにはしない＝動的importや誤検出の可能性があるため、最終判断は人が行う）
-	for (const [dir, aEntry] of [
+	for (const [dir, aEntry] of <const>[
 		[`${ROOT}dist`, ['web.js']],
 		[`${ROOT}dist_app`, ['app.js', 'appMain.js', 'preload.js']],
-	] as const) {
+	]) {
 		const aFile = readdirSync(dir).filter(f=> f.endsWith('.js'));
 		const aTxt = aFile.map(f=> readFileSync(`${dir}/${f}`, 'utf8'));
-		const aDead = aFile.filter((f, i)=> !(aEntry as readonly string[]).includes(f)
-			&& !aTxt.some((txt, j)=> j !== i && txt.includes(`/${f}"`)));
+		const aDead = aFile.filter((f, i)=> ! (<readonly string[]>aEntry).includes(f)
+			&& ! aTxt.some((txt, j)=> j !== i && txt.includes(`/${f}"`)));
 		if (aDead.length) console.warn(`[build] ${dir} に未参照の疑いがあるチャンク（要確認）: ${aDead.join(', ')}`);
 	}
 });

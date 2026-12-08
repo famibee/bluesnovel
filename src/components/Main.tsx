@@ -54,13 +54,13 @@ export function Main({arg, inited}: {arg: T_ARG, inited: ()=> void}) {
 	function procNext() {scrMng.go()}
 	useEffectOnce(()=> {
 		addTitle(sys.cfg.oCfg.book.title);
-		const hTag: T_HTag		= Object.create(null);	// タグ処理辞書
+		const hTag		= Object.create(null) as T_HTag;	// タグ処理辞書
 		scrMng.attachTsx(()=> heStage.dispatchEvent(new CustomEvent('ev_next', {})),
 			{...useStore.getState(), isTyping: ()=> isTypingRef.current}, hTag);
 
 		inited();
 
-		heStage.addEventListener('ev_next', procNext as EventListenerOrEventListenerObject);
+		heStage.addEventListener('ev_next', procNext);
 		return ()=> heStage.removeEventListener('ev_next', procNext);
 	});
 
@@ -220,7 +220,7 @@ export function Main({arg, inited}: {arg: T_ARG, inited: ()=> void}) {
 	return <Suspense fallback={<>Loading</>}>
 		<Stage arg={arg} next={next} prev={prev} onClick={onClick} onAuxClick={onAuxClick} />
 	</Suspense>;
-};
+}
 
 // マウスイベントの修飾キー前置（本家 EventMng.ts:355 #modKey4MouseEvent）。
 //	keyName()と違い「修飾キー自身か」の判定が要らない（押されたのはマウスなので）。
@@ -233,7 +233,7 @@ export function modKeyName(e: MouseEvent): string {
 }
 
 let isDesignMode = false;	// この形でないとちらつく
-export const setDesignMode = (b: boolean)=> isDesignMode = b;
+export const setDesignMode = (b: boolean)=> {isDesignMode = b};
 
 // 長押し・スワイプ判定の直後に発生するクリックを打ち消す共有フラグ
 //	（元は長押し専用のisLong/onLongだったが、スワイプ判定＝Stage.tsxのonPointerUpも

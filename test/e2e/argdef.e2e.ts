@@ -19,6 +19,7 @@
 
 import {expect, test} from '@playwright/test';
 import {SEL_FORE, gotoSn, pressKey} from './snPage';
+import {must} from '../must';
 
 test.beforeEach(async ({page})=> {await gotoSn(page, 'argdef')});
 
@@ -31,11 +32,11 @@ const IDENTITY = ['none', 'matrix(1, 0, 0, 1, 0, 0)'];
 //	距離を比べるときはその倍率で割る
 async function layBox(page: import('@playwright/test').Page, nm: string) {
 	return page.evaluate(nm=> {
-		const el = document.querySelector(`#skynovel [data-page="fore"] [data-lay="${nm}"]`)!;
+		const el = globalThis.must(document.querySelector(`#skynovel [data-page="fore"] [data-lay="${nm}"]`));
 		const b = el.getBoundingClientRect();
-		const st = document.querySelector('#skynovel [data-page="fore"]')!.getBoundingClientRect();
-		const inner = document.getElementById('skynovel')!.firstElementChild!;
-		const scale = st.width / (inner as HTMLElement).offsetWidth;
+		const st = globalThis.must(document.querySelector('#skynovel [data-page="fore"]')).getBoundingClientRect();
+		const inner = globalThis.must(globalThis.must(document.getElementById('skynovel')).firstElementChild);
+		const scale = st.width / (<HTMLElement>inner).offsetWidth;
 		return {
 			stage: {left: st.left, top: st.top, right: st.right, bottom: st.bottom,
 				width: st.width, height: st.height},
@@ -48,11 +49,11 @@ async function layBox(page: import('@playwright/test').Page, nm: string) {
 // レイヤ1枚分の算出値。left/topはステージ内箱からの相対で見る
 //	（ステージは窓に合わせて transform: scale されるので、絶対座標では比べられない）
 const layStyle = (nm: string)=> async (page: import('@playwright/test').Page)=> page.evaluate(nm=> {
-	const el = document.querySelector(`${'#skynovel [data-page="fore"]'} [data-lay="${nm}"]`);
+	const el = document.querySelector(`#skynovel [data-page="fore"] [data-lay="${nm}"]`);
 	if (! el) return null;
 	const cs = getComputedStyle(el);
 	const box = el.getBoundingClientRect();
-	const par = ((el as HTMLElement).offsetParent ?? el.parentElement)!.getBoundingClientRect();
+	const par = globalThis.must((<HTMLElement>el).offsetParent ?? el.parentElement).getBoundingClientRect();
 	return {
 		display		: cs.display,
 		visibility	: cs.visibility,
@@ -71,17 +72,17 @@ test('画像レイヤ：書かなかった表示属性の既定が本家と同�
 	expect(s).not.toBeNull();
 
 	// visible=true（本家 Layer.ts の既定）。styLay()はvisible=falseの時だけdisplay:noneを出す
-	expect(s!.display).not.toBe('none');
-	expect(s!.visibility).toBe('visible');
+	expect(must(s).display).not.toBe('none');
+	expect(must(s).visibility).toBe('visible');
 	// alpha=1（本家 argChk_Num(hArg,'alpha',1)）
-	expect(s!.opacity).toBe('1');
+	expect(must(s).opacity).toBe('1');
 	// rotation=0・scale_x/y=1（本家とも）。styLay()はこれらが未指定ならtransformを出さないが、
 	//	デザインモードのMoveable用の下地（Stage.tsx sty4Moveable）が恒等変換を書くので
 	//	算出値は 'none' ではなく単位行列になる。**見た目は等倍・無回転**で本家と同じ
-	expect(IDENTITY).toContain(s!.transform);
+	expect(IDENTITY).toContain(must(s).transform);
 	// blendmode=normal・フィルタ無し（[add_filter]未使用）
-	expect(s!.mixBlendMode).toBe('normal');
-	expect(s!.filter).toBe('none');
+	expect(must(s).mixBlendMode).toBe('normal');
+	expect(must(s).filter).toBe('none');
 });
 
 // [lay fn=…]で絵を出す画像レイヤは、位置属性（left/center/right/s_right/top/middle/bottom/
@@ -105,11 +106,11 @@ test('文字レイヤ：書かなかった表示属性の既定が本家と同�
 	const s = await layStyle('mes')(page);
 	expect(s).not.toBeNull();
 
-	expect(s!.display).not.toBe('none');
-	expect(s!.visibility).toBe('visible');
-	expect(s!.opacity).toBe('1');
-	expect(IDENTITY).toContain(s!.transform);
-	expect(s!.mixBlendMode).toBe('normal');
+	expect(must(s).display).not.toBe('none');
+	expect(must(s).visibility).toBe('visible');
+	expect(must(s).opacity).toBe('1');
+	expect(IDENTITY).toContain(must(s).transform);
+	expect(must(s).mixBlendMode).toBe('normal');
 });
 
 test('表示属性を書かなければストアにも入らない（埋めていないことの確認）', async ({page})=> {
@@ -119,9 +120,10 @@ test('表示属性を書かなければストアにも入らない（埋めて�
 	//	下端中央への自動配置（上のテスト参照。2026-08-23）でこの2つだけはエンジンが明示的に
 	//	埋める。それ以外の属性は依然として「書いた分だけ」のはずなので、ここで見張る
 	const sty = await page.evaluate(()=> {
-		const s = (globalThis as any).__sn.store.getState();
-		const e = s.aPage[s.foreIdx].find((l: any)=> l.nm === 'base');
-		const h: Record<string, unknown> = {};
+		const s = globalThis.__sn.store.getState();
+		const e = s.aPage[s.foreIdx].find(l=> l.nm === 'base');
+		if (! e) throw new Error('baseレイヤが無い');
+		const h: { [key: string]: unknown } = {};
 		for (const k of ['visible', 'alpha', 'rotation', 'scale_x', 'scale_y', 'blendmode']) {
 			if (e[k] !== undefined) h[k] = e[k];
 		}
@@ -135,7 +137,7 @@ test('ステージ内に収まっている（原点がステージ左上）', as
 	//	親がずれていると dx/dy=0 でも本家と違う位置に出る
 	const ok = await page.locator(SEL_FORE).evaluate(el=> {
 		const p = el.getBoundingClientRect();
-		const s = document.getElementById('skynovel')!.getBoundingClientRect();
+		const s = globalThis.must(document.getElementById('skynovel')).getBoundingClientRect();
 		return Math.round(p.left - s.left) === 0 && Math.round(p.top - s.top) === 0;
 	});
 	expect(ok).toBe(true);
@@ -174,10 +176,10 @@ test('縦書きでもクリック待ちマークは直前の文字の次（下�
 	await pressKey(page, 'Space');	// たてがき（縦書き＋待ちマーク）
 
 	const pos = await page.evaluate(()=> {
-		const mes = document.querySelector('#skynovel [data-page="fore"] span[data-lay-txt="mes"]')!;
-		const mark = mes.lastElementChild!.getBoundingClientRect();
+		const mes = globalThis.must(document.querySelector('#skynovel [data-page="fore"] span[data-lay-txt="mes"]'));
+		const mark = globalThis.must(mes.lastElementChild).getBoundingClientRect();
 		// 本文の最後の文字＝マークの1つ前
-		const ch = mes.lastElementChild!.previousElementSibling!.getBoundingClientRect();
+		const ch = globalThis.must(globalThis.must(mes.lastElementChild).previousElementSibling).getBoundingClientRect();
 		return {markX: mark.left, markY: mark.top, chX: ch.left, chY: ch.top};
 	});
 	// 縦書きなので「次」は**下**。列をまたいでいない（横方向のズレが1文字幅に収まる）ことも見る
@@ -192,7 +194,7 @@ test('pl/pr/pt/pb は文字表示領域の内側余白（指定した辺だけ�
 	await pressKey(page, 'Space');	// よはく（pレイヤ配置）
 
 	const r = await page.evaluate(()=> {
-		const el = document.querySelector('#skynovel [data-page="fore"] [data-lay-txt="p"]')! as HTMLElement;
+		const el = globalThis.must(document.querySelector<HTMLElement>('#skynovel [data-page="fore"] [data-lay-txt="p"]'));
 		const cs = getComputedStyle(el);
 		return {
 			pl: cs.paddingLeft, pr: cs.paddingRight, pt: cs.paddingTop, pb: cs.paddingBottom,

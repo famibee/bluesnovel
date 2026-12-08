@@ -16,6 +16,7 @@
 import {expect, test, type Page} from '@playwright/test';
 import {SEL_FORE, gotoSn, mesStr, pageStyle, pressKeyToWaitMark, snap, traceText, txtBoxStyle, waitIdle, waitTransCleared, waitTransDone, waitTransRunning, waitWaitMark} from './snPage';
 import {ruleMaskFunc} from '../../src/ts/Trans';
+import {must} from '../must';
 
 test.beforeEach(async ({page})=> {await gotoSn(page, 'trans')});
 
@@ -198,7 +199,7 @@ test('[trans glsl=mosaic/blur]（プリセット名）が解決・コンパイ�
 	}
 	expect(await mesStr(page)).toBe('つぎ');
 
-	for (const [tag, mes] of [['mosaic', 'glsl_mosaic'], ['blur', 'glsl_blur']] as const) {
+	for (const [tag, mes] of <const>[['mosaic', 'glsl_mosaic'], ['blur', 'glsl_blur']]) {
 		await page.keyboard.press('Space');	// [er][lay page=back][trans time=400 glsl=<tag>][wt]
 		await waitTransRunning(page);
 		// glsl トランジション専用 canvas が出る＝transPresets の <tag> シェーダが link() を通った
@@ -228,11 +229,11 @@ async function pixels(page: Page, aPt: {x: number; y: number}[]) {
 		const cvs = document.createElement('canvas');
 		cvs.width = img.naturalWidth;
 		cvs.height = img.naturalHeight;
-		const ctx = cvs.getContext('2d')!;
+		const ctx = globalThis.must(cvs.getContext('2d'));
 		ctx.drawImage(img, 0, 0);
 		return aPt.map(({x, y})=> {
 			const d = ctx.getImageData(Math.round(x), Math.round(y), 1, 1).data;
-			return [d[0]!, d[1]!, d[2]!] as [number, number, number];
+			return <[number, number, number]>[globalThis.must(d[0]), globalThis.must(d[1]), globalThis.must(d[2])];
 		});
 	}, {b64, aPt});
 }
@@ -251,7 +252,7 @@ async function toRuleScene(page: Page) {
 	await expect(page.locator('#sn_rule_msk')).toHaveCount(1);
 	// freezeRaf()は差し替え時点で既に発行済みの実rAF（1回分）が走り終わるまで待ってから返る
 	//	（そうしないと直後のsetTick()と競合し、実測tickで上書きされたまま返ることがある）
-	await page.evaluate(()=> (globalThis as any).__sn.freezeRaf());
+	await page.evaluate(()=> globalThis.__sn.freezeRaf());
 	// **ルール画像の読み込みを待つ**：マスクは読み込み後に掛かる（Stage.tsx）
 	await expect(page.locator(SEL_FORE)).toHaveAttribute('style', /sn_rule_msk/);
 }
@@ -268,7 +269,7 @@ test('[trans rule=…]は進度に応じてルール画像の暗い所から表�
 	await toRuleScene(page);
 
 	// 表ページの箱＝ステージそのもの。ここの左右5点をルール画像の位置（0.1〜0.9）で拾う
-	const box = (await page.locator('#skynovel [data-page="fore"]').boundingBox())!;
+	const box = must(await page.locator('#skynovel [data-page="fore"]').boundingBox());
 	// 既定vague=0.04＝境界の前後0.04がぼけるので、そこを避けた位置で拾う（ぼけ自体は次のテスト）
 	const aFrac = [0.1, 0.3, 0.45, 0.7, 0.9];
 	const aPt = aFrac.map(f=> ({x: box.x + box.width * f, y: box.y + box.height * 0.8}));
@@ -292,7 +293,7 @@ test('[trans rule=…]は進度に応じてルール画像の暗い所から表�
 });
 
 test('ルール画像の読み込み中は表ページを消さない', async ({page})=> {
-	let release = ()=> {};
+	let release = ()=> { /* 何もしない */ };
 	const gate = new Promise<void>(re=> {release = re});
 	await page.route(/rule_lr/, async r=> {await gate; await r.continue()});
 	for (let i = 0; i < 9; ++i) {
@@ -302,7 +303,7 @@ test('ルール画像の読み込み中は表ページを消さない', async ({
 	await page.keyboard.press('Space');	// [trans time=9000000 rule=rule_lr]
 	await expect(page.locator('#sn_rule_msk')).toHaveCount(1);
 
-	const box = (await page.locator(SEL_FORE).boundingBox())!;
+	const box = must(await page.locator(SEL_FORE).boundingBox());
 	const aPt = [0.1, 0.9].map(f=> ({x: box.x + box.width * f, y: box.y + box.height * 0.8}));
 	expect(await pixels(page, aPt)).toEqual([[255, 0, 0], [255, 0, 0]]);	// 表（赤）のまま
 
@@ -314,9 +315,9 @@ test('同じルール画像の[trans]が間を置かず続いても、次のワ�
 	await toRuleScene(page);
 	// [wt]直後の[trans]と同じく、終了と開始を同じ同期処理で行う（Reactは1回の描画にまとめる）
 	await page.evaluate(()=> {
-		const {trans, finishTrans, startTrans} = (globalThis as any).__sn.store.getState();
+		const {trans, finishTrans, startTrans} = globalThis.__sn.store.getState();
 		finishTrans();
-		startTrans({aLayNm: null, time: 9000000, ruleSrc: trans.ruleSrc});
+		startTrans({aLayNm: null, time: 9000000, ruleSrc: trans?.ruleSrc});
 		// 描画が反映されるのを待って返す（直後は前のマスクが残っていて素通りする）。
 		//	freezeRaf済みなのでrAFでなくタイマで待つ
 		return new Promise<void>(re=> setTimeout(re, 0));
@@ -341,20 +342,20 @@ test('境界はvague幅でぼける（中間色が出る）', async ({page})=> {
 	await toRuleScene(page);
 	await setTick(page, 0.5);
 
-	const box = (await page.locator('#skynovel [data-page="fore"]').boundingBox())!;
+	const box = must(await page.locator('#skynovel [data-page="fore"]').boundingBox());
 	const y = box.y + box.height * 0.8;
 	// 既定vague=0.04なので、境界（0.5）のちょうど上は赤と青の中間色になる
 	const [c] = await pixels(page, [{x: box.x + box.width * 0.5, y}]);
-	expect(c![0]).toBeGreaterThan(80);	// 赤成分が半分ほど残る
-	expect(c![0]).toBeLessThan(180);
-	expect(c![2]).toBeGreaterThan(80);	// 青も混ざる
+	expect(must(c)[0]).toBeGreaterThan(80);	// 赤成分が半分ほど残る
+	expect(must(c)[0]).toBeLessThan(180);
+	expect(must(c)[2]).toBeGreaterThan(80);	// 青も混ざる
 });
 
 const sceneState = (page: Page)=> page.evaluate(()=> {
-	const s = (globalThis as any).__sn.store.getState();
-	const e = s.aPage[s.foreIdx].find((v: any)=> v.nm === 'mes');
-	return {foreIdx: s.foreIdx as number, trans: !! s.trans, quake: !! s.quake,
-		b_alpha: e.b_alpha as number, alpha: (e.sty?.alpha ?? 1) as number};
+	const s = globalThis.__sn.store.getState();
+	const e = s.aPage[s.foreIdx].find(v=> v.nm === 'mes');
+	return {foreIdx: s.foreIdx, trans: !! s.trans, quake: !! s.quake,
+		b_alpha: e?.b_alpha, alpha: e?.sty?.alpha ?? 1};
 });
 
 test('演出中の[reload_script]は、走っていた[trans]・[tsy]・[quake]を持ち込まない', async ({page})=> {

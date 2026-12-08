@@ -1,3 +1,5 @@
+// bunの型では .rejects の戻り値がPromiseでないが、実際は await が要る
+/* eslint-disable @typescript-eslint/await-thenable */
 /* ***** BEGIN LICENSE BLOCK *****
 	Copyright (c) 2026-2026 Famibee (famibee.blog38.fc2.com)
 
@@ -52,8 +54,8 @@ it('replace_removesOldFiles', async ()=> {
 it('put_rejectsOutsideOfDir', async ()=> {
 	const uf = new UserFiles(join(root, 'storage'));
 	await uf.put('keep.png', PNG);
-	expect(uf.put('../out.png', PNG)).rejects.toThrow();
-	expect(uf.replace({'../out.png': PNG})).rejects.toThrow();
+	await expect(uf.put('../out.png', PNG)).rejects.toThrow();
+	await expect(uf.replace({'../out.png': PNG})).rejects.toThrow();
 	expect(existsSync(join(root, 'out.png'))).toBe(false);
 	expect(Object.keys(await uf.load())).toEqual(['keep.png']);	// 断った入れ替えでは消さない
 });
@@ -69,8 +71,8 @@ it('storeFiles_areNotUserFiles', async ()=> {
 
 	await swap(uf, {'new.jpg': JPG});
 	expect(readdirSync(dir).sort()).toEqual(['data.json', 'data.json.1.bak', 'data_.json', 'new.jpg']);
-	expect(uf.put('data.json', PNG)).rejects.toThrow();
-	expect(uf.replace({'data_.json': PNG})).rejects.toThrow();
+	await expect(uf.put('data.json', PNG)).rejects.toThrow();
+	await expect(uf.replace({'data_.json': PNG})).rejects.toThrow();
 });
 
 it('copy_and_remove_folder', async ()=> {
@@ -85,14 +87,14 @@ it('copy_and_remove_folder', async ()=> {
 	await uf.remove('2');
 	await uf.remove('9');
 	expect(Object.keys(await uf.load())).toEqual(['1/pic.jpg']);
-	expect(uf.remove('..')).rejects.toThrow();
-	expect(uf.remove('.')).rejects.toThrow();
+	await expect(uf.remove('..')).rejects.toThrow();
+	await expect(uf.remove('.')).rejects.toThrow();
 });
 
 it('storeFiles_大文字小文字や末尾の点・空白の違いでも書かせない', async ()=> {
 	// macOS／Windowsは大文字小文字を区別せず、Windowsは末尾の点と空白を落とす＝data.jsonを上書きする
 	const uf = new UserFiles(join(root, 'storage'));
-	for (const fn of ['Data.json', 'DATA_.JSON', 'data.json.', 'data.json ']) expect(uf.put(fn, PNG)).rejects.toThrow();
+	for (const fn of ['Data.json', 'DATA_.JSON', 'data.json.', 'data.json ']) await expect(uf.put(fn, PNG)).rejects.toThrow();
 });
 
 it('load_ドットで始まる名前も読み返せる（OSが勝手に作る物は読まない）', async ()=> {
@@ -167,7 +169,7 @@ it('replace_入れ替えた後の片付けに失敗しても、成功とする',
 	await uf.put('1/old.png', PNG);
 	const org = console.error;
 	console.error = ()=> { /* 想定した知らせ */ };
-	uf.rmAfter = async ()=> {throw new Error('EBUSY')};
+	uf.rmAfter = ()=> Promise.reject(new Error('EBUSY'));
 	try {await swap(uf, {'2/new.png': PNG})}
 	finally {console.error = org}
 	expect(Object.keys(await uf.load())).toEqual(['2/new.png']);

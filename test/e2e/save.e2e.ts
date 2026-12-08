@@ -13,6 +13,7 @@
 
 import {expect, test} from '@playwright/test';
 import {gotoSn, mesStr, pressKeyToWaitMark, traceText, waitWaitMark} from './snPage';
+import {must} from '../must';
 
 const NS = 'bluesnovel_e2e_save';	// prj_save/prj.json の save_ns
 const KEY_MARK = `skynovel.${NS} - mark`;
@@ -63,7 +64,7 @@ test('[load]のdo_rec（既定true）は、ロードした状態を次の[record
 
 	// 書き込みは最短500ms間隔にまとめられる（SaveMng.flush()）ので、pollで待つ
 	await expect.poll(async ()=> {
-		const mark = JSON.parse((await ls(page, KEY_MARK))!) as {[place: string]: {hSave: {[k: string]: unknown}} | undefined};
+		const mark = <{[place: string]: {hSave: {[k: string]: unknown}} | undefined}>JSON.parse(must(await ls(page, KEY_MARK)));
 		return mark['3']?.hSave.hp;
 	}).toBe(100);
 });
@@ -76,23 +77,23 @@ test('[save]と[copybookmark]がlocalStorageへ残る', async ({page})=> {
 
 	// **書き込みは最短500ms間隔にまとめられる**（SaveMng.flush()。本家 SysBase.flush()と同じ）ので、
 	//	直後に読むとまだ前回の内容のことがある
-	await expect.poll(async ()=> Object.keys(JSON.parse((await ls(page, KEY_MARK))!) as object).sort())
+	await expect.poll(async ()=> Object.keys(<object>JSON.parse(must(await ls(page, KEY_MARK)))).sort())
 		.toEqual(['1', '2']);
 
-	const mark = JSON.parse((await ls(page, KEY_MARK))!) as {
-		[place: string]: {json: {text: string}; hSave: {[k: string]: unknown}; sPages: string}};
-	expect(mark['1']!.json.text).toBe('テスト');	// [save]の属性が見出しになる
-	expect(mark['1']!.hSave.hp).toBe(100);		// [record_place]時点の値
+	const mark = <{
+		[place: string]: {json: {text: string}; hSave: {[k: string]: unknown}; sPages: string}}>JSON.parse(must(await ls(page, KEY_MARK)));
+	expect(must(mark['1']).json.text).toBe('テスト');	// [save]の属性が見出しになる
+	expect(must(mark['1']).hSave.hp).toBe(100);		// [record_place]時点の値
 	// 表裏ページも丸ごと入っている（[load]がstore.replace()へ渡すもの）
-	expect(JSON.parse(mark['1']!.sPages)).toHaveProperty('foreIdx');
+	expect(JSON.parse(must(mark['1']).sPages)).toHaveProperty('foreIdx');
 	// 複写は同じ中身
-	expect(mark['2']!.json.text).toBe('テスト');
+	expect(must(mark['2']).json.text).toBe('テスト');
 });
 
 test('既読情報が停止点ごとにlocalStorageへ保存される', async ({page})=> {
 	// 本家同様、停止点で吐き出す（毎トークンでは重すぎるため）。書き込みは500msにまとめられる
 	await expect.poll(async ()=>
-		Object.keys(JSON.parse((await ls(page, `skynovel.${NS} - kidoku`))!) as object))
+		Object.keys(<object>JSON.parse(must(await ls(page, `skynovel.${NS} - kidoku`)))))
 		.toContain('main');
 });
 
@@ -108,8 +109,8 @@ test('[export]がプレイデータ（.swpd）をダウンロードさせる', a
 	expect(d.suggestedFilename()).toMatch(new RegExp(`^no_crypto_${NS}[\\d_-]+\\.swpd$`));
 
 	const {readFileSync} = await import('node:fs');
-	const o = JSON.parse(readFileSync(await d.path(), 'utf8')) as {
-		sys: {[k: string]: unknown}; mark: {[k: string]: unknown}; kidoku: {[k: string]: unknown}};
+	const o = <{
+		sys: {[k: string]: unknown}; mark: {[k: string]: unknown}; kidoku: {[k: string]: unknown}}>JSON.parse(readFileSync(await d.path(), 'utf8'));
 	expect(o.sys['const.sn.cfg.ns']).toBe(NS);	// [import]で別ゲームを弾くための目印
 	expect(Object.keys(o.mark)).toContain('1');
 	expect(Object.keys(o.kidoku)).toContain('main');
@@ -121,7 +122,7 @@ test('[record_place]の直後の本文と変数は、[load]で流れ直しても
 	await waitWaitMark(page);
 
 	await page.keyboard.press('Space');	// [s]（待ちマーカーが消える＝[load]で立ち直るのを待てる）
-	await expect.poll(()=> page.evaluate(()=> (globalThis as any).__sn.store.getState().wait)).toBeNull();
+	await expect.poll(()=> page.evaluate(()=> globalThis.__sn.store.getState().wait)).toBeNull();
 	await page.keyboard.press('o');
 	await waitWaitMark(page);
 	expect(await mesStr(page)).toBe('まえ。あと。1');
@@ -132,7 +133,7 @@ test('[record_place]を通らない[save]は、[save]の時点を保存してそ
 	await pressKeyToWaitMark(page, 'Space');
 	expect(await mesStr(page)).toBe('まえ。あと。');
 	await page.keyboard.press('Space');	// [s]（待ちマーカーが消える）
-	await expect.poll(()=> page.evaluate(()=> (globalThis as any).__sn.store.getState().wait)).toBeNull();
+	await expect.poll(()=> page.evaluate(()=> globalThis.__sn.store.getState().wait)).toBeNull();
 
 	await page.keyboard.press('o');
 	await waitWaitMark(page);

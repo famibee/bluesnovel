@@ -46,7 +46,7 @@ class DmyLayer extends Layer {
 		//	最小例）。50ms後にpia.resume()で再開する。addTag側のdmy_tag_asyncと同じ形。
 		//	属性名はwaitにしない：TArg.waitは既に汎用の待ち時間(msec)属性として予約済みのため。
 		//	TArgはT_HTagの定義済み属性しか型で持たないので、独自属性の参照は生ハッシュへキャストする
-		if ((hArg as unknown as {[k: string]: string}).dmy_wait === 'true') {
+		if ((<{[k: string]: string}><unknown>hArg).dmy_wait === 'true') {
 			this.ctn.dataset.layWait = 'waiting';
 			setTimeout(()=> {
 				this.ctn.textContent = JSON.stringify(hArg);
@@ -56,7 +56,7 @@ class DmyLayer extends Layer {
 			return true;
 		}
 		// dmy_loop=true：本家プラグイン同様、初回[lay]で自前rAFループを起動する
-		if ((hArg as unknown as {[k: string]: string}).dmy_loop === 'true') this.#startLoop();
+		if ((<{[k: string]: string}><unknown>hArg).dmy_loop === 'true') this.#startLoop();
 		// 受け取った属性ハッシュ丸ごとをtextContentへ（layPlgが本当に「属性ハッシュそのもの」を
 		//	渡しているかをE2E側から検証できるように）
 		this.ctn.textContent = JSON.stringify(hArg);
@@ -74,11 +74,12 @@ class DmyLayer extends Layer {
 	}
 	override playback(hLay: T_RecordPlayBack_lay, aPrm: Promise<void>[]): void {
 		super.playback(hLay, aPrm);
-		this.ctn.textContent = (hLay.mark as string | undefined) ?? '';
+		this.ctn.textContent = (<string | undefined>hLay.mark) ?? '';
 	}
 }
 
 // hPlg.dmyPlg = await import('./dmyPlg') とそのままT_Pluginとして使う（snsys_pre.tsと同じ形）
+// eslint-disable-next-line @typescript-eslint/require-await -- プラグインのinit()はPromiseを返す型
 export async function init(pia: T_PluginInitArg) {
 	pia.addLayCls('dmy', ()=> new DmyLayer(pia));
 

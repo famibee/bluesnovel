@@ -19,8 +19,8 @@ const aRuby = (page: import('@playwright/test').Page)=> page.$$eval(
 	`${SEL_FORE} span[data-lay-txt="mes"] ruby`,
 	aEl=> aEl.map(el=> {
 		const rt = el.querySelector('rt');
-		const rb = el.textContent?.slice(0, el.textContent.length - (rt?.textContent?.length ?? 0));
-		return `${rb ?? ''}:${rt?.textContent ?? ''}`;
+		const rb = el.textContent.slice(0, el.textContent.length - (rt?.textContent.length ?? 0));
+		return `${rb}:${rt?.textContent ?? ''}`;
 	}),
 );
 
@@ -38,7 +38,7 @@ test('行/列の先頭でないルビ付き文字spanはmargin-block-startを持
 	//	行/列側へ押し出されて隙間になる不具合だった（2026-08-18発覚、TxtLayer.tsx参照）。
 	//	このシナリオの「漢字《かんじ》」は文章の最初＝最初の行の先頭に来るケース
 	const marginTop = await page.$eval(`${SEL_FORE} span[data-lay-txt="mes"] ruby`,
-		el=> parseFloat(getComputedStyle(el.parentElement!).marginTop));
+		el=> parseFloat(getComputedStyle(globalThis.must(el.parentElement)).marginTop));
 	expect(marginTop).toBe(0);
 });
 
@@ -74,8 +74,8 @@ const aColor = (page: import('@playwright/test').Page)=> page.$$eval(
 	aEl=> aEl.map(el=> {
 		const inner = el.firstElementChild ?? el;	// スタイル付きは内側のspan/ruby
 		const rt = inner.querySelector('rt');
-		const t = (inner.textContent ?? '').slice(0, (inner.textContent ?? '').length - (rt?.textContent ?? '').length);
-		return `${t}:${getComputedStyle(inner).color}${rt ? `/${rt.textContent ?? ''}:${getComputedStyle(rt).color}` : ''}`;
+		const t = inner.textContent.slice(0, inner.textContent.length - (rt?.textContent ?? '').length);
+		return `${t}:${getComputedStyle(inner).color}${rt ? `/${rt.textContent}:${getComputedStyle(rt).color}` : ''}`;
 	}),
 );
 
@@ -123,7 +123,7 @@ test('[lay ffs=/noffs=]は1文字ずつ文字詰めを当てる', async ({page})
 	expect(await mesStr(page)).toBe('あ・い');
 	// noffsに挙げた文字だけ font-feature-settings が外れる（本家 TxtLayer.ts:480 #fncFFSStyle）
 	expect(await page.$$eval(`${SEL_FORE} span[data-lay-txt="mes"] > span:first-child > span`,
-		aEl=> aEl.map(el=> `${el.textContent ?? ''}:${getComputedStyle(el.firstElementChild ?? el).fontFeatureSettings}`)))
+		aEl=> aEl.map(el=> `${el.textContent}:${getComputedStyle(el.firstElementChild ?? el).fontFeatureSettings}`)))
 		.toEqual(['あ:"palt"', '・:normal', 'い:"palt"']);
 
 	// 文字spanはブラウザ標準の行分割・禁則を無効化するためinline-block（禁則処理は
@@ -246,8 +246,8 @@ test('行/列の先頭に来たルビ付き文字spanは<rt>の高さぶんmargi
 	expect(await mesStr(page)).toBe('あいうえ字お');
 	const {marginTop, rtHeight} = await page.$eval(`${SEL_FORE} span[data-lay-txt="mes"] ruby`,
 		el=> {
-			const parent = el.parentElement!;
-			const rt = el.querySelector('rt')!;
+			const parent = globalThis.must(el.parentElement);
+			const rt = globalThis.must(el.querySelector('rt'));
 			return {
 				marginTop: parseFloat(getComputedStyle(parent).marginTop),
 				rtHeight: rt.offsetHeight,
@@ -275,8 +275,8 @@ test('縦書きで列の先頭に来た複数文字ルビのmargin-block-start�
 	const {marginBlockStart, rtOffsetWidth, rtOffsetHeight} = await page.$eval(
 		`${SEL_FORE} span[data-lay-txt="mes"] ruby`,
 		el=> {
-			const parent = el.parentElement!;
-			const rt = el.querySelector('rt')!;
+			const parent = globalThis.must(el.parentElement);
+			const rt = globalThis.must(el.querySelector('rt'));
 			return {
 				marginBlockStart: parseFloat(getComputedStyle(parent).marginBlockStart),
 				rtOffsetWidth: rt.offsetWidth,
@@ -295,7 +295,7 @@ test('プロジェクト同梱フォントが@font-faceとして登録される'
 	//	組み立てて<head>へ挿す」配線だけで、実ファイルの中身は要らないため
 	//	（このシナリオはこのフォントを使わないので、ブラウザは取りにも行かない）。
 	//	CSSの中身そのものは test/Font.test.ts が持つ
-	const css = await page.$eval('head style[data-sn="font"]', el=> el.textContent ?? '');
+	const css = await page.$eval('head style[data-sn="font"]', el=> el.textContent);
 	expect(css).toContain('font-family: "E2E Test Font";');
 	expect(css).toMatch(/src: url\(".*E2E.?Test.?Font\.woff2"\);/);	// 解決済みURL
 });

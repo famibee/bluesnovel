@@ -12,22 +12,21 @@
   2026-08-10 調査）。
 - `react-moveable` は凍結扱い。デザインモード着手までは不具合修正不要、コメントアウトで放置可。
 
-## ESLint（塩漬け中）
+## ESLint
 
-`typescript-eslint`（8.65.0 時点で最新）が TS 7 非対応と明示的に throw する
-（[issue #10940](https://github.com/typescript-eslint/typescript-eslint/issues/10940)）ため、
-`eslint.config.mts` を置いても VSCode 拡張は動かない。パーサが無いと `.ts` を解析できないので
-回避策も無し。TS 7.1 対応が出たら復活する。`@typescript/typescript6` は
-`import ts6 from '@typescript/typescript6'` と明示的に書けるツールにしか効かず、
-`require('typescript')` 決め打ちの typescript-eslint には届かない（bun の `resolutions` による
-ネスト解決も無視される）。
+`node node_modules/eslint/bin/eslint.js .` で0件を保つ。
 
-- `eslint-plugin-jest` は外さない。本家から無改変で持つ `test/Grammar.test.ts` に
-  `eslint-disable-next-line jest/no-conditional-expect` があり、未ロードだと不明ルールになる
-- 復活したら `eslint-plugin-import`（2.32.0 のまま更新停止、ESLint 10 対応 PR が未マージ）を
-  `eslint-plugin-import-x` へ切替。peerDependency が ESLint 10 を公式サポート済みで移行も軽微
-  （このリポジトリの `import/no-unresolved: 'off'` 1行だけ `import-x/` にプレフィックスを変える
-  程度）。本家 `skynovel_esm` も eslint 関連が全く同じバージョン構成・同じ1行なので同時に対応可能。
+`typescript-eslint` は TS 7 に未対応（[issue #10940](https://github.com/typescript-eslint/typescript-eslint/issues/10940)、
+TS 7.1 対応待ち）。そのため `package.json` で `typescript` を TS 6 の API（`@typescript/typescript6`）へ
+向け、型検査とビルドの TS 7 は別名の `@typescript/native` で入れている（本家と同じ）。対応が出たら戻す。
+
+- 直し方は本家に合わせる。ルールは緩めない。テストの `!` は `test/must.ts` の `must()`、
+  E2E が覗く `globalThis` の値の型は `test/e2e/app/globals.d.ts`。直せない所だけ理由を書いて無効化
+- `src` の `||` と、型の上では不要な実行時の条件は、動きが変わるので書き換えずに無効化している
+- `eslint-plugin-import`（2.32.0 のまま更新停止、ESLint 10 対応 PR が未マージ）は
+  `eslint-plugin-import-x` へ切替の候補。peerDependency が ESLint 10 を公式サポート済みで移行も軽微
+  （`import/no-unresolved: 'off'` の1行だけ `import-x/` にプレフィックスを変える程度）。
+  本家 `skynovel_esm` も同じ構成なので同時に対応する
 
 ## フレーム内幅 960 vs 1024（不具合ではない）
 

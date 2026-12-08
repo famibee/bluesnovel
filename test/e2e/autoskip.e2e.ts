@@ -60,7 +60,7 @@ test('オート読みで タイトル→本編→タイトル を完走する', 
 	await gotoTitleAndStart(page);
 
 	await page.keyboard.press('a');	// [event key=a]→*auto_on（&sn.auto.enabled=true）
-	// ここから[l]も[p]もクリック無しで越える（[p]の後は本文が消えるので「　三行目」だけになる）
+	// ここから[l]も[p]もクリック無しで越える（[p]の後は本文が消えるので全角空白＋「三行目」だけになる）
 	await expect.poll(async ()=> mesStr(page), {timeout: 10_000}).toBe('　三行目');
 
 	// [waitclick]はオートを解除する（本家 Reading s() と同じ関数を通るため）ので、

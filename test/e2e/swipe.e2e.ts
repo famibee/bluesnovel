@@ -11,6 +11,7 @@
 
 import {expect, test, type Page} from '@playwright/test';
 import {gotoSn, mesStr, waitIdle, waitWaitMark} from './snPage';
+import {must} from '../must';
 
 test.use({hasTouch: true, viewport: {width: 1024, height: 768}});
 
@@ -35,7 +36,7 @@ async function open(page: Page, main: string) {
 	await waitWaitMark(page);
 }
 
-for (const [key, dx, dy] of [['swipeleft', -400, 0], ['swipeup', 0, -250]] as const) {
+for (const [key, dx, dy] of <const>[['swipeleft', -400, 0], ['swipeup', 0, -250]]) {
 	test(`タッチの${key}で予約が実行される`, async ({page})=> {
 		await open(page, `[event key=${key} label=*ev]\nまえ[l]\n[s]\n*ev\n[er]よやく[s]`);
 		await swipe(page, 600, 400, dx, dy);
@@ -65,11 +66,11 @@ test('フレーム内はタッチでスクロールできる', async ({page})=> 
 	await gotoSn(page, 'frame');
 	await waitWaitMark(page);
 	const ifr = page.locator('#skynovel iframe');
-	const box = (await ifr.boundingBox())!;
+	const box = must(await ifr.boundingBox());
 	const body = page.frameLocator('#skynovel iframe').locator('body');
 	await swipe(page, box.x +box.width /2, box.y +box.height *0.8, 0, -box.height *0.6);
 
-	await expect.poll(()=> body.evaluate(el=> el.ownerDocument.defaultView!.scrollY)).toBeGreaterThan(0);
+	await expect.poll(()=> body.evaluate(el=> el.ownerDocument.defaultView?.scrollY)).toBeGreaterThan(0);
 });
 
 // 待ちマーカーの決定キーはclickを合成する。pointerdownを通らないので、打ち消しが残っていると食われる
@@ -109,7 +110,7 @@ test('ステージ内のスクロール領域は、指でスクロールでき�
 		d.innerHTML = '<div style="height:3000px">長い</div>';
 		el.appendChild(d);
 	});
-	const box = (await page.locator('#sc').boundingBox())!;
+	const box = must(await page.locator('#sc').boundingBox());
 	await swipe(page, box.x +box.width /2, box.y +box.height *0.8, 0, -box.height *0.6);
 
 	await expect.poll(()=> page.locator('#sc').evaluate(el=> el.scrollTop)).toBeGreaterThan(0);

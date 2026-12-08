@@ -124,7 +124,7 @@ test('[snapshot b_color=]は撮った画像の下地になる', async ({page})=>
 		await im.decode();
 		const cvs = document.createElement('canvas');
 		cvs.width = im.width; cvs.height = im.height;
-		const ctx = cvs.getContext('2d')!;
+		const ctx = globalThis.must(cvs.getContext('2d'));
 		ctx.drawImage(im, 0, 0);
 		return [...ctx.getImageData(im.width - 2, 1, 1, 1).data];	// 文字レイヤだけなので右上は下地のまま
 	}, `data:image/png;base64,${buf.toString('base64')}`);

@@ -153,11 +153,11 @@ it('btn_picHasNoText', ()=> {
 
 it('btn_picDoesNotGetDefaultSize', ()=> {
 	// 箱の大きさは絵の実寸（横は3コマ分の1/3）。実寸を知れるのはDOM側だけなので埋めない
-	const sty = btn('[button pic=btn_ok label=*a]')?.sty as {width?: number; height?: number};
+	const sty = <{width?: number; height?: number}>btn('[button pic=btn_ok label=*a]')?.sty;
 	expect(sty.width).toBeUndefined();
 	expect(sty.height).toBeUndefined();
 	// 明示指定があればそちらが勝つ（本家も `'width' in hArg` を優先）
-	expect((btn('[button pic=btn_ok width=60 label=*a]')?.sty as {width?: number}).width).toBe(60);
+	expect((<{width?: number}>btn('[button pic=btn_ok width=60 label=*a]')?.sty).width).toBe(60);
 });
 
 it('btn_textOrPicIsRequired', ()=> {
@@ -172,7 +172,7 @@ it('btn_url', ()=> {
 	expect(btn(`[button text=x url='https://example.com/']`))
 		.toMatchObject({t: 'addBtn', text: 'x', url: 'https://example.com/'});
 	// url未指定なら載せない（[lay]と同じ「書かれた属性だけ」の流儀）
-	expect('url' in (btn('[button text=x label=*a]') as Record<string, unknown>)).toBe(false);
+	expect('url' in (<{ [key: string]: unknown }>btn('[button text=x label=*a]'))).toBe(false);
 });
 
 // ============ 効果音（[button clickse=/enterse=/leavese=]）============
@@ -193,7 +193,7 @@ it('btnSe_bufOverridable', ()=> {
 it('btnSe_omittedWhenNoFile', ()=> {
 	// clickse等を書かなければ、対応するbuf属性（既定値含め）も一切積まない
 	//	（sty自体に余計なキーを持たせない。[lay]と同じ「書かれた属性だけ」の流儀）
-	const sty = styOf('[button text=x label=*a]') as Record<string, unknown>;
+	const sty = <{ [key: string]: unknown }>styOf('[button text=x label=*a]');
 	expect('clickse' in sty).toBe(false);
 	expect('clicksebuf' in sty).toBe(false);
 });

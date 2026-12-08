@@ -124,9 +124,10 @@ var c = (e) => Object.fromEntries(Object.entries(e).map(([e, t]) => [s(e), t])),
 		return this.#e.storage[s(e)];
 	}
 	putFile(e, t) {
-		e = s(e), this.#e.storage[e] = t;
-		let { userFiles: n } = this.sys;
-		n ? this.#d(() => n.put(e, t)) : this.flush();
+		let n = s(e);
+		this.#e.storage[n] = t;
+		let { userFiles: r } = this.sys;
+		r ? this.#d(() => r.put(n, t)) : this.flush();
 	}
 	getMark(e) {
 		return this.#e.mark[String(e)];

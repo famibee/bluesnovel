@@ -68,7 +68,7 @@ test('[trans layer=…]の演出中、交換対象外のレイヤは表の内容
 	await page.keyboard.press('Space');
 	await waitTransRunning(page);
 	const shown = await page.evaluate(()=> {
-		const q = (sel: string)=> document.querySelector(sel) as HTMLElement | null;
+		const q = (sel: string)=> document.querySelector<HTMLElement>(sel);
 		const fore = q('#skynovel [data-page="fore"] [data-lay="base"]');
 		const back = q('#skynovel [data-page="back"] [data-lay="base"]');
 		const vis = (e: HTMLElement | null)=> e ? getComputedStyle(e).display !== 'none' : null;

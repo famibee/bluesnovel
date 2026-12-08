@@ -17,6 +17,7 @@
 import {expect, test} from '@playwright/test';
 import type {Page} from '@playwright/test';
 import {SEL_FORE, gotoSn, mesStr, pressKey, waitIdle, waitTransDone, waitTransRunning} from './snPage';
+import {must} from '../must';
 
 test.beforeEach(async ({page})=> {await gotoSn(page, 'choutstyle')});
 
@@ -31,10 +32,10 @@ const advance = (page: Page, sec: number)=> page.evaluate(sec=> {
 const ghost = (page: Page)=> page.evaluate(sel=> {
 	const g = document.querySelector(`${sel} span[data-lay-txt="mes"] > span[data-erase]`);
 	if (! g) return null;
-	const clone = g.cloneNode(true) as HTMLElement;
+	const clone = <HTMLElement>g.cloneNode(true);
 	clone.querySelectorAll('rt').forEach(e=> {e.remove()});
 	return {
-		text: (clone.textContent ?? '').split(String.fromCharCode(160)).join(' '),
+		text: clone.textContent.split(String.fromCharCode(160)).join(' '),
 		opacities: Array.from(g.children).map(el=> Number(getComputedStyle(el).opacity)),
 	};
 }, SEL_FORE);
@@ -57,18 +58,18 @@ test('[er]で消える文字がゴーストへ移り、消去アニメが動く'
 
 	const g0 = await ghost(page);
 	expect(g0).not.toBeNull();
-	expect(g0!.text).toBe('きえるよ');
-	expect(g0!.opacities).toHaveLength(4);
-	for (const o of g0!.opacities) expect(o).toBeGreaterThan(0.9);	// 凍結直後はまだほぼ不透明
+	expect(must(g0).text).toBe('きえるよ');
+	expect(must(g0).opacities).toHaveLength(4);
+	for (const o of must(g0).opacities) expect(o).toBeGreaterThan(0.9);	// 凍結直後はまだほぼ不透明
 
 	// 600ms の fade の途中まで進めると透明へ向かう（join=false＝全文字同じ進度）
 	await advance(page, 0.3);
 	const g1 = await ghost(page);
-	for (const o of g1!.opacities) {
+	for (const o of must(g1).opacities) {
 		expect(o).toBeLessThan(1);
 		expect(o).toBeGreaterThan(0);
 	}
-	expect(g1!.opacities[0]).toBeCloseTo(g1!.opacities.at(-1)!, 2);
+	expect(must(g1).opacities[0]).toBeCloseTo(must(must(g1).opacities.at(-1)), 2);
 
 	// 本文（charsRef 側）は新しい場面に入れ替わっている
 	expect(await mesStr(page)).toBe('のこるぶん');

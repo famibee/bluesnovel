@@ -233,7 +233,7 @@ const H_MAT: {[nm: string]: (args: {[k: string]: string})=> number[]} = {
 export function fltId(mat: readonly number[]): string {
 	let h = 0;
 	const s = mat.join(',');
-	for (let i = 0; i < s.length; ++i) h = (Math.imul(h, 31) + s.charCodeAt(i)) | 0;
+	for (let i = 0; i < s.length; ++i) h = Math.imul(h, 31) + s.charCodeAt(i) | 0;
 	return `sn_cm_${(h >>> 0).toString(36)}`;
 }
 // feColorMatrixのvalues属性。pixiの`m[0..19]`と**並びが同じ**なのでそのまま並べる
@@ -294,16 +294,19 @@ export function bldFilter(args: {[k: string]: string}): T_FLT {
 
 // レイヤの持つフィルターのうち、SVGのfeColorMatrixで描くもの（Stage.tsxが要素を出すため）
 export function matsOf(aFlt: readonly T_FLT[]): number[][] {
+	// eslint-disable-next-line @typescript-eslint/no-non-null-assertion -- ここでは必ず値がある
 	return aFlt.filter(f=> f.enabled && f.mat).map(f=> f.mat!);
 }
 
 // レイヤの持つフィルターのうち、SVGのfeGaussianBlurで描くもの（Stage.tsxが要素を出すため）
 export function blursOf(aFlt: readonly T_FLT[]): (readonly [number, number])[] {
+	// eslint-disable-next-line @typescript-eslint/no-non-null-assertion -- ここでは必ず値がある
 	return aFlt.filter(f=> f.enabled && f.blurXY).map(f=> f.blurXY!);
 }
 
 // レイヤの持つフィルターのうち、SVGのfeTurbulenceで描くもの（Stage.tsxが要素を出すため）
 export function noisesOf(aFlt: readonly T_FLT[]): (readonly [number, number])[] {
+	// eslint-disable-next-line @typescript-eslint/no-non-null-assertion -- ここでは必ず値がある
 	return aFlt.filter(f=> f.enabled && f.noise).map(f=> f.noise!);
 }
 

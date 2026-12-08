@@ -1,3 +1,5 @@
+// イージングの式は tween.js のまま、引数を書き換えながら計算する
+/* eslint-disable no-param-reassign */
 /* ***** BEGIN LICENSE BLOCK *****
 	Copyright (c) 2026-2026 Famibee (famibee.blog38.fc2.com)
 
@@ -24,12 +26,12 @@
 //	対応する現在値が無いため。
 //	H_TSY_DEFに無いキーはScriptMng.#beginTsy()が「[lay width=…]で寸法を明示したレイヤにしか
 //	使えない」という文言で例外にする）
-export const A_TSY_PRP = ['alpha', 'left', 'top', 'width', 'height', 'rotation', 'scale_x', 'scale_y', 'pivot_x', 'pivot_y'] as const;
+export const A_TSY_PRP = <const>['alpha', 'left', 'top', 'width', 'height', 'rotation', 'scale_x', 'scale_y', 'pivot_x', 'pivot_y'];
 export type T_TSY_PRP = typeof A_TSY_PRP[number];
 
 // [tsy_frame]（HTMLフレームのトゥイーン）が動かせる属性。本家 FrameMng.ts:373 #tsy_frame() が読む分。
 //	フレームはレイヤと座標系の呼び名が違う（left/topではなくx/y、rotationではなくrotate）ので別表にする
-export const A_TSY_FRM_PRP = ['alpha', 'x', 'y', 'width', 'height', 'scale_x', 'scale_y', 'rotate'] as const;
+export const A_TSY_FRM_PRP = <const>['alpha', 'x', 'y', 'width', 'height', 'scale_x', 'scale_y', 'rotate'];
 export type T_TSY_FRM_PRP = typeof A_TSY_FRM_PRP[number];
 
 // 目標値。relがtrueなら「現在値からの相対」。現在値はレイヤのストア（フレームならFrameMng）が
@@ -94,13 +96,14 @@ const REG_TSY_PATH = /\(\s*(?:(?<x>[-=\d.]+)|(['"])(?<x2>.*?)\2)?(?:\s*,\s*(?:(?
 export function parseTsyPath(tag: string, path: string, aPrp: readonly string[] = A_TSY_PRP): T_TSY_TO[] {
 	const aTo: T_TSY_TO[] = [];
 	for (const {groups} of path.matchAll(REG_TSY_PATH)) {
+		// eslint-disable-next-line @typescript-eslint/no-non-null-assertion -- ここでは必ず値がある
 		const {x, x2, y, y2, o, o2, json} = groups!;
 		const args: {[k: string]: string} = {};
 		if (json) {
 			let h: {[k: string]: unknown};
 			// 本家はJSONの誤りをconsole.errorで流してその区間を捨てるが、
 			//	こちらは書き間違いをその場で知らせる（他の属性の扱いと揃える）
-			try {h = JSON.parse(json) as {[k: string]: unknown}}
+			try {h = <{[k: string]: unknown}>JSON.parse(json)}
 			catch (e) {throw `[${tag}] path内のJSONが不正です：${json} ${String(e)}`}
 			for (const [k, v] of Object.entries(h)) args[k] = String(v);
 		}
@@ -201,9 +204,9 @@ const H_EASE: {[name: string]: (k: number)=> number} = {
 		return 0.5 * ((k -= 2) *k*k*k*k +2);
 	},
 	'Quintic.Out'		: k=> --k*k*k*k*k +1,
-	'Sinusoidal.In'		: k=> 1 -Math.sin(((1.0 -k) *Math.PI) /2),
+	'Sinusoidal.In'		: k=> 1 -Math.sin((1.0 -k) *Math.PI /2),
 	'Sinusoidal.InOut'	: k=> 0.5 * (1 -Math.sin(Math.PI * (0.5 -k))),
-	'Sinusoidal.Out'	: k=> Math.sin((k *Math.PI) /2),
+	'Sinusoidal.Out'	: k=> Math.sin(k *Math.PI /2),
 };
 
 // 名前の妥当性検査（本家 CmnTween.ease() と同じ扱い）。ScriptEngine がシナリオ実行時に
@@ -216,6 +219,7 @@ export function chkEase(nm: string | undefined): string {
 
 // 名前→実関数。ScriptMng がトゥイーンを組み立てる際に呼ぶ
 export function easeFn(nm: string | undefined): (k: number)=> number {
+	// eslint-disable-next-line @typescript-eslint/no-non-null-assertion -- ここでは必ず値がある
 	return H_EASE[chkEase(nm)]!;
 }
 

@@ -14,12 +14,13 @@ import {ScriptEngine, type T_ENGINE_ACTION} from '../src/ts/ScriptEngine';
 import {A_TSY_FRM_PRP, chkEase, cnvTweenArg, easeFn, parseTsyPath, tsyName} from '../src/ts/Tsy';
 
 import {expect, it} from 'bun:test';
+import {must} from './must';
 
 
 const LAYS = '[add_lay layer=base class=grp][add_lay layer=mes class=txt]';
 function acts(src: string): T_ENGINE_ACTION[] {return new ScriptEngine('t1', src).step()}
 function tsy(src: string) {
-	return acts(`${LAYS}${src}[s]`).find(v=> v.t === 'tsy') as Extract<T_ENGINE_ACTION, {t: 'tsy'}>;
+	return must(acts(`${LAYS}${src}[s]`).find(v=> v.t === 'tsy'));
 }
 
 
@@ -39,7 +40,7 @@ it('cnvTweenArg_relative', ()=> {
 it('cnvTweenArg_random', ()=> {
 	// '250,500'は250〜500のランダム
 	for (let i = 0; i < 20; ++i) {
-		const v = cnvTweenArg('tsy', {top: '250,500'}).top!.v;
+		const v = must(cnvTweenArg('tsy', {top: '250,500'}).top).v;
 		expect(v).toBeGreaterThanOrEqual(250);
 		expect(v).toBeLessThanOrEqual(501);	// 本家の式（Math.round(rnd*(v1-v0+1))）そのまま
 	}
@@ -127,9 +128,9 @@ it('parseTsyPath_omittedAndRelative', ()=> {
 it('parseTsyPath_quotedValue', ()=> {
 	// テンプレの fg_shake が書く形：`("=-5,5")`＝引用符で括った相対＋ランダム
 	const [seg] = parseTsyPath('tsy', `("=-5,5")`);
-	expect(seg!.left!.rel).toBe(true);
-	expect(seg!.left!.v).toBeGreaterThanOrEqual(-5);
-	expect(seg!.left!.v).toBeLessThanOrEqual(6);	// 本家の式（Math.round(rnd*(v1-v0+1))）そのまま
+	expect(must(must(seg).left).rel).toBe(true);
+	expect(must(must(seg).left).v).toBeGreaterThanOrEqual(-5);
+	expect(must(must(seg).left).v).toBeLessThanOrEqual(6);	// 本家の式（Math.round(rnd*(v1-v0+1))）そのまま
 });
 
 it('parseTsyPath_json', ()=> {
@@ -219,8 +220,8 @@ it('tsy_delayAndEase', ()=> {
 
 it('tsy_skippingMakesItInstant', ()=> {
 	// 既読スキップ中は演出時間0＝即座に終了状態へ（本家 CmnTween.tween() の isSkipping 判定）
-	const a = acts(`&sn.skip.all = true\n&sn.skip.enabled = true\n${LAYS}[tsy layer=base time=9000 delay=9000 left=100][s]`)
-		.find(v=> v.t === 'tsy') as Extract<T_ENGINE_ACTION, {t: 'tsy'}>;
+	const a = must(acts(`&sn.skip.all = true\n&sn.skip.enabled = true\n${LAYS}[tsy layer=base time=9000 delay=9000 left=100][s]`)
+		.find(v=> v.t === 'tsy'));
 	expect(a.msec).toBe(0);
 	expect(a.delay).toBe(0);
 	expect(a.hTo).toEqual({left: {v: 100, rel: false}});	// 目標値そのものは変わらない
@@ -284,7 +285,7 @@ it('tsy_noPathNoChainKeysAbsent', ()=> {
 function tsyFrm(src: string) {
 	const se = new ScriptEngine('t1', `${src}[s]`);
 	se.setValNochk('const.sn.frm.yesno', true);
-	return se.step().find(v=> v.t === 'tsyFrame') as Extract<T_ENGINE_ACTION, {t: 'tsyFrame'}>;
+	return must(se.step().find(v=> v.t === 'tsyFrame'));
 }
 
 it('tsyFrame_pushesAction', ()=> {

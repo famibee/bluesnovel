@@ -12,7 +12,7 @@
 export default {
 	get(key: string): unknown {
 		const raw = localStorage.getItem(key);
-		if (raw == null) return undefined;
+		if (raw === null) return undefined;
 		try {return JSON.parse(raw)}
 		catch {return undefined}
 	},

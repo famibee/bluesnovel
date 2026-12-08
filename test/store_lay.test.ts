@@ -16,6 +16,7 @@ import {isGrpLay, isTxtLay} from '../src/components/Lay';
 import {bldFx} from '../src/ts/Fx';
 
 import {beforeEach, expect, it} from 'bun:test';
+import {must} from './must';
 
 
 const S = ()=> useStore.getState();
@@ -141,9 +142,9 @@ it('clearLay_allLayers', ()=> {
 	expect(fore.map(e=> isGrpLay(e) ? e.fn : '')).toEqual(['', '', '']);
 	// 見た目は「未指定」へ戻すが、**visibleと位置（left/top等）だけは触らない**
 	//	（本家 Layer.clearLay() は alpha・blendmode・pivot・rotation・scaleのみ戻し、x/yには触れない）
-	expect(fore[0]!.left).toBe(10);
-	expect(fore[0]!.alpha).toBeUndefined();
-	expect(fore[0]!.visible).toBe(false);
+	expect(must(fore[0]).left).toBe(10);
+	expect(must(fore[0]).alpha).toBeUndefined();
+	expect(must(fore[0]).visible).toBe(false);
 });
 
 it('clearLay_dropsWidthHeight', ()=> {
@@ -248,18 +249,18 @@ const addFx = (nm: string, args: {[k: string]: string}, page: 'fore' | 'both' = 
 it('chgFx_無名はレイヤスコープで #fxN を採番', ()=> {
 	addFx('a', {fx: 'wave'});
 	addFx('a', {fx: 'rgbShift'});
-	expect(fxOf('a')!.map(f=> f.name)).toEqual(['#fx1', '#fx2']);
+	expect(must(fxOf('a')).map(f=> f.name)).toEqual(['#fx1', '#fx2']);
 	// 別レイヤは独立採番（同定は「どのレイヤの aFx か」＋ name）
 	addFx('b', {fx: 'wave'});
-	expect(fxOf('b')!.map(f=> f.name)).toEqual(['#fx1']);
+	expect(must(fxOf('b')).map(f=> f.name)).toEqual(['#fx1']);
 });
 
 it('chgFx_名前つきは同名置換・無名と混在できる', ()=> {
 	addFx('a', {fx: 'wave', name: 'w'});
 	addFx('a', {fx: 'rgbShift'});				// → #fx1
 	addFx('a', {fx: 'wave', name: 'w', amp: '20'});	// 'w' を置換
-	expect(fxOf('a')!.map(f=> f.name)).toEqual(['w', '#fx1']);
-	expect(fxOf('a')![0]).toMatchObject({params: {amp: 20}});
+	expect(must(fxOf('a')).map(f=> f.name)).toEqual(['w', '#fx1']);
+	expect(must(fxOf('a'))[0]).toMatchObject({params: {amp: 20}});
 });
 
 it('chgFx_採番は既存 #fxN の最大+1（クリアで空けた番号は詰めない）', ()=> {
@@ -267,14 +268,14 @@ it('chgFx_採番は既存 #fxN の最大+1（クリアで空けた番号は詰�
 	addFx('a', {fx: 'wave'});		// #fx2
 	S().chgFx({aLayNm: ['a'], page: 'fore', mode: 'clear', names: ['#fx1']});
 	addFx('a', {fx: 'wave'});		// 最大(2)+1 = #fx3
-	expect(fxOf('a')!.map(f=> f.name)).toEqual(['#fx2', '#fx3']);
+	expect(must(fxOf('a')).map(f=> f.name)).toEqual(['#fx2', '#fx3']);
 });
 
 it('chgFx_clear name= は #fxN を実質狙えない（layer 単位でのみ落ちる）', ()=> {
 	addFx('a', {fx: 'wave'});			// #fx1（無名）
 	addFx('a', {fx: 'wave', name: 'w'});
 	S().chgFx({aLayNm: ['a'], page: 'fore', mode: 'clear', names: ['w']});
-	expect(fxOf('a')!.map(f=> f.name)).toEqual(['#fx1']);	// 無名は残る
+	expect(must(fxOf('a')).map(f=> f.name)).toEqual(['#fx1']);	// 無名は残る
 	S().chgFx({aLayNm: ['a'], page: 'fore', mode: 'clear', names: null});
 	expect(fxOf('a')).toBeUndefined();					// layer 単位なら全部
 });
@@ -291,7 +292,7 @@ it('chgFx_しおり round-trip で #fxN が復元される（別カウンタを�
 	]);
 	// round-trip 後も採番が続く（#fx1 の次は #fx2）
 	addFx('a', {fx: 'wave'});
-	expect(fxOf('a')!.map(f=> f.name)).toEqual(['#fx1', 'rs', '#fx2']);
+	expect(must(fxOf('a')).map(f=> f.name)).toEqual(['#fx1', 'rs', '#fx2']);
 });
 
 it('chgFx_tex=（tex/texSrc）もしおり round-trip で残る（ScriptMng が tex から texSrc を解決してstoreへ積む想定。plain な文字列2個なので他フィールドと同じく getPagesJson/replace で素通り）', ()=> {
@@ -299,14 +300,14 @@ it('chgFx_tex=（tex/texSrc）もしおり round-trip で残る（ScriptMng が 
 	//	足す。Fx.ts参照）。round-tripの仕組み自体は文字列の域を出ないので、ここではScriptMngが
 	//	解決済みだと仮定した状態（tex・texSrc両方セット）を直接組み立てて確認すれば足りる
 	addFx('a', {fx: 'wave', tex: 'f_fog', name: 't'});
-	expect(fxOf('a')![0]).toMatchObject({tex: 'f_fog'});
+	expect(must(fxOf('a'))[0]).toMatchObject({tex: 'f_fog'});
 	// ScriptMng.#applyAction()相当：texから解決したtexSrcを足して同名で置き換える（本物のchgFxを使う）
-	S().chgFx({aLayNm: ['a'], page: 'fore', mode: 'add', fx: {...fxOf('a')![0]!, texSrc: 'prj/add_fx/mat/f_fog.png'}});
-	expect(fxOf('a')![0]).toMatchObject({tex: 'f_fog', texSrc: 'prj/add_fx/mat/f_fog.png'});
+	S().chgFx({aLayNm: ['a'], page: 'fore', mode: 'add', fx: {...must(must(fxOf('a'))[0]), texSrc: 'prj/add_fx/mat/f_fog.png'}});
+	expect(must(fxOf('a'))[0]).toMatchObject({tex: 'f_fog', texSrc: 'prj/add_fx/mat/f_fog.png'});
 	const json = S().getPagesJson();
 	useStore.setState({aPage: [[], []], foreIdx: 0});
 	S().replace(json);
-	expect(fxOf('a')![0]).toMatchObject({tex: 'f_fog', texSrc: 'prj/add_fx/mat/f_fog.png'});
+	expect(must(fxOf('a'))[0]).toMatchObject({tex: 'f_fog', texSrc: 'prj/add_fx/mat/f_fog.png'});
 });
 
 it('chgFx_mode:done は one-shot 記述子へ done を焼く（[load] 復元用。ScriptMng.#markFxDone）', ()=> {
@@ -314,25 +315,25 @@ it('chgFx_mode:done は one-shot 記述子へ done を焼く（[load] 復元用�
 	addFx('a', {fx: 'wave'});							// time=0（無限）＝done 対象外
 	// name= 指定：一致する time>0 の記述子だけ
 	S().chgFx({aLayNm: ['a'], page: 'fore', mode: 'done', names: ['b']});
-	expect(fxOf('a')!.map(f=> f.done)).toEqual([true, undefined]);
+	expect(must(fxOf('a')).map(f=> f.done)).toEqual([true, undefined]);
 	// しおり round-trip で done が残る
 	const json = S().getPagesJson();
 	useStore.setState({aPage: [[], []], foreIdx: 0});
 	S().replace(json);
-	expect(fxOf('a')![0]).toMatchObject({fx: 'blur', keep: true, done: true});
+	expect(must(fxOf('a'))[0]).toMatchObject({fx: 'blur', keep: true, done: true});
 });
 
 it('chgFx_mode:done の names=null は無名 one-shot をまとめて done 扱い', ()=> {
 	addFx('a', {fx: 'blur', loop: 'false'});			// #fx1（無名・time>0）
 	addFx('a', {fx: 'blur', name: 'named', loop: 'false'});	// 名前つきは対象外
 	S().chgFx({aLayNm: ['a'], page: 'fore', mode: 'done', names: null});
-	expect(fxOf('a')!.map(f=> f.done)).toEqual([true, undefined]);
+	expect(must(fxOf('a')).map(f=> f.done)).toEqual([true, undefined]);
 });
 
 it('chgFx_page=both は表裏に同名の #fxN を複製', ()=> {
 	addFx('a', {fx: 'wave'}, 'both');
-	expect(fxOf('a', 0)!.map(f=> f.name)).toEqual(['#fx1']);
-	expect(fxOf('a', 1)!.map(f=> f.name)).toEqual(['#fx1']);
+	expect(must(fxOf('a', 0)).map(f=> f.name)).toEqual(['#fx1']);
+	expect(must(fxOf('a', 1)).map(f=> f.name)).toEqual(['#fx1']);
 });
 
 it('chgFx_enable モード（[pause_fx]/[resume_fx]）は enabled だけ差し替える', ()=> {
@@ -340,13 +341,13 @@ it('chgFx_enable モード（[pause_fx]/[resume_fx]）は enabled だけ差し�
 	addFx('a', {fx: 'rgbShift'});		// #fx1
 	// name= 指定：一致名だけ
 	S().chgFx({aLayNm: ['a'], page: 'fore', mode: 'enable', names: ['w'], enabled: false});
-	expect(fxOf('a')!.map(f=> f.enabled)).toEqual([false, true]);
+	expect(must(fxOf('a')).map(f=> f.enabled)).toEqual([false, true]);
 	// index= 指定：そのレイヤの N 番目
 	S().chgFx({aLayNm: ['a'], page: 'fore', mode: 'enable', index: 1, enabled: false});
-	expect(fxOf('a')!.map(f=> f.enabled)).toEqual([false, false]);
+	expect(must(fxOf('a')).map(f=> f.enabled)).toEqual([false, false]);
 	// name/index 省略：全部
 	S().chgFx({aLayNm: ['a'], page: 'fore', mode: 'enable', enabled: true});
-	expect(fxOf('a')!.map(f=> f.enabled)).toEqual([true, true]);
+	expect(must(fxOf('a')).map(f=> f.enabled)).toEqual([true, true]);
 	// index 範囲外は throw（[enable_filter] と同じ文言）
 	expect(()=> S().chgFx({aLayNm: ['a'], page: 'fore', mode: 'enable', index: 5, enabled: false}))
 		.toThrow('の fx の個数（2）を越えています');
@@ -368,7 +369,7 @@ it('chgBPic_setsAndClears', ()=> {
 	S().addLayer({cls: 'txt', nm: 'mes', str: '', aCh: [], b_alpha: 1, enabled: true, aBtn: []});
 
 	S().chgBPic({nm: 'mes', page: 'fore', fn: 'wafuu1', src: '/theme/wafuu1.png'});
-	const lay = ()=> useStore.getState().aPage[0].find(e=> e.nm === 'mes')!;
+	const lay = ()=> must(useStore.getState().aPage[0].find(e=> e.nm === 'mes'));
 	expect(lay()).toMatchObject({b_pic: 'wafuu1', b_src: '/theme/wafuu1.png'});
 
 	S().chgBPic({nm: 'mes', page: 'fore', fn: '', src: ''});
@@ -378,7 +379,7 @@ it('chgBPic_setsAndClears', ()=> {
 it('chgBAlpha_writesOnlyWhatWasGiven', ()=> {
 	useStore.setState({aPage: [[], []], foreIdx: 0});
 	S().addLayer({cls: 'txt', nm: 'mes', str: '', aCh: [], b_alpha: 1, enabled: true, aBtn: []});
-	const lay = ()=> useStore.getState().aPage[0].find(e=> e.nm === 'mes')!;
+	const lay = ()=> must(useStore.getState().aPage[0].find(e=> e.nm === 'mes'));
 
 	S().chgBAlpha({nm: 'mes', page: 'fore', isFixed: true});	// b_alphaは触らない
 	expect(lay()).toMatchObject({b_alpha: 1, b_alpha_isfixed: true});
@@ -394,7 +395,7 @@ it('clearLay_dropsBackPicAndFixedFlag', ()=> {
 	S().chgBAlpha({nm: 'mes', page: 'fore', b_alpha: 0.4, isFixed: true});
 
 	S().clearLay({aLayNm: null, page: 'fore'});
-	const lay = useStore.getState().aPage[0].find(e=> e.nm === 'mes')!;
+	const lay = must(useStore.getState().aPage[0].find(e=> e.nm === 'mes'));
 	if (! isTxtLay(lay)) throw '文字レイヤのはず';
 	expect(lay.b_pic).toBeUndefined();
 	expect(lay.b_src).toBeUndefined();
@@ -412,7 +413,7 @@ it('chgBackClear_resetsBackground', ()=> {
 	S().chgLay({nm: 'mes', page: 'fore', sty: {b_color: 0xffffff}});
 
 	S().chgBackClear({nm: 'mes', page: 'fore'});
-	const lay = useStore.getState().aPage[0].find(e=> e.nm === 'mes')!;
+	const lay = must(useStore.getState().aPage[0].find(e=> e.nm === 'mes'));
 	if (! isTxtLay(lay)) throw '文字レイヤのはず';
 	expect(lay.b_color).toBeUndefined();
 	expect(lay.b_pic).toBeUndefined();
@@ -429,7 +430,7 @@ const addMes = ()=> {
 	S().addLayer({cls: 'txt', nm: 'mes', str: '', aCh: [], b_alpha: 1, enabled: true, aBtn: []});
 };
 const aBtnNm = ()=> {
-	const lay = useStore.getState().aPage[0].find(e=> e.nm === 'mes')!;
+	const lay = must(useStore.getState().aPage[0].find(e=> e.nm === 'mes'));
 	if (! isTxtLay(lay)) throw '文字レイヤのはず';
 	return lay.aBtn.map(b=> b.nm);
 };
@@ -493,7 +494,7 @@ it('clearLay_dropsPadding', ()=> {
 	S().chgLay({nm: 'mes', page: 'fore', sty: {pl: 10, pr: 20, pt: 30, pb: 40}});
 	S().clearLay({aLayNm: null, page: 'fore'});
 
-	const lay = useStore.getState().aPage[0].find(e=> e.nm === 'mes')!;
+	const lay = must(useStore.getState().aPage[0].find(e=> e.nm === 'mes'));
 	if (! isTxtLay(lay)) throw '文字レイヤのはず';
 	expect(lay.pl).toBeUndefined();
 	expect(lay.pr).toBeUndefined();
@@ -509,7 +510,7 @@ it('clearLay_dropsFfsButKeepsBuraAndKinsoku', ()=> {
 		break_fixed: true, break_fixed_left: 120, break_fixed_top: 40}});
 	S().clearLay({aLayNm: null, page: 'fore'});
 
-	const lay = useStore.getState().aPage[0].find(e=> e.nm === 'mes')!;
+	const lay = must(useStore.getState().aPage[0].find(e=> e.nm === 'mes'));
 	if (! isTxtLay(lay)) throw '文字レイヤのはず';
 	expect(lay.ffs).toBeUndefined();
 	expect(lay.noffs).toBeUndefined();
@@ -526,7 +527,7 @@ it('chgLay_kinsokuMergesAndPersists', ()=> {
 	S().chgLay({nm: 'mes', page: 'fore', sty: {kinsoku_sol: '、。', kinsoku_bura: '、'}});
 	S().chgLay({nm: 'mes', page: 'fore', sty: {kinsoku_eol: '「'}});
 
-	const lay = useStore.getState().aPage[0].find(e=> e.nm === 'mes')!;
+	const lay = must(useStore.getState().aPage[0].find(e=> e.nm === 'mes'));
 	if (! isTxtLay(lay)) throw '文字レイヤのはず';
 	expect(lay.kinsoku_sol).toBe('、。');
 	expect(lay.kinsoku_bura).toBe('、');
@@ -560,7 +561,7 @@ it('chgLay_kinsokuSurvivesJsonRoundtrip', ()=> {
 	const json = S().getPagesJson();
 	S().replace(json);
 
-	const lay = useStore.getState().aPage[0].find(e=> e.nm === 'mes')!;
+	const lay = must(useStore.getState().aPage[0].find(e=> e.nm === 'mes'));
 	if (! isTxtLay(lay)) throw '文字レイヤのはず';
 	expect(lay.kinsoku_eol).toBe('「');
 	expect(lay.kinsoku_bura).toBe('、');
@@ -582,8 +583,8 @@ it('clearTxtLay_変形まわりを既定へ戻す', ()=> {
 	}});
 	S().clearTxtLay({nm: 'mes', page: 'both', clearFilter: false});
 
-	const e = useStore.getState().aPage[0].find(v=> v.nm === 'mes')!;
-	for (const k of ['alpha', 'blendmode', 'pivot_x', 'pivot_y', 'rotation', 'scale_x', 'scale_y'] as const) {
+	const e = must(useStore.getState().aPage[0].find(v=> v.nm === 'mes'));
+	for (const k of <const>['alpha', 'blendmode', 'pivot_x', 'pivot_y', 'rotation', 'scale_x', 'scale_y']) {
 		expect(e[k]).toBeUndefined();
 	}
 	// **visibleと位置・見た目は残る**（位置まで戻すのは[clear_lay]の仕事）
@@ -601,10 +602,10 @@ it('clearTxtLay_フィルターはclear_filter=trueのときだけ落とす', ()
 
 	S().chgFilter({aLayNm: ['mes'], page: 'fore', mode: 'add', flt});
 	S().clearTxtLay({nm: 'mes', page: 'both', clearFilter: false});
-	expect(useStore.getState().aPage[0].find(v=> v.nm === 'mes')!.aFlt).toEqual([flt]);
+	expect(must(useStore.getState().aPage[0].find(v=> v.nm === 'mes')).aFlt).toEqual([flt]);
 
 	S().clearTxtLay({nm: 'mes', page: 'both', clearFilter: true});
-	expect(useStore.getState().aPage[0].find(v=> v.nm === 'mes')!.aFlt).toBeUndefined();
+	expect(must(useStore.getState().aPage[0].find(v=> v.nm === 'mes')).aFlt).toBeUndefined();
 });
 
 it('clearTxtLay_ボタンも消す', ()=> {
@@ -613,7 +614,7 @@ it('clearTxtLay_ボタンも消す', ()=> {
 	S().addBtn({layerNm: 'mes', page: 'fore', text: 'x', label: '*a'});
 	S().clearTxtLay({nm: 'mes', page: 'both', clearFilter: false});
 
-	const e = useStore.getState().aPage[0].find(v=> v.nm === 'mes')!;
+	const e = must(useStore.getState().aPage[0].find(v=> v.nm === 'mes'));
 	expect(isTxtLay(e) && e.aBtn).toEqual([]);
 });
 
@@ -666,9 +667,9 @@ it('chgStr_hardで clrGen が進む（同内容の再表示でも再アニメで
 it('getPagesJson_[trans]の演出中は演出が終わった状態を写し、storeは動かさない', ()=> {
 	S().chgPic({nm: 'a', page: 'back', fn: 'うら', src: '', isSheet: false, isMovie: false});
 	S().startTrans({aLayNm: null, time: 1000});
-	const o = JSON.parse(S().getPagesJson());
+	const o = <{foreIdx: number; aPage: {fn?: string}[][]}>JSON.parse(S().getPagesJson());
 	expect(o.foreIdx).toBe(1);
-	expect(o.aPage[1][0].fn).toBe('うら');
+	expect(o.aPage[1]?.[0]?.fn).toBe('うら');
 	expect(S().foreIdx).toBe(0);
 	expect(S().trans).not.toBeNull();
 });
@@ -687,7 +688,7 @@ it('fillFxTex_同じtexを待っている記述子だけにURLを埋める', ()=
 	S().chgFx({aLayNm: ['b'], page: 'fore', mode: 'add', fx: bldFx({fx: 'wave', tex: 't2', name: 'y'})});
 	S().fillFxTex('t1', 'blob:1');
 	const src = (page: number, i: number)=> {
-		const e = S().aPage[page]![i]!;
+		const e = must(must(S().aPage[page])[i]);
 		return isGrpLay(e) ? e.aFx?.[0]?.texSrc : undefined;
 	};
 	expect([src(0, 0), src(1, 0), src(0, 1)]).toEqual(['blob:1', 'blob:1', undefined]);

@@ -80,7 +80,7 @@ export type T_LAY_STY = {
 export const BTN_DEF_W = 100;
 export const BTN_DEF_H = 30;
 
-export const A_LAY_STY_KEY = ['visible', 'alpha', 'left', 'top', 'align_x', 'align_y', 's_right', 's_bottom', 'width', 'height', 'rotation', 'scale_x', 'scale_y', 'pivot_x', 'pivot_y', 'blendmode', 'aFlt', 'aFx'] as const;
+export const A_LAY_STY_KEY = <const>['visible', 'alpha', 'left', 'top', 'align_x', 'align_y', 's_right', 's_bottom', 'width', 'height', 'rotation', 'scale_x', 'scale_y', 'pivot_x', 'pivot_y', 'blendmode', 'aFlt', 'aFx'];
 
 // `(string & {})`はリテラル候補（'grp'|'txt'）の補完を保ったまま任意文字列も許すTSのイディオム。
 //	本家[add_lay class=…]と同じく、プラグイン（3D/Live2D等）が独自clsのレイヤーを
@@ -144,7 +144,7 @@ export function styLay(l: T_LAY_STY): CSSProperties {
 	// [lay blendmode=]優先、無指定なら[add_filter blendmode=]（フィルター単位のブレンド）に
 	//	フォールバック。CSSはmix-blend-modeを要素につき1つしか持てないため両者は同じ枠を取り合う
 	const bm = l.blendmode ?? (l.aFlt !== undefined ? blendmodeOf(l.aFlt) : undefined);
-	if (bm !== undefined) sty.mixBlendMode = bm as CSSProperties['mixBlendMode'];
+	if (bm !== undefined) sty.mixBlendMode = <CSSProperties['mixBlendMode']>bm;
 	// [add_filter]で重ねたぶんを1つのfilterプロパティへ。全部無効／空なら出さない
 	if (l.aFlt !== undefined) {
 		const f = styFilter(l.aFlt);
@@ -161,8 +161,7 @@ export type T_LAY_CMN = {
 		sys			: SysBase;
 		styChild	: SerializedStyles;
 		isDesignMode: boolean;
-		// eslint-disable-next-line @typescript-eslint/no-explicit-any
-		sty4Moveable: any;
+		sty4Moveable: CSSProperties;
 		visible?	: boolean;
 	};
 };

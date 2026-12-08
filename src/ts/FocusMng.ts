@@ -1,3 +1,5 @@
+// 添字や直前の条件で値があると分かる所に `!` を使う（本家と同じく許す）
+/* eslint-disable @typescript-eslint/no-non-null-assertion */
 /* ***** BEGIN LICENSE BLOCK *****
 	Copyright (c) 2026-2026 Famibee (famibee.blog38.fc2.com)
 
@@ -38,7 +40,7 @@ export class FocusMng {
 	// 実際にフォーカスできるか。非表示（[frame visible=false]の中や裏ページ）や
 	//	無効化（[frame disabled=true]）された要素は飛ばす（本家 #canFocus()）
 	static #canFocus(el: HTMLElement): boolean {
-		if ((el as HTMLInputElement).disabled) return false;
+		if ((<HTMLInputElement>el).disabled) return false;
 		if (el.getClientRects().length === 0) return false;
 		// **`getClientRects()`は`visibility: hidden`でも非0を返す**（レイアウト自体はされているため）。
 		//	裏ページ（`aPage`のもう片面。[trans]前後で表と入れ替わる）は`visibility: hidden`で隠しており、
@@ -54,7 +56,7 @@ export class FocusMng {
 		//	（同一originのsrcdocなのでframeElementを辿れる。念のため例外は握る）
 		try {
 			for (let w = el.ownerDocument.defaultView; w && w !== w.parent;) {
-				const fe = w.frameElement as HTMLElement | null;
+				const fe = <HTMLElement | null>w.frameElement;
 				if (! fe) break;
 				if (fe.getClientRects().length === 0) return false;
 				// 別のフレームがz-indexで前面に重なって表示されている（[ask_ync]等のモーダル的な
@@ -121,7 +123,8 @@ export class FocusMng {
 	}
 	// 要素に応じた矢印キーハンドラを返す。対象外ならundefined
 	static #keyHandlerOf(el: HTMLElement): ((e: KeyboardEvent)=> void) | undefined {
-		const inp = el as HTMLInputElement;
+		const inp = <HTMLInputElement>el;
+		// eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- 型の上では不要だが、実行時の備えに残す
 		switch (inp.type ?? '') {
 		case 'checkbox':
 			// checked を直に書き換えると input が出ず、シナリオに値が伝わらないので click() する
@@ -134,7 +137,7 @@ export class FocusMng {
 			break;
 		case 'select-one':
 			return e=> {
-				if (! e.isTrusted) FocusMng.#selectNext(el as HTMLSelectElement, e.key);	// ゲームパッドのみ
+				if (! e.isTrusted) FocusMng.#selectNext(<HTMLSelectElement>el, e.key);	// ゲームパッドのみ
 			};
 		case '':
 			// 子にinput[type]を複数持つ要素はラジオ群として扱う
@@ -142,7 +145,7 @@ export class FocusMng {
 				return e=> {
 					// 実キーを扱うのは、群の入れ物自身と、ラジオボタン上の Enter だけ。ラジオボタン上の
 					//	上下キーはブラウザが移動と通知をし、他の部品上のキーはその部品のもの
-					const t = e.target as HTMLInputElement;
+					const t = <HTMLInputElement>e.target;
 					if (e.isTrusted && t !== el && ! (t.type === 'radio' && e.key === 'Enter')) return;
 					// Enterは、同じ要素の[event]が使うなら何もしない（#clickUnlessUsed()と同じ）
 					if (e.key === 'Enter') setTimeout(()=> {if (! e.defaultPrevented) FocusMng.#radioNext(el, t, e.key)}, 0);
@@ -293,7 +296,7 @@ export class FocusMng {
 		// フレーム内の要素を外した場合、**親から見るとiframe自身がフォーカスされたまま**になる
 		//	（キー入力もそちらへ行く）ので、親側のフォーカスも外す。
 		//	本家も blurSub() で globalThis.focus() を呼んで画面へ戻している
-		(document.activeElement as HTMLElement | null)?.blur();
+		(<HTMLElement | null>document.activeElement)?.blur();
 		globalThis.focus();
 	}
 

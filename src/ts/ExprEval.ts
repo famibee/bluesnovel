@@ -10,7 +10,6 @@
 /* eslint-disable @typescript-eslint/no-unsafe-member-access */
 /* eslint-disable @typescript-eslint/no-unsafe-return */
 /* eslint-disable @typescript-eslint/no-unsafe-argument */
-/* eslint-disable @typescript-eslint/no-unsafe-call */
 
 import {int} from '../sn/CmnLib';
 import type {T_VAL_D} from './VarStore';
@@ -29,8 +28,8 @@ export type T_VAR_GET = {get(name: string): T_VAL_D};
 //	移植するにあたり、演算子表・評価関数とも本家の実装をそのまま持ち込んだ。
 //	本家との差異：
 //	・名前空間は本家の save: を game: という名前にしている（VarStore.ts の A_NS）。
-//	　ただし**本家シナリオはどれも save: と書く**ので、こちらも別名として受ける
-//	　（受けないと「save:」の「:」を三項演算子と誤認して文法エラーになる）
+//	  ただし**本家シナリオはどれも save: と書く**ので、こちらも別名として受ける
+//	  （受けないと「save:」の「:」を三項演算子と誤認して文法エラーになる）
 //	・例外メッセージの接頭辞は (PropParser) ではなく (ExprEval)
 //	・evalBool() を追加（[if]/[elsif]用。本家は各タグ側で真偽判定している）
 //TODO: 未サポート：インクリメント／デクリメント（本家同様、構文だけ受けて例外にする）
@@ -110,18 +109,18 @@ export class ExprEval {
 			 || (m = REG_TOK_FLOAT.exec(rest))) {
 				aTok.push({t: 'NUM', v: ['!num!', Number(m[0])]}); pos += m[0].length; continue;
 			}
-			if ((m = REG_TOK_INT.exec(rest))) {
+			if ((m = REG_TOK_INT.exec(rest)) !== null) {
 				aTok.push({t: 'NUM', v: ['!num!', int(m[0])]}); pos += m[0].length; continue;
 			}
 
 			// null・true/false（本家同様、単語境界のチェックは無い）
 			if (rest.startsWith('null')) {aTok.push({t: 'NULL', v: ['!str!', null]}); pos += 4; continue}
-			if ((m = REG_TOK_BOOL.exec(rest))) {
+			if ((m = REG_TOK_BOOL.exec(rest)) !== null) {
 				aTok.push({t: 'BOOL', v: ['!bool!', m[0] === 'true']}); pos += m[0].length; continue;
 			}
 
 			// 文字列リテラル
-			if ((m = this.#reStr.exec(rest))) {
+			if ((m = this.#reStr.exec(rest)) !== null) {
 				aTok.push({t: 'STR', v: ['!str!', m[0].slice(1, -1).replaceAll(this.#ce, '')]});
 				pos += m[0].length; continue;
 			}
@@ -148,7 +147,7 @@ export class ExprEval {
 			}
 
 			// 変数参照。末尾の@strはVarStore側の自動キャスト抑制フラグなのでそのまま含めて渡す
-			if ((m = this.#reVar.exec(rest))) {
+			if ((m = this.#reVar.exec(rest)) !== null) {
 				let text = m[0];
 				if (rest.slice(text.length, text.length + 4) === '@str') text += '@str';
 				aTok.push({t: 'VAR', v: text}); pos += text.length; continue;
@@ -172,15 +171,15 @@ export class ExprEval {
 			if (! tok) throw Error('(ExprEval)式が終端しています');
 
 			switch (tok.t) {
-			case 'NUM': case 'NULL': case 'BOOL': case 'STR': return tok.v as any[];
-			case 'VAR': return this.#resolveVar(tok.v as string);
+			case 'NUM': case 'NULL': case 'BOOL': case 'STR': return <any[]>tok.v;
+			case 'VAR': return this.#resolveVar(<string>tok.v);
 			case 'FUNC': {
 				if (peek()?.t !== '(') throw Error('(ExprEval)関数呼び出しには開き括弧「(」が要ります');
 				++i;
 				const arg = parseExpr(0);
 				if (peek()?.t !== ')') throw Error('(ExprEval)関数呼び出しの閉じ括弧「)」がありません');
 				++i;
-				return [tok.v as string, arg];
+				return [<string>tok.v, arg];
 			}
 			case '(': {
 				const inner = parseExpr(0);
@@ -225,7 +224,7 @@ export class ExprEval {
 				if (! info || info.bp < minBp) break;
 				++i;
 				const right = parseExpr(info.right ? info.bp : info.bp + 1);
-				left = [tok!.t, left, right];
+				left = [tok.t, left, right];
 			}
 			return left;
 		};
@@ -294,7 +293,7 @@ export class ExprEval {
 		// チルダ演算子（ビット反転）
 		'~':	a=> ~ Number(this.#calc(a.shift())),
 
-		UnaryNegate:	a=> - this.#hFnc.Number!(a),
+		UnaryNegate:	a=> -this.#hFnc.Number!(a),
 
 		// 乗算、除算、剰余
 		'**':	this.#binNum((x, y)=> x ** y),

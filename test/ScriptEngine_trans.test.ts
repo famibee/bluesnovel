@@ -194,7 +194,7 @@ it('page_toでページ移動を頼み、そこで停止する', ()=> {
 });
 
 it('page_toの値域', ()=> {
-	for (const to of ['oldest', 'prev', 'next', 'newest', 'exit', 'load'] as const) {
+	for (const to of <const>['oldest', 'prev', 'next', 'newest', 'exit', 'load']) {
 		expect(acts(`${LAYS}[page to=${to}][s]`).find(v=> v.t === 'pageTo')).toEqual({t: 'pageTo', to});
 	}
 	expect(()=> acts(`${LAYS}[page to=よそ][s]`)).toThrow('[page] 属性to「よそ」は異常です');
@@ -301,7 +301,7 @@ it('transDone_表の蓄積が裏の内容になり、続く本文がそこへ継
 	se.transDone(['mes']);
 	const a = se.step();	// 'い'を表へ追記
 	const act = a.find(v=> v.t === 'chgStr' && v.nm === 'mes' && v.page === 'fore');
-	expect(act && act.t === 'chgStr' && splitCh(act.str)).toEqual([{c: 'う'}, {c: 'い'}]);
+	expect(act?.t === 'chgStr' && splitCh(act.str)).toEqual([{c: 'う'}, {c: 'い'}]);
 });
 
 it('transDone_対象外レイヤは触らない', ()=> {
@@ -310,7 +310,7 @@ it('transDone_対象外レイヤは触らない', ()=> {
 	se.transDone(['other']);	// 'mes'は対象外
 	const a = se.step();
 	const act = a.find(v=> v.t === 'chgStr' && v.nm === 'mes' && v.page === 'fore');
-	expect(act && act.t === 'chgStr' && splitCh(act.str)).toEqual([{c: 'あ'}, {c: 'い'}]);
+	expect(act?.t === 'chgStr' && splitCh(act.str)).toEqual([{c: 'あ'}, {c: 'い'}]);
 });
 
 it('transDone_nullで全レイヤ対象', ()=> {
@@ -319,7 +319,7 @@ it('transDone_nullで全レイヤ対象', ()=> {
 	se.transDone(null);
 	const a = se.step();
 	const act = a.find(v=> v.t === 'chgStr' && v.nm === 'mes' && v.page === 'fore');
-	expect(act && act.t === 'chgStr' && splitCh(act.str)).toEqual([{c: 'う'}, {c: 'い'}]);
+	expect(act?.t === 'chgStr' && splitCh(act.str)).toEqual([{c: 'う'}, {c: 'い'}]);
 });
 
 
@@ -332,13 +332,13 @@ const lastFore = (a: T_ENGINE_ACTION[])=> {
 	const v = a.findLast(v=> v.t === 'chgStr' && v.nm === 'mes' && v.page === 'fore');
 	return plain(v?.t === 'chgStr' ? v.str : '');
 };
-const partFore = (a: T_ENGINE_ACTION[])=> plain(a.find(v=> v.t === 'recordPlace')?.part.hTxt['mes']);
+const partFore = (a: T_ENGINE_ACTION[])=> plain(a.find(v=> v.t === 'recordPlace')?.part.hTxt.mes);
 
 it('transDone_time=0の直後の本文は新しい表へ継ぎ足される', ()=> {
 	const se = new ScriptEngine('t1', `${FB}[trans time=0]い[s]`);
 	se.step();
 	expect(lastFore(se.step())).toBe('うい');
-	expect(plain(se.nowMarkPart().hTxt['mes'])).toBe('うい');
+	expect(plain(se.nowMarkPart().hTxt.mes)).toBe('うい');
 });
 
 it('transDone_time=0直後の[record_place]は入れ替え後の本文を写す', ()=> {

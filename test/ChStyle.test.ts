@@ -146,7 +146,7 @@ it('lay_in_style/out_styleがレイヤ属性として渡る', ()=> {
 
 // 本文の生文字列を割った結果（ScriptMngがやるのと同じ）
 const chs = (src: string)=> splitCh(
-	(acts(src).findLast(v=> v.t === 'chgStr') as {str: string} | undefined)?.str ?? '');
+	(<{str: string} | undefined>acts(src).findLast(v=> v.t === 'chgStr'))?.str ?? '');
 
 it('span_ch_in_styleは次の[span]まで効く', ()=> {
 	const a = chs('[span ch_in_style=fast]あ[span]い');

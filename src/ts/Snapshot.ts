@@ -83,7 +83,7 @@ export async function snapshotToPng(o: T_SNAP_ARG): Promise<string> {
 		catch {return null}	// クロスオリジン汚染等で読めない場合は諦めて従来通り除去する
 	});
 
-	const clone = o.el.cloneNode(true) as HTMLElement;
+	const clone = <HTMLElement>o.el.cloneNode(true);
 
 	// 拡縮（transform: scale）は撮影には邪魔なので外し、論理サイズで固定する。
 	//	出力サイズへの拡縮は最後にcanvasへ描くときにまとめて行う
@@ -205,7 +205,7 @@ async function inlineCssUrls(text: string): Promise<string> {
 	if (! mUrl.size) return text;
 
 	return text.replace(reDecl, decl=> decl.replace(reUrl,
-		(m, q: string, u: string)=> mUrl.has(u) ? `url(${q}${mUrl.get(u)}${q})` : m));
+		(m, q: string, u: string)=> mUrl.has(u) ? `url(${q}${String(mUrl.get(u))}${q})` : m));
 }
 
 // 使っている@font-faceのフォントをdata URIで埋め込む（SVGの中からは外のファイルを取りにいけない）
@@ -223,6 +223,7 @@ async function inlineFonts(css: string, body: string): Promise<string> {
 			try {s = s.replace(m, `url("${await toDataUri(u)}")`)}
 			catch {/* 取得できないフォントは代わりの書体で描かれる */}
 		}
+		// eslint-disable-next-line no-param-reassign -- 引数を順に置き換えていく
 		css = css.replace(face, ()=> s);
 	}
 	return css;
@@ -244,6 +245,7 @@ async function toDataUri(url: string): Promise<string> {
 		const cvs = document.createElement('canvas');
 		cvs.width	= im.naturalWidth;
 		cvs.height	= im.naturalHeight;
+		// eslint-disable-next-line @typescript-eslint/no-non-null-assertion -- ここでは必ず値がある
 		cvs.getContext('2d')!.drawImage(im, 0, 0);
 		return cvs.toDataURL('image/png');
 	}
@@ -256,7 +258,7 @@ async function toDataUri(url: string): Promise<string> {
 function readAsDataUri(blob: Blob, url: string): Promise<string> {
 	return new Promise<string>((re, rj)=> {
 		const fr = new FileReader;
-		fr.onload = ()=> re(String(fr.result));
+		fr.onload = ()=> re(<string>fr.result);	// readAsDataURLの結果は文字列
 		fr.onerror = ()=> rj(new Error(`画像が読めません url:${url}`));
 		fr.readAsDataURL(blob);
 	});

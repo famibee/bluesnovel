@@ -16,6 +16,7 @@ import {ScriptEngine, type T_ENGINE_ACTION} from '../src/ts/ScriptEngine';
 import {bldFilter, fltId, matsOf, styFilter, blurId, blurValues, blursOf, blendmodeOf, noiseId, noisesOf} from '../src/ts/Filter';
 
 import {expect, it} from 'bun:test';
+import {must} from './must';
 
 
 const LAYS = '[add_lay layer=base class=grp][add_lay layer=mes class=txt]';
@@ -52,7 +53,7 @@ it('bldFilter_grayscaleはCSSと数式が違うのでfeColorMatrix行き', ()=> 
 
 it('bldFilter_contrastはCSSと数式が違うのでfeColorMatrix行き', ()=> {
 	// pixi contrast(amount)は v=amount+1・o=-0.5*(v-1)。既定amount=0.5→v=1.5
-	const m = bldFilter({filter: 'contrast'}).mat!;
+	const m = must(bldFilter({filter: 'contrast'}).mat);
 	expect(m[0]).toBe(1.5);
 	expect(m[4]).toBeCloseTo(-0.25, 10);
 });
@@ -95,7 +96,7 @@ it('bldFilter_noiseはfeTurbulence行き（[amount, seed]）', ()=> {
 	expect(bldFilter({filter: 'noise', seed: '7'}).noise).toEqual([0.5, 7]);
 	expect(bldFilter({filter: 'noise', seed: '3.9'}).noise).toEqual([0.5, 3]);	// 整数へ切り捨て
 	const f = bldFilter({filter: 'noise'});
-	expect(f.css).toBe(`url(#${noiseId(f.noise!)})`);
+	expect(f.css).toBe(`url(#${noiseId(must(f.noise))})`);
 });
 
 it('noiseId_同じ(amount,seed)は同じid・違えば違うid', ()=> {
@@ -107,7 +108,7 @@ it('noiseId_同じ(amount,seed)は同じid・違えば違うid', ()=> {
 it('noisesOf_有効なnoiseだけを集める', ()=> {
 	const a = bldFilter({filter: 'noise'});
 	const b = bldFilter({filter: 'noise', noise: '0.3', enable_filter: 'false'});
-	expect(noisesOf([a, b, {css: 'sepia(1)', enabled: true}])).toEqual([a.noise!]);
+	expect(noisesOf([a, b, {css: 'sepia(1)', enabled: true}])).toEqual([must(a.noise)]);
 });
 
 it('bldFilter_unknown', ()=> {
@@ -193,7 +194,7 @@ it('filterTags_reservedAsMacroName', ()=> {
 
 it('bldFilter_行列のものはurl(#…)を返す', ()=> {
 	const f = bldFilter({filter: 'to_bgr'});
-	expect(f.css).toBe(`url(#${fltId(f.mat!)})`);
+	expect(f.css).toBe(`url(#${fltId(must(f.mat))})`);
 	// 赤→青・青→赤（pixi toBGR）
 	expect(f.mat).toEqual([
 		0, 0, 1, 0, 0,
@@ -205,7 +206,7 @@ it('bldFilter_行列のものはurl(#…)を返す', ()=> {
 it('bldFilter_オフセットは0〜1に揃える', ()=> {
 	// **pixiはmultiply=trueのときだけ255で割る**（_colorMatrix()）＝同じプリセットでも
 	//	multiplyの指定で明るさが変わる。こちらは最初からSVGの流儀で書き、その揺れを持ち込まない
-	const m = bldFilter({filter: 'kodachrome'}).mat!;
+	const m = must(bldFilter({filter: 'kodachrome'}).mat);
 	expect(m[4]).toBeCloseTo(63.72958762196502 / 255, 10);
 	expect(m[9]).toBeCloseTo(24.732407896706203 / 255, 10);
 	expect(m[14]).toBeCloseTo(35.62982807460946 / 255, 10);
@@ -257,7 +258,7 @@ it('matsOf_有効な行列だけを集める', ()=> {
 	// Stage.tsxが<filter>要素を出すのに使う。無効化中（[enable_filter]）の分は要らない
 	const a = bldFilter({filter: 'lsd'});
 	const b = bldFilter({filter: 'browni', enable_filter: 'false'});
-	expect(matsOf([a, b, {css: 'sepia(1)', enabled: true}])).toEqual([a.mat!]);
+	expect(matsOf([a, b, {css: 'sepia(1)', enabled: true}])).toEqual([must(a.mat)]);
 });
 
 
@@ -296,7 +297,7 @@ it('bldFilter_blur_xかblur_yのどちらかでもSVG行きに切り替わる', 
 	// 本家Layer.ts:122-123と同じく既定は2（strengthは効かなくなる）
 	const f = bldFilter({filter: 'blur', blur_x: '5'});
 	expect(f.blurXY).toEqual([5, 2]);
-	expect(f.css).toBe(`url(#${blurId(f.blurXY!)})`);
+	expect(f.css).toBe(`url(#${blurId(must(f.blurXY))})`);
 });
 
 it('bldFilter_blur_x_y両方指定', ()=> {
@@ -315,5 +316,5 @@ it('blurValues_feGaussianBlurのstdDeviationへ', ()=> {
 it('blursOf_有効なblurXYだけを集める', ()=> {
 	const a = bldFilter({filter: 'blur', blur_x: '3'});
 	const b = bldFilter({filter: 'blur', blur_x: '4', enable_filter: 'false'});
-	expect(blursOf([a, b, {css: 'sepia(1)', enabled: true}])).toEqual([a.blurXY!]);
+	expect(blursOf([a, b, {css: 'sepia(1)', enabled: true}])).toEqual([must(a.blurXY)]);
 });

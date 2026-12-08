@@ -1,3 +1,5 @@
+// 添字や直前の条件で値があると分かる所に `!` を使う（本家と同じく許す）
+/* eslint-disable @typescript-eslint/no-non-null-assertion */
 /* ***** BEGIN LICENSE BLOCK *****
 	Copyright (c) 2026-2026 Famibee (famibee.blog38.fc2.com)
 
@@ -22,7 +24,7 @@ export type T_VAL = string | number | boolean | null;
 //	「1 + 未定義変数 → NaN」で未定義を検出する仕組みに必要（ExprEval.ts参照）
 export type T_VAL_D = T_VAL | undefined;
 
-export const A_NS = ['tmp', 'game', 'sys', 'mp'] as const;
+export const A_NS = <const>['tmp', 'game', 'sys', 'mp'];
 export type T_NS = typeof A_NS[number];
 // 本家の名前空間名は tmp/save/sys/mp。bluesnovelは'save'を'game'という名前にしているが、
 //	**本家シナリオはどれも`save:`と書く**ので、別名として受けて'game'へ寄せる
@@ -30,18 +32,18 @@ export type T_NS = typeof A_NS[number];
 const H_NS_ALIAS: {[ns: string]: T_NS} = {save: 'game'};
 
 // [let]/[let_ml]/「&計算」書式のcast指定（本家 Variable.ts:317 #let()）
-export const A_CAST = ['num', 'int', 'uint', 'bool', 'str'] as const;
+export const A_CAST = <const>['num', 'int', 'uint', 'bool', 'str'];
 export type T_CAST = typeof A_CAST[number] | '';
 
 export class VarStore {
-	readonly #h		: {[key: string]: T_VAL_D} = Object.create(null);
-	readonly #hBuiltin	: {[key: string]: ()=> T_VAL_D} = Object.create(null);
+	readonly #h = <{[key: string]: T_VAL_D}>Object.create(null);
+	readonly #hBuiltin = <{[key: string]: ()=> T_VAL_D}>Object.create(null);
 	// cast=strで代入された変数のキー。bluesnovelの自動キャストは読み出し時（get()）に
 	//	効くため、「文字列のまま扱う」という書き込み側の指定はここに覚えておく
 	//	（本家 setVal_Nochk(…, autocast) 相当）
 	readonly #setNoCast	= new Set<string>();
 	// sys:代入時に即座に効かせたい副作用（本家の「代入トリガ関数」T_fncSetVal相当。VarStore.defSetTrigger()参照）
-	readonly #hSetTrigger	: {[key: string]: (v: T_VAL_D)=> void} = Object.create(null);
+	readonly #hSetTrigger = <{[key: string]: (v: T_VAL_D)=> void}>Object.create(null);
 	// sys:const.sn.sound.<buf>.volume専用の代入トリガ（buf動的なのでdefSetTrigger()の「キー完全一致」
 	//	では表せない）。今のところこの1系統しか要らないため、正規表現パターンへ汎用化はせず専用APIにしてある
 	#fncTriggerSoundVol: ((buf: string, v: T_VAL_D)=> void) | undefined;
@@ -99,11 +101,11 @@ export class VarStore {
 		const m = VarStore.REG_NAME.exec(name.trim());
 		if (! m) throw `変数名が不正です：${name}`;
 		const ns0 = m[1] ?? 'tmp';	// 省略時の既定は本家に合わせ"tmp"
-		const ns = H_NS_ALIAS[ns0] ?? ns0 as T_NS;
+		const ns = H_NS_ALIAS[ns0] ?? <T_NS>ns0;
 		return {ns, key: VarStore.#bracket2dot(m[2]!), atStr: Boolean(m[3])};
 	}
 	static #bracket2dot(str: string): string {
-		let i = 0, e = 0, s = str;
+		let i: number, e: number, s = str;
 		for (;;) {
 			i = s.indexOf('["');
 			if (i < 0) {
@@ -122,7 +124,7 @@ export class VarStore {
 	// 変数の取得（本家 Variable.getVal() 相当）
 	//	def   … 未定義時に返す既定値（既定はundefined。本家準拠）
 	//	touch … trueなら、未定義だった場合にdefをストアへ書き込む
-	get(name: string, def: T_VAL_D = undefined, touch = false): T_VAL_D {
+	get(name: string, def?: T_VAL_D, touch = false): T_VAL_D {
 		if (! name.trim()) throw '[変数参照] nameは必須です';
 		const {ns, key, atStr} = VarStore.parseName(name);
 		if (ns === 'tmp') {
@@ -154,7 +156,7 @@ export class VarStore {
 		const len = aNm.length;
 		let n = '';
 		for (let i=0; i<len; ++i, n += '.') {
-			n += aNm[i];
+			n += String(aNm[i]);
 			const kk = `${ns}.${n}`;
 			// 前方一致でヒットした「生の値」。格納変数を優先し、無ければ組み込み変数を評価する
 			let raw: T_VAL_D;
@@ -331,6 +333,7 @@ export class VarStore {
 	//	同名で入れ直したときに自動キャストが効かないままになる）
 	#delNs(prefix: string) {
 		for (const k of Object.keys(this.#h)) if (k.startsWith(prefix)) {
+			// eslint-disable-next-line @typescript-eslint/no-dynamic-delete -- 名前を鍵にした辞書から消す
 			delete this.#h[k];
 			this.#setNoCast.delete(k);
 		}

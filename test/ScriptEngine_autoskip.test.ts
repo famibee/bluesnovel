@@ -190,7 +190,7 @@ it('isNextKidoku_crossFile_usesCallerScriptLength', ()=> {
 	expect(se.isNextKidoku).toBe(false);	// mainの戻り先「つづき」はまだ未読
 
 	// subから戻り、mainの続き「つづき」を読んで[l]で止まる（ここで戻り先が既読化）
-	const ret = se.step().at(-1) as {t: string; fn: string; idx: number};
+	const ret = <{t: string; fn: string; idx: number}>se.step().at(-1);
 	expect(ret).toMatchObject({t: 'loadScript', fn: 'main'});
 	se.switchScript(main, '', ret.idx);
 	se.step();	// mainの[l]（「つづき」読了）
@@ -252,8 +252,8 @@ it('keyDown_reflectsState', ()=> {
 it('keyDown_allNames', ()=> {
 	// 変数名（本家の綴り）とKeyboardEvent.keyの対応
 	const se = new ScriptEngine('t1', '[s]');
-	for (const [key, nm] of [['Meta', 'command'], ['Control', 'control'],
-		['End', 'end'], ['Escape', 'escape']] as const) {
+	for (const [key, nm] of <const>[['Meta', 'command'], ['Control', 'control'],
+		['End', 'end'], ['Escape', 'escape']]) {
 		se.setKeyDown(key, true);
 		expect(se.getVal(`const.sn.key.${nm}`)).toBe(true);
 	}

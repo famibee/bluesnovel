@@ -20,7 +20,7 @@ import store from './localStore';
 // モジュール初期化全体が止まって画面が真っ白になる。拡張機能がフック済みならこの代入は
 // 不要なので、失敗は無視してよい。
 try {
-	(window as any).__REACT_DEVTOOLS_GLOBAL_HOOK__ = {isDisabled: true};
+	Object.assign(window, {__REACT_DEVTOOLS_GLOBAL_HOOK__: {isDisabled: true}});
 } catch {/* React Developer Tools拡張機能がフック済み */}
 
 type HSysBaseArg = {
@@ -41,7 +41,7 @@ export class SysBase implements T_SysRoots, T_SysBase {
 		//	（本家 SysBase.ts:49-50 と同じ扱い。秘匿性のため）。prj.json/path.jsonの読込
 		//	（Config.generate、直後）が既にdec()を通るので、それより前に済ませる必要がある
 		const pre = hPlg.snsys_pre;
-		delete hPlg.snsys_pre;	// eslint-disable-line @typescript-eslint/no-dynamic-delete
+		delete hPlg.snsys_pre;
 		await pre?.init({
 			// 一般プラグイン向けのフック（addTag/addLayCls/…）はsnsys_preでは使わないため
 			//	本家 SysBase.ts:51-64 と同じくno-opで埋める（一般プラグイン向けは#initPlg()で配線済み）
@@ -123,7 +123,7 @@ export class SysBase implements T_SysRoots, T_SysBase {
 		// 初回だけ：ホストHTMLの既存要素があればそれをそのままマウント先にし、無ければdivを新設する。
 		//	以後（プロジェクト切替）は同じ要素へ#rootを作り直すだけで、DOMは触らない
 		const exist = document.getElementById(SN_ID);
-		const he = this.#heStage ??= (
+		const he = this.#heStage ??=
 			exist instanceof HTMLCanvasElement
 				? (()=> {	// sn_gallery index.htmlの<canvas id="skynovel">等、pixi.js時代の名残。
 					//	canvasの子要素はHTML仕様上フォールバックコンテンツ扱いで描画されないため、
@@ -134,13 +134,13 @@ export class SysBase implements T_SysRoots, T_SysBase {
 					exist.replaceWith(el);
 					return el;
 				})()
-				: <HTMLDivElement>exist ?? (()=> {
+				: <HTMLDivElement | null>exist ?? (()=> {
 					const el = document.createElement('div');
 					el.id = SN_ID;
 					document.body.appendChild(el);
 					return el;
 				})()
-		);
+		;
 		// bg_colorは生の数値/色名/#RRGGBBのいずれもありうる（T_CFG_RAW.init.bg_color）ので、
 		//	String()だけでは数値（例:4231232）がCSSとして無効なまま素通りしてしまっていた
 		//	（Config.tsのload()内でCmnLib.bgColorへ変換済み。cssColorOf()参照）。
@@ -268,18 +268,19 @@ export class SysBase implements T_SysRoots, T_SysBase {
 			if (v === undefined || store.get(bak) !== undefined) continue;
 			const mes = '本家のデータの控えを作れません（localStorageの空きが足りない可能性があります）';
 			try {store.set(bak, v)}
-			catch (e) {throw new Error(`${mes} ${String(e)}`)}
+			catch (e) {throw new Error(`${mes} ${String(e)}`, {cause: e})}
 			if (store.get(bak) === undefined) throw new Error(mes);
 		}
 
 		return {
 			...broken.includes('sys') ?{noSys: true} :{},
-			sys		: sys as T_DATA4VARI_TRANSPORT['sys'],
-			mark	: (store.get(key('mark')) ?? {}) as T_DATA4VARI_TRANSPORT['mark'],
-			kidoku	: (store.get(key('kidoku')) ?? {}) as T_DATA4VARI_TRANSPORT['kidoku'],
-			storage	: (store.get(key('storage')) ?? {}) as T_DATA4VARI_TRANSPORT['storage'],
+			sys		: <T_DATA4VARI_TRANSPORT['sys']>sys,
+			mark	: <T_DATA4VARI_TRANSPORT['mark']>(store.get(key('mark')) ?? {}),
+			kidoku	: <T_DATA4VARI_TRANSPORT['kidoku']>(store.get(key('kidoku')) ?? {}),
+			storage	: <T_DATA4VARI_TRANSPORT['storage']>(store.get(key('storage')) ?? {}),
 		};
 	}
+	// eslint-disable-next-line @typescript-eslint/require-await -- 派生側がawaitする。失敗もPromiseで返したいのでasyncのまま
 	async storeBackup(ns: string, aKind: readonly string[] = ['sys', 'mark', 'kidoku', 'storage']): Promise<void> {
 		// 書かれたままの文字列を写す。前の控えは残す（次の失敗で元のデータが消えないように）
 		const id = String(Date.now());
@@ -326,6 +327,7 @@ export class SysBase implements T_SysRoots, T_SysBase {
 	// [snapshot]のネイティブ撮影（本家に無いbluesnovel独自経路）。ScriptMngのDOM→SVG方式に対し、
 	//	アプリ版はElectronのcapturePageでHTMLフレームの中身まで撮れる。空文字は「非対応」の意味で、
 	//	呼び出し側（ScriptMng #snapshot）がDOM→SVG方式へフォールバックする
+	// eslint-disable-next-line @typescript-eslint/require-await -- 派生側がawaitする。失敗もPromiseで返したいのでasyncのまま
 	async capturePage(_rect: {x: number; y: number; width: number; height: number}, _outW: number, _outH: number, _mime: string): Promise<string> {return ''}
 
 }

@@ -103,6 +103,7 @@ function loadImg(src: string): Promise<HTMLImageElement> {
 }
 
 function compile(gl: WebGLRenderingContext, type: number, src: string): WebGLShader {
+	// eslint-disable-next-line @typescript-eslint/no-non-null-assertion -- ここでは必ず値がある
 	const sh = gl.createShader(type)!;
 	gl.shaderSource(sh, src);
 	gl.compileShader(sh);
@@ -116,7 +117,7 @@ function compile(gl: WebGLRenderingContext, type: number, src: string): WebGLSha
 
 function link(gl: WebGLRenderingContext, vs: WebGLShader, fsSrc: string): WebGLProgram {
 	const fs = compile(gl, gl.FRAGMENT_SHADER, fsSrc);
-	const pg = gl.createProgram()!;
+	const pg = gl.createProgram();
 	gl.attachShader(pg, vs);
 	gl.attachShader(pg, fs);
 	gl.bindAttribLocation(pg, 0, 'aPos');	// 両プログラムで attrib 0 を共有（頂点設定は1回で済む）
@@ -133,7 +134,7 @@ function link(gl: WebGLRenderingContext, vs: WebGLShader, fsSrc: string): WebGLP
 
 // stageW/H は 2 の冪とは限らない（1280x720 等）ので NPOT 安全な設定にする
 function mkTex(gl: WebGLRenderingContext, img: TexImageSource | null): WebGLTexture {
-	const tx = gl.createTexture()!;
+	const tx = gl.createTexture();
 	gl.bindTexture(gl.TEXTURE_2D, tx);
 	gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
 	gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);

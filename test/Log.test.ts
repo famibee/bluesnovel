@@ -22,13 +22,13 @@ const LAYS = '[add_lay layer=mes class=txt][add_lay layer=sub class=txt][current
 const REC = '[let name=save:sn.doRecLog text=true]';
 
 // シナリオを走らせて const.sn.log.json を読む
-function logOf(src: string): Record<string, string>[] {
+function logOf(src: string): { [key: string]: string }[] {
 	const se = new ScriptEngine('t1', `${LAYS}${REC}${src}[s]`);
 	se.step();
-	return JSON.parse(String(se.getVal('tmp:const.sn.log.json'))) as Record<string, string>[];
+	return <{ [key: string]: string }[]>JSON.parse(String(se.getVal('tmp:const.sn.log.json')));
 }
 // 書きかけの現ページを落とした、確定ページだけの本文
-const fixed = (a: Record<string, string>[])=> a.slice(0, -1).map(v=> v.text);
+const fixed = (a: { [key: string]: string }[])=> a.slice(0, -1).map(v=> v.text);
 
 
 // ============ htmlOf（生の本文 → 履歴用HTML）============
@@ -78,7 +78,7 @@ it('Log_空ページは積まない', ()=> {
 it('Log_max_lenを超えたら古い方から捨てる', ()=> {
 	const lg = new Log(()=> 2);
 	for (const c of ['あ', 'い', 'う']) {lg.add(c); lg.pagebreak()}
-	expect(fixed(JSON.parse(lg.json()) as {text: string}[])).toEqual(['い', 'う']);
+	expect(fixed(<{text: string}[]>JSON.parse(lg.json()))).toEqual(['い', 'う']);
 });
 
 it('Log_resetは全消去、textで置き換えられる', ()=> {

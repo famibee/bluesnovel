@@ -116,7 +116,7 @@ it('clear_空にすると何もできない', ()=> {
 	lg.clear();
 	expect(lg.len).toBe(0);
 	expect(lg.isPaging).toBe(false);
-	for (const t of ['prev', 'next', 'oldest', 'newest', 'exit', 'load'] as const) {
+	for (const t of <const>['prev', 'next', 'oldest', 'newest', 'exit', 'load']) {
 		expect(lg.move(t)).toBeUndefined();
 	}
 });

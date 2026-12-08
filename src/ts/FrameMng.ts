@@ -71,7 +71,7 @@ const hCtlKey: {[type: string]: (key: string)=> boolean} = {
 type T_FIELD = Partial<HTMLInputElement> | null;
 // ホイールや右クリックをブラウザに任せる欄（文字入力欄と select。readonly も含む）か
 function isEntryField(t: EventTarget | null): boolean {
-	const el = t as T_FIELD;
+	const el = <T_FIELD>t;
 	if (! el) return false;
 	if (el.isContentEditable || el.tagName === 'TEXTAREA' || el.closest?.('select')) return true;
 	return el.tagName === 'INPUT' && ! REG_NOT_TEXT_TYPE.test(el.type ?? '');
@@ -81,8 +81,9 @@ function isEntryField(t: EventTarget | null): boolean {
 export function nativeKeyOf(t: EventTarget | null, key: string): 'always' | 'unlessRsv' | undefined {
 	if (key === 'Escape') return undefined;	// 入力に使わないので、欄を閉じる操作などのため通す
 
-	const el = t as T_FIELD;
+	const el = <T_FIELD>t;
 	if (el?.closest?.('select')) return 'unlessRsv';
+	// eslint-disable-next-line @typescript-eslint/no-non-null-assertion -- ここでは必ず値がある
 	if (isEntryField(t)) return el!.readOnly ? undefined : 'always';	// readonly は打てないので読み進みに使う
 	return el?.tagName === 'INPUT' && hCtlKey[el.type ?? '']?.(key) ? 'unlessRsv' : undefined;
 }
@@ -121,13 +122,13 @@ export class FrameMng {
 	readonly #pBox = new Promise<HTMLElement>(re=> {this.#resBox = re});
 	attachBox(el: HTMLElement) {this.#box = el; this.#resBox?.(el)}
 
-	readonly #hIfrm		: {[id: string]: HTMLIFrameElement} = Object.create(null);
-	readonly #hDisabled	: {[id: string]: boolean} = Object.create(null);
+	readonly #hIfrm = <{[id: string]: HTMLIFrameElement}>Object.create(null);
+	readonly #hDisabled = <{[id: string]: boolean}>Object.create(null);
 	// 各フレームの**今の**見た目。[add_frame]で既定値ごと埋め、[frame]/[tsy_frame]で更新する。
 	//	個別に持たないと、scale_xだけ指定した[frame]がscale_y・rotateを既定値へ戻してしまう
 	//	（transformは3つで1つの値なので、書き換えには残り2つの現在値が要る）。
 	//	[tsy_frame]の開始値もここから取る（本家は組み込み変数 const.sn.frm.<id>.* を読み直している）
-	readonly #hSty		: {[id: string]: T_FRM_STY} = Object.create(null);
+	readonly #hSty = <{[id: string]: T_FRM_STY}>Object.create(null);
 	#zIdx = 1;
 
 	getDisabled(id: string): boolean {return this.#hDisabled[id] ?? false}
@@ -139,10 +140,10 @@ export class FrameMng {
 		return f;
 	}
 	// iframeのwindow。srcdocで作るので同一オリジン＝中のvar変数・関数へ手が届く
-	#win(tag: string, id: string): Record<string, unknown> {
+	#win(tag: string, id: string): { [key: string]: unknown } {
 		const w = this.#get(tag, id).contentWindow;
 		if (! w) throw `[${tag}] frame【${id}】の中身がありません`;
-		return w as unknown as Record<string, unknown>;
+		return <{ [key: string]: unknown }><unknown>w;
 	}
 
 
@@ -185,7 +186,6 @@ export class FrameMng {
 		catch (e) {
 			// 壊れたiframeと登録を残さない（残ると、同じidの[add_frame]が「すでにあります」で永久に失敗する）
 			f.remove();
-			// eslint-disable-next-line @typescript-eslint/no-dynamic-delete
 			delete this.#hIfrm[id]; delete this.#hDisabled[id]; delete this.#hSty[id];	// eslint-disable-line @typescript-eslint/no-dynamic-delete
 			throw e;
 		}
@@ -226,7 +226,7 @@ export class FrameMng {
 		//	**フレームHTMLのディレクトリを前置**して解決する（静的src/hrefと同じ流儀）。グリッド構築より前
 		//	（[let_frame init]の前）に差し替わるので、構築時の setImg 呼び出しから効く。
 		//	絶対URL・data:・ルート絶対はそのまま通す
-		(f.contentWindow as unknown as {sn_repRes?: (fnc: (i: HTMLImageElement)=> void)=> void})
+		(<{sn_repRes?: (fnc: (i: HTMLImageElement)=> void)=> void}><unknown>f.contentWindow)
 			.sn_repRes?.((i: HTMLImageElement)=> {void this.#srcOf(dir, i.dataset.src ?? '').then(src=> {i.src = src})});
 
 		// フレーム内にフォーカスがある間、キー入力は**親のdocumentまで飛んでこない**。
@@ -234,7 +234,7 @@ export class FrameMng {
 		//	本家も同じ事情で各フレームのbodyへイベントを張っている（EventMng.resvFlameEvent()）。
 		//	こちらは同じ内容のイベントを親のdocumentへ投げ直して、Main.tsxの1本の経路へ合流させる
 		//	keyupも要る：keydownだけ中継すると、Main.tsxが立てた押下状態（const.sn.key.*）が戻らない
-		for (const type of ['keydown', 'keyup'] as const) doc.addEventListener(type, e=> {
+		for (const type of <const>['keydown', 'keyup']) doc.addEventListener(type, e=> {
 			// 入力欄や部品を操作中のキーは中継しない（打った文字で読み進んでしまう）。
 			//	ゲームパッドの合成イベントはブラウザが処理しないので通す（でないと欄から抜けられない）
 			const nat = type === 'keydown' && e.isTrusted ? nativeKeyOf(e.target, e.key) : undefined;
@@ -252,7 +252,7 @@ export class FrameMng {
 		});
 		// フレーム内の操作もオート読み・既読スキップを止める。captureなのは、FocusMngが処理したキー
 		//	（stopPropagation）も拾うため
-		for (const type of ['pointerdown', 'keydown'] as const) doc.addEventListener(type, ()=> this.hook.onNative(), {capture: true});
+		for (const type of <const>['pointerdown', 'keydown']) doc.addEventListener(type, ()=> this.hook.onNative(), {capture: true});
 		// ウインドウ切替（Alt+Tab等）でフォーカスが外れた時の blur も同じ事情：フォーカスが
 		//	フレーム内にあると blur はフレーム側の window へ飛ぶだけで、親の window（Main.tsx が
 		//	押下状態 const.sn.key.* を倒す所）へは来ない。押したまま離れたキーが残るので、親へ投げ直す
@@ -261,8 +261,9 @@ export class FrameMng {
 		//	テンプレの枠（アルバム・設定・履歴）は[event key=rightclick]で自分を閉じるので、
 		//	これが無いと枠の上で右クリックしても閉じられない
 		doc.addEventListener('contextmenu', e=> {
-			const t = e.target as Element | null;
-			if (isEntryField(t) || isEntryField((t?.closest?.('label') as HTMLLabelElement | null)?.control ?? null)) {
+			const t = <Element | null>e.target;
+			// eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- 文書の外の要素やテキストノードに備える
+			if (isEntryField(t) || isEntryField((<HTMLLabelElement | null>t?.closest?.('label'))?.control ?? null)) {
 				this.hook.onNative();
 				return;	// コピーや貼り付けのメニューを出す
 			}
@@ -275,7 +276,8 @@ export class FrameMng {
 
 		// 中クリックも中継する（本家 resvFlameEvent()）。部品やリンクの上はブラウザに任せる
 		const isMidRelay = (e: MouseEvent)=> e.button === 1 && ! isEntryField(e.target)
-			&& ! (e.target as Element | null)?.closest?.('a, button, input, select, textarea, label');
+			// eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- 文書の外の要素やテキストノードに備える
+			&& ! (<Element | null>e.target)?.closest?.('a, button, input, select, textarea, label');
 		// 中ボタンの自動スクロール（Windows）が始まるとauxclickが来ないので、中継する場所では止める
 		doc.addEventListener('mousedown', e=> {if (isMidRelay(e)) e.preventDefault()});
 		doc.addEventListener('auxclick', e=> {
@@ -299,9 +301,10 @@ export class FrameMng {
 		//	入力内容や状態が失われるので止める。行き先を書いたフォームは意図した遷移なので通し、
 		//	<form method="dialog"> はページ遷移しないので通す
 		doc.addEventListener('submit', e=> {
-			const frm = e.target as HTMLFormElement;
-			const {submitter} = e as SubmitEvent;
+			const frm = <HTMLFormElement>e.target;
+			const {submitter} = e;
 			// ボタン側の指定が勝つ。frm.method は name="method" の部品があるとその要素になるので属性を読む
+			// eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing -- 空文字も未指定と同じ扱い
 			const method = submitter?.getAttribute('formmethod') || (frm.getAttribute('method') ?? '');
 			if (method.toLowerCase() === 'dialog' || frm.getAttribute('action')
 				|| submitter?.getAttribute('formaction')) return;
@@ -314,7 +317,7 @@ export class FrameMng {
 		// button要素も対象（[frame disabled=true]でフォーカスの輪から外すため。FocusMng.#canFocus()
 		//	参照。inputだけだと[button]相当のUI（右クリックメニュー等）が無効化されずフォーカスに残る）
 		for (const e of doc.body.querySelectorAll('input, select, button, textarea')) {
-			(e as HTMLInputElement).disabled = d;
+			(<HTMLInputElement>e).disabled = d;
 		}
 	}
 
@@ -342,7 +345,7 @@ export class FrameMng {
 
 		const vn = `const.sn.frm.${id}`;
 		const h: T_FRM_VALS = {};
-		for (const [k, v] of Object.entries(sty)) h[`${vn}.${k}`] = v as string | number | boolean;
+		for (const [k, v] of Object.entries(sty)) h[`${vn}.${k}`] = v;
 		return h;
 	}
 
@@ -375,7 +378,7 @@ export class FrameMng {
 			throw `[let_frame] frame【${id}】に変数/関数【${var_name}】がありません。変数は var付きにして下さい`;
 		}
 		const v = win[var_name];
-		return fnc ? (v as ()=> unknown)() : v;
+		return fnc ? (<()=> unknown>v)() : v;
 	}
 
 	// key='dom=フレームid:セレクタ' の対象要素（本家 Reading.ts:79 getHtmlElmList()）。
@@ -395,7 +398,7 @@ export class FrameMng {
 	}
 
 	// dom=予約の付け外し。本家はinput種別でイベント名を変える（EventMng.ts:571）ので合わせる
-	readonly #hDomLsn: {[key: string]: {el: HTMLElement; ev: string; fnc: EventListener}[]} = Object.create(null);
+	readonly #hDomLsn = <{[key: string]: {el: HTMLElement; ev: string; fnc: EventListener}[]}>Object.create(null);
 	clearDomLsn() {for (const key of Object.keys(this.#hDomLsn)) this.resvDom('', key, true, false, ()=> { /* empty */ })}
 	//	fireのtargetは実際に操作された部品（予約が入れ物なら中の部品）
 	#isRepeat = false;	// 押しっぱなしの決定キーから起こしたclickの最中か
@@ -413,7 +416,7 @@ export class FrameMng {
 		}
 
 		// チェックボックス・スライダ・テキストは変更イベントで拾う（本家と同じ振り分け）
-		const type = (aEl[0] as HTMLInputElement).type || '';
+		const type = (<HTMLInputElement>aEl[0]).type || '';
 		const aEv = type === 'checkbox' || type === 'range' ? ['input']
 			: type === 'text' || type === 'textarea' ? ['input', 'change']
 			: ['click', 'keydown'];
@@ -422,7 +425,7 @@ export class FrameMng {
 		for (const el of aEl) for (const ev of aEv) {
 			const fnc: EventListener = e=> {
 				if (this.getDisabled(id)) return;	// [frame disabled=true]の間は反応しない
-				if (ev === 'keydown' && (e as KeyboardEvent).key !== 'Enter') return;
+				if (ev === 'keydown' && (<KeyboardEvent>e).key !== 'Enter') return;
 				// stopImmediatePropagation()にする理由は2つ。ScriptMng#applyAction 'resvDomEvent'は
 				//	この関数（el.addEventListener）の後にfocusMng.add(el)する順序なので、同じelの
 				//	同じ'keydown'に対してこちらが先に呼ばれる：
@@ -438,12 +441,12 @@ export class FrameMng {
 				//	   ゲームパッド実機でのみ「メニューを閉じる処理が2回走る」形で表面化していた）
 				if (ev === 'keydown') {
 					e.stopImmediatePropagation(); e.preventDefault();
-					const {repeat} = e as KeyboardEvent;
+					const {repeat} = <KeyboardEvent>e;
 					// 本体文書の要素はclickがステージへ届いて読み進めになるので、予約だけ実行する
 					if (id === '') {
-						const t = (el as HTMLLabelElement).control ?? el;	// labelは中の部品の操作として扱う
-						const rd = t as HTMLInputElement;
-						if (! t.matches(':disabled') && (rd.type === 'checkbox' || (rd.type === 'radio' && ! rd.checked))) {
+						const t = (<HTMLLabelElement>el).control ?? el;	// labelは中の部品の操作として扱う
+						const rd = <HTMLInputElement>t;
+						if (! t.matches(':disabled') && (rd.type === 'checkbox' || rd.type === 'radio' && ! rd.checked)) {
 							rd.checked = rd.type === 'radio' || ! rd.checked;
 							for (const t of ['input', 'change']) rd.dispatchEvent(new Event(t, {bubbles: true}));
 						}
@@ -454,13 +457,13 @@ export class FrameMng {
 					//	未選択のラジオボタンは選ばれる
 					this.#isRepeat = repeat;
 					try {
-						if (typeof (el as Partial<HTMLElement>).click === 'function') el.click();
+						if (typeof (<Partial<HTMLElement>>el).click === 'function') el.click();
 						else el.dispatchEvent(new MouseEvent('click', {bubbles: true, cancelable: true}));	// SVG要素
 					}
 					finally {this.#isRepeat = false}
 					return;
 				}
-				fire(el, e.target as HTMLElement, this.#isRepeat);	// 発火した要素を渡す（本家 EventMng.ts:591 の data-* 取り出しのため）
+				fire(el, <HTMLElement>e.target, this.#isRepeat);	// 発火した要素を渡す（本家 EventMng.ts:591 の data-* 取り出しのため）
 			};
 			el.addEventListener(ev, fnc);
 			a.push({el, ev, fnc});

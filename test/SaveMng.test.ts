@@ -1,3 +1,5 @@
+// bunの型では .rejects の戻り値がPromiseでないが、実際は await が要る
+/* eslint-disable @typescript-eslint/await-thenable */
 /* ***** BEGIN LICENSE BLOCK *****
 	Copyright (c) 2026-2026 Famibee (famibee.blog38.fc2.com)
 
@@ -15,6 +17,7 @@
 import {SaveMng, type T_DATA4VARI_TRANSPORT, type T_MARK, type T_SaveStore} from '../src/ts/SaveMng';
 
 import {beforeEach, expect, it} from 'bun:test';
+import {must} from './must';
 
 
 // storeLoad/storeFlushの偽物。ns別のインメモリ置き場（crypto有無で分ける。SysBaseの
@@ -22,10 +25,10 @@ import {beforeEach, expect, it} from 'bun:test';
 const hStore: {[ns: string]: T_DATA4VARI_TRANSPORT} = {};
 const fakeSys: T_SaveStore = {
 	crypto: false,
-	enc: async tx=> tx,
-	dec: async (_ext, tx)=> tx,
-	storeLoad: async (ns)=> hStore[ns] ? structuredClone(hStore[ns]) : undefined,
-	storeFlush: async (ns, data)=> {hStore[ns] = structuredClone(data)},
+	enc: tx=> Promise.resolve(tx),
+	dec: (_ext, tx)=> Promise.resolve(tx),
+	storeLoad: (ns)=> Promise.resolve(hStore[ns] ? structuredClone(hStore[ns]) : undefined),
+	storeFlush: (ns, data)=> {hStore[ns] = structuredClone(data); return Promise.resolve()},
 };
 
 // crypto:true版。暗号強度はプラグインの責任なので、ここではbase64程度の可逆変換で配線だけ見る。
@@ -33,10 +36,10 @@ const fakeSys: T_SaveStore = {
 const hStoreCrypto: {[ns: string]: T_DATA4VARI_TRANSPORT} = {};
 const fakeSysCrypto: T_SaveStore = {
 	crypto: true,
-	enc: async tx=> Buffer.from(tx, 'utf-8').toString('base64'),
-	dec: async (_ext, tx)=> Buffer.from(tx, 'base64').toString('utf-8'),
-	storeLoad: async (ns)=> hStoreCrypto[ns] ? structuredClone(hStoreCrypto[ns]) : undefined,
-	storeFlush: async (ns, data)=> {hStoreCrypto[ns] = structuredClone(data)},
+	enc: tx=> Promise.resolve(Buffer.from(tx, 'utf-8').toString('base64')),
+	dec: (_ext, tx)=> Promise.resolve(Buffer.from(tx, 'base64').toString('utf-8')),
+	storeLoad: (ns)=> Promise.resolve(hStoreCrypto[ns] ? structuredClone(hStoreCrypto[ns]) : undefined),
+	storeFlush: (ns, data)=> {hStoreCrypto[ns] = structuredClone(data); return Promise.resolve()},
 };
 
 beforeEach(()=> {
@@ -69,8 +72,8 @@ it('load_notFirstBootAfterFlush', async ()=> {
 it('flush_beforeLoadDoneDoesNotOverwrite', async ()=> {
 	// アプリ版は起動直後にウインドウ位置の通知（ScriptMng.setWinInf）がflush()を呼ぶ。
 	//	読み込みの完了前に書くと、空の中身が保存データを上書きして全て失われる
-	hStore['prj'] = {sys: {a: 1}, mark: {'1': mark('x')}, kidoku: {}, storage: {}};
-	let release = ()=> {};
+	hStore.prj = {sys: {a: 1}, mark: {'1': mark('x')}, kidoku: {}, storage: {}};
+	let release = ()=> { /* 何もしない */ };
 	const gate = new Promise<void>(re=> {release = re});
 	let cnt = 0;
 	const sm = new SaveMng({
@@ -90,31 +93,35 @@ it('flush_beforeLoadDoneDoesNotOverwrite', async ()=> {
 	sm.flush();	// 済んだ後は書ける
 	await sm.flushed();
 	expect(cnt).toBe(1);
-	expect(Object.keys(hStore['prj']!.mark)).toEqual(['1']);
+	expect(Object.keys(hStore.prj.mark)).toEqual(['1']);
 });
 
 // アプリ版の置き場の偽物（SysApp.userFiles。本家アプリ版と同じく画像は実ファイル）
 function fakeFiles(init: {[path: string]: string} = {}) {
 	const h = {...init};
 	return {h, userFiles: {
-		load: async ()=> ({...h}),
-		put: async (path: string, dataUrl: string)=> {h[path] = dataUrl},
-		replace: async (all: {[path: string]: string})=> {
+		load: ()=> Promise.resolve({...h}),
+		put: (path: string, dataUrl: string)=> {h[path] = dataUrl; return Promise.resolve()},
+		replace: (all: {[path: string]: string})=> {
 			for (const k of Object.keys(h)) delete h[k];	// eslint-disable-line @typescript-eslint/no-dynamic-delete
 			Object.assign(h, all);
+			return Promise.resolve();
 		},
 		commit: async ()=> { /* 確定 */ },
 		revert: async ()=> { /* 戻す */ },
-		copy: async (from: string, to: string)=> {
+		copy: (from: string, to: string)=> {
 			for (const [k, v] of Object.entries(h)) if (k.startsWith(from +'/')) h[to + k.slice(from.length)] = v;
+			return Promise.resolve();
 		},
-		remove: async (dir: string)=> {
-			for (const k of Object.keys(h)) if (k.startsWith(dir +'/')) delete h[k];	// eslint-disable-line @typescript-eslint/no-dynamic-delete
+		remove: (dir: string)=> {
+			// eslint-disable-next-line @typescript-eslint/no-dynamic-delete -- 名前を鍵にした辞書から消す
+			for (const k of Object.keys(h)) if (k.startsWith(dir +'/')) delete h[k];
+			return Promise.resolve();
 		},
 	}};
 }
 
-for (const kind of ['ファイル', '保存データ'] as const) {
+for (const kind of <const>['ファイル', '保存データ']) {
 	it(`copyMark_eraseMark_番号のフォルダも複写・削除する（${kind}）`, async ()=> {
 		const {h, userFiles} = fakeFiles();
 		const sys = kind === 'ファイル' ? {...fakeSys, userFiles} : fakeSys;
@@ -131,7 +138,7 @@ for (const kind of ['ファイル', '保存データ'] as const) {
 		await new Promise(r=> setTimeout(r, 600));	// flush()のまとめ書き
 		await sm.flushed();
 		expect(sm.getFile('userdata:/1/pic.jpg')).toBeUndefined();
-		const saved = kind === 'ファイル' ? h : hStore['prj']!.storage as {[k: string]: string};
+		const saved = kind === 'ファイル' ? h : <{[k: string]: string}>must(hStore.prj).storage;
 		expect(Object.keys(saved).sort()).toEqual(['userdata:/10/pic.jpg', 'userdata:/2/pic.jpg']);
 	});
 }
@@ -145,7 +152,7 @@ it('userFiles_画像はファイルへ置き保存データには入れない', 
 	sm.setMark(1, mark('x'));
 	await sm.flushed();
 	expect(h['userdata:/1/pic.jpg']).toBe('data:image/jpeg;base64,AAAA');
-	expect(hStore['prj']!.storage).toEqual({});
+	expect(must(hStore.prj).storage).toEqual({});
 
 	const sm2 = new SaveMng(sys, 'prj');
 	expect(await sm2.load()).toBe(false);
@@ -154,8 +161,8 @@ it('userFiles_画像はファイルへ置き保存データには入れない', 
 
 it('userFiles_読めなくてもしおりは残る', async ()=> {
 	// ここで投げると呼び出し側は「保存データが壊れている」扱いで初期状態にし、上書きしてしまう
-	hStore['prj'] = {sys: {a: 1}, mark: {'1': mark('x')}, kidoku: {}, storage: {}};
-	const sm = new SaveMng({...fakeSys, userFiles: {...fakeFiles().userFiles, load: async ()=> {throw 'EACCES'}}}, 'prj');
+	hStore.prj = {sys: {a: 1}, mark: {'1': mark('x')}, kidoku: {}, storage: {}};
+	const sm = new SaveMng({...fakeSys, userFiles: {...fakeFiles().userFiles, load: ()=> Promise.reject(new Error('EACCES'))}}, 'prj');
 	const org = console.error;
 	console.error = ()=> { /* 想定した知らせ */ };
 	try {expect(await sm.load()).toBe(false)}
@@ -271,7 +278,7 @@ it('crypto_flushEncryptsEachFieldThenLoadDecrypts', async ()=> {
 	await sm.flushed();
 
 	// 輸送層に渡る値は種別ごとに暗号化された文字列（本家 SysWeb.ts:79-88 と同じく丸ごと1本にしない）
-	const raw = hStoreCrypto['prj'];
+	const raw = hStoreCrypto.prj;
 	expect(typeof raw?.sys).toBe('string');
 	expect(typeof raw?.mark).toBe('string');
 	expect(raw?.sys).not.toContain('const.sn.cfg.ns');	// 平文のキー名が漏れていない
@@ -290,7 +297,7 @@ it('crypto_offKeepsPlainObjectPayload', async ()=> {
 	sm.flush();
 	await sm.flushed();
 
-	expect(typeof hStore['prj']?.sys).toBe('object');
+	expect(typeof hStore.prj?.sys).toBe('object');
 });
 
 it('crypto_flushesLandInOrder', async ()=> {
@@ -308,20 +315,20 @@ it('crypto_flushesLandInOrder', async ()=> {
 
 	const sm2 = new SaveMng(fakeSysCrypto, 'prj');
 	await sm2.load();
-	expect(sm2.data.sys['v']).toBe(3);
+	expect(sm2.data.sys.v).toBe(3);
 }, 2000);
 
 // export()/import()自体（ダウンロード・ファイル選択ダイアログ）はブラウザが要るのでE2E側
 //	（save.e2e.ts、todo.mdの第4段階）。ここではSaveMng内の分岐（crypto有無・接頭辞）までを見る
 
 // 本家SKYNovelが書いたしおり（画面はhPages。分家のsPagesが無い）
-const honkeMark = {hSave: {}, hPages: {}, aIfStk: [-1], json: {text: '本家'}} as unknown as T_MARK;
+const honkeMark = <T_MARK><unknown>{hSave: {}, hPages: {}, aIfStk: [-1], json: {text: '本家'}};
 
 it('本家のしおりは一覧に出さず、複写元にもできない（データは残す）', async ()=> {
-	hStore['prj'] = {sys: {}, mark: {'0': mark('a'), '1': honkeMark}, kidoku: {}, storage: {}};
+	hStore.prj = {sys: {}, mark: {'0': mark('a'), '1': honkeMark}, kidoku: {}, storage: {}};
 	const sm = new SaveMng(fakeSys, 'prj');
 	await sm.load();
-	expect((JSON.parse(sm.bookmarkJson()) as {place: number}[]).map(v=> v.place)).toEqual([0]);
+	expect((<{place: number}[]>JSON.parse(sm.bookmarkJson())).map(v=> v.place)).toEqual([0]);
 	expect(()=> sm.copyMark(1, 0)).toThrow('本家SKYNovel');
 	expect(sm.getMark(0)?.json).toEqual(mark('a').json);	// 再開用の枠を壊さない
 	expect(sm.getMark(1)).toBeDefined();	// [load]はこれを見て知らせる
@@ -344,9 +351,9 @@ it('保存先を読めなかった時は、以後何も書かない（読めな�
 	const {userFiles} = fakeFiles();
 	const sm = new SaveMng({
 		...fakeSys,
-		userFiles	: {...userFiles, put: async ()=> {aLog.push('put')}, remove: async ()=> {aLog.push('remove')}},
-		storeLoad	: async ()=> {throw new Error('控えを作れません')},
-		storeFlush	: async ()=> {aLog.push('flush')},
+		userFiles	: {...userFiles, put: ()=> {aLog.push('put'); return Promise.resolve()}, remove: ()=> {aLog.push('remove'); return Promise.resolve()}},
+		storeLoad	: ()=> Promise.reject(new Error('控えを作れません')),
+		storeFlush	: ()=> {aLog.push('flush'); return Promise.resolve()},
 	}, 'prj');
 	await expect(sm.load()).rejects.toThrow('控えを作れません');
 	sm.data.sys = {a: 1};
@@ -362,7 +369,7 @@ it('保存データが無くても、置いてある画像は読む', async ()=>
 	// 壊れたdata.jsonを退避して作り直した直後など
 	const {h, userFiles} = fakeFiles();
 	h['userdata:/1/a.png'] = 'data:A';
-	const sm = new SaveMng({...fakeSys, userFiles, storeLoad: async ()=> undefined}, 'prj');
+	const sm = new SaveMng({...fakeSys, userFiles, storeLoad: ()=> Promise.resolve(undefined)}, 'prj');
 	expect(await sm.load()).toBe(true);
 	expect(sm.getFile('userdata:/1/a.png')).toBe('data:A');
 });
@@ -371,10 +378,10 @@ it('復号できない保存データは、控えてから初期状態で始め�
 	const aLog: string[] = [];
 	const bad: T_SaveStore = {
 		...fakeSys, crypto: true,
-		dec			: async ()=> {throw new Error('bad key')},
-		storeLoad	: async ()=> ({sys: 'x', mark: 'x', kidoku: 'x', storage: 'x'}),
-		storeBackup	: async ()=> {aLog.push('backup')},
-		storeFlush	: async ()=> {aLog.push('flush')},
+		dec			: ()=> Promise.reject(new Error('bad key')),
+		storeLoad	: ()=> Promise.resolve({sys: 'x', mark: 'x', kidoku: 'x', storage: 'x'}),
+		storeBackup	: ()=> {aLog.push('backup'); return Promise.resolve()},
+		storeFlush	: ()=> {aLog.push('flush'); return Promise.resolve()},
 	};
 	const sm = new SaveMng(bad, 'prj');
 	expect(await sm.load()).toBe(true);
@@ -388,10 +395,10 @@ it('復号できず控えも残せなければ、何も書かない', async ()=>
 	const aLog: string[] = [];
 	const sm = new SaveMng({
 		...fakeSys, crypto: true,
-		dec			: async ()=> {throw new Error('bad key')},
-		storeLoad	: async ()=> ({sys: 'x', mark: 'x', kidoku: 'x', storage: 'x'}),
-		storeBackup	: async ()=> {throw new Error('full')},
-		storeFlush	: async ()=> {aLog.push('flush')},
+		dec			: ()=> Promise.reject(new Error('bad key')),
+		storeLoad	: ()=> Promise.resolve({sys: 'x', mark: 'x', kidoku: 'x', storage: 'x'}),
+		storeBackup	: ()=> Promise.reject(new Error('full')),
+		storeFlush	: ()=> {aLog.push('flush'); return Promise.resolve()},
 	}, 'prj');
 	await expect(sm.load()).rejects.toThrow('full');
 	sm.flush();
@@ -401,7 +408,7 @@ it('復号できず控えも残せなければ、何も書かない', async ()=>
 
 it('sys:だけが読めない時は、しおりと既読は残して初回起動扱いにする', async ()=> {
 	// web版で sys の値だけが壊れていた場合
-	const sm = new SaveMng({...fakeSys, storeLoad: async ()=> ({noSys: true, sys: {}, mark: {'1': {hSave: {}, sPages: '{}', aIfStk: [], json: {}}}, kidoku: {}, storage: {}})}, 'prj');
+	const sm = new SaveMng({...fakeSys, storeLoad: ()=> Promise.resolve({noSys: true, sys: {}, mark: {'1': {hSave: {}, sPages: '{}', aIfStk: [], json: {}}}, kidoku: {}, storage: {}})}, 'prj');
 	expect(await sm.load()).toBe(true);
 	expect(sm.getMark(1)).toBeDefined();
 });
@@ -409,7 +416,7 @@ it('sys:だけが読めない時は、しおりと既読は残して初回起動
 it('importは、画像を書き始める前に呼び側の用意を待つ', async ()=> {
 	const aLog: string[] = [];
 	const {userFiles} = fakeFiles();
-	const sm = new SaveMng({...fakeSys, userFiles: {...userFiles, replace: async ()=> {aLog.push('replace')}}}, 'prj');
+	const sm = new SaveMng({...fakeSys, userFiles: {...userFiles, replace: ()=> {aLog.push('replace'); return Promise.resolve()}}}, 'prj');
 	await sm.load();
 	await sm.importData({sys: {'const.sn.cfg.ns': 'prj'}, mark: {}, kidoku: {}, storage: {}}, async ()=> {
 		await new Promise(r=> setTimeout(r, 10));
@@ -424,8 +431,8 @@ it('importは、保存データを書けなければ画像を戻して失敗に�
 	let full = false;
 	const sm = new SaveMng({
 		...fakeSys,
-		userFiles	: {...userFiles, revert: async ()=> {aLog.push('revert')}, commit: async ()=> {aLog.push('commit')}},
-		storeFlush	: async ()=> {if (full) throw new Error('full'); aLog.push('flush')},
+		userFiles	: {...userFiles, revert: ()=> {aLog.push('revert'); return Promise.resolve()}, commit: ()=> {aLog.push('commit'); return Promise.resolve()}},
+		storeFlush	: ()=> {if (full) throw new Error('full'); aLog.push('flush'); return Promise.resolve()},
 	}, 'prj');
 	await sm.load();
 	const o = ()=> ({sys: {'const.sn.cfg.ns': 'prj'}, mark: {'3': mark('new')}, kidoku: {}, storage: {}});
@@ -450,36 +457,36 @@ it('importの書き込み中にまとめ書きの時間が来ても、取り込�
 	const sm = new SaveMng({
 		...fakeSys,
 		userFiles	: {...fakeFiles().userFiles, replace: async ()=> {await new Promise(r=> setTimeout(r, 700))}},
-		storeFlush	: async (_ns, d)=> {disk = JSON.stringify(d.mark)},
+		storeFlush	: (_ns, d)=> {disk = JSON.stringify(d.mark); return Promise.resolve()},
 	}, 'prj');
 	await sm.load();
 	sm.setMark(1, mark('old'));
 	sm.flush();	// 500ms後のまとめ書きを予約
 	await sm.importData({sys: {'const.sn.cfg.ns': 'prj'}, mark: {'3': mark('new')}, kidoku: {}, storage: {}});
 	await sm.flushed();
-	expect(Object.keys(JSON.parse(disk) as object)).toEqual(['3']);
+	expect(Object.keys(<object>JSON.parse(disk))).toEqual(['3']);
 });
 
 it('importで画像を戻せなくても、保存データは元へ戻す', async ()=> {
 	let disk = '';
 	const sm = new SaveMng({
 		...fakeSys,
-		userFiles	: {...fakeFiles().userFiles, commit: async ()=> {throw new Error('EPERM')}, revert: async ()=> {throw new Error('戻せません')}},
-		storeFlush	: async (_ns, d)=> {disk = JSON.stringify(d.mark)},
+		userFiles	: {...fakeFiles().userFiles, commit: ()=> Promise.reject(new Error('EPERM')), revert: ()=> Promise.reject(new Error('戻せません'))},
+		storeFlush	: (_ns, d)=> {disk = JSON.stringify(d.mark); return Promise.resolve()},
 	}, 'prj');
 	await sm.load();
 	sm.setMark(1, mark('old'));
 	await expect(sm.importData({sys: {'const.sn.cfg.ns': 'prj'}, mark: {'3': mark('new')}, kidoku: {}, storage: {}})).rejects.toContain('EPERM');
-	expect(Object.keys(JSON.parse(disk) as object)).toEqual(['1']);
+	expect(Object.keys(<object>JSON.parse(disk))).toEqual(['1']);
 });
 
 it('importは、中身の欠けたファイルでも落ちない', async ()=> {
 	const sm = new SaveMng({...fakeSys}, 'prj');
 	await sm.load();
-	await expect(sm.importData({} as never)).rejects.toContain('別のゲーム');
-	await expect(sm.importData(null as never)).rejects.toContain('別のゲーム');
+	await expect(sm.importData(<never>{})).rejects.toContain('別のゲーム');
+	await expect(sm.importData(<never>null)).rejects.toContain('別のゲーム');
 
-	const o = await sm.importData({sys: {'const.sn.cfg.ns': 'prj'}} as never);
+	const o = await sm.importData(<never>{sys: {'const.sn.cfg.ns': 'prj'}});
 	expect(o.mark).toEqual({});
 	expect(sm.getMark(1)).toBeUndefined();
 });
@@ -491,8 +498,9 @@ function creCounting(storeThrottles = false) {
 	const sys: T_SaveStore = {
 		...fakeSys,
 		...storeThrottles ?{storeThrottles} :{},
-		storeFlush: async (_ns, d, isNow)=> {
+		storeFlush: (_ns, d, isNow)=> {
 			aLog.push({mark: Object.keys(d.mark), sys: structuredClone(d.sys), isNow: Boolean(isNow)});
+			return Promise.resolve();
 		},
 	};
 	return {aLog, sys};
@@ -510,7 +518,7 @@ it('setMark_writesAtOnceEvenWhileThrottled', async ()=> {
 	sm.setMark(1, mark('a'));
 	await sm.flushed();
 	expect(aLog.map(o=> o.mark)).toEqual([[], ['1']]);
-	expect(aLog[1]!.isNow).toBe(true);
+	expect(must(aLog[1]).isNow).toBe(true);
 });
 
 it('setMark_fastReadingIsThrottled', async ()=> {
@@ -531,10 +539,10 @@ it('eraseMark_writesAtOnce', async ()=> {
 	expect(aLog.at(-1)).toMatchObject({mark: [], isNow: true});
 });
 
-for (const [nm, fnc] of [
+for (const [nm, fnc] of <const>[
 	['pagehide', ()=> {globalThis.dispatchEvent(new Event('pagehide'))}],
 	['destroy', (sm: SaveMng)=> sm.destroy()],
-] as const) {
+]) {
 	it(`${nm}_writesReserved`, async ()=> {
 		const {sm, aLog} = await creLoaded();
 		sm.flush();
@@ -545,7 +553,7 @@ for (const [nm, fnc] of [
 		fnc(sm);
 		await sm.flushed();
 		expect(aLog.length).toBe(2);
-		expect(aLog[1]!.sys).toEqual({a: 1});
+		expect(must(aLog[1]).sys).toEqual({a: 1});
 		sm.destroy();
 	});
 }
@@ -570,7 +578,7 @@ it('storeThrottles_coalescesOnlyWithinSameTurn', async ()=> {
 // ===== アプリ版の[import]（.spd） =====
 async function importSpd(ns: string) {
 	const tx = JSON.stringify({sys: {'const.sn.cfg.ns': ns, a: 1}, mark: {}, kidoku: {}});
-	const sm = new SaveMng({...fakeSys, playData: {export: async ()=> {}, import: async ()=> ({tx, files: {}})}}, 'prj');
+	const sm = new SaveMng({...fakeSys, playData: {export: async ()=> { /* 何もしない */ }, import: ()=> Promise.resolve({tx, files: {}})}}, 'prj');
 	await sm.load();
 	return sm.import();
 }
@@ -581,5 +589,5 @@ it('importSpd_acceptsEmptyNs', async ()=> {
 });
 
 it('importSpd_rejectsOtherNs', async ()=> {
-	expect(importSpd('other')).rejects.toContain('別のゲーム');
+	await expect(importSpd('other')).rejects.toContain('別のゲーム');
 });

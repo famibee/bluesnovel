@@ -17,12 +17,13 @@
 import {expect, test} from '@playwright/test';
 import type {Page} from '@playwright/test';
 import {SEL_FORE, gotoSn, mesStr, pressKey} from './snPage';
+import {must} from '../must';
 
 test.beforeEach(async ({page})=> {await gotoSn(page, 'filter')});
 
 // 文字レイヤの背景の中心1点の色。画面を撮ってその座標を数える
 async function bgColor(page: Page): Promise<[number, number, number]> {
-	const box = (await page.locator(`${SEL_FORE} span[data-lay-txt="mes"]`).boundingBox())!;
+	const box = must(await page.locator(`${SEL_FORE} span[data-lay-txt="mes"]`).boundingBox());
 	const pt = {x: box.x + box.width / 2, y: box.y + box.height / 2};
 	const b64 = (await page.screenshot()).toString('base64');
 	return page.evaluate(async ({b64, pt})=> {
@@ -32,21 +33,21 @@ async function bgColor(page: Page): Promise<[number, number, number]> {
 		const cvs = document.createElement('canvas');
 		cvs.width = img.naturalWidth;
 		cvs.height = img.naturalHeight;
-		const ctx = cvs.getContext('2d')!;
+		const ctx = globalThis.must(cvs.getContext('2d'));
 		ctx.drawImage(img, 0, 0);
 		const d = ctx.getImageData(Math.round(pt.x), Math.round(pt.y), 1, 1).data;
-		return [d[0]!, d[1]!, d[2]!] as [number, number, number];
+		return <[number, number, number]>[globalThis.must(d[0]), globalThis.must(d[1]), globalThis.must(d[2])];
 	}, {b64, pt});
 }
 // 画素の比較。文字が乗っていない場所を撮っているとはいえ、拡縮やアンチエイリアスで
 //	数値はぴったりにならないので幅を持たせる
 function near(a: [number, number, number], b: [number, number, number]) {
-	for (let i = 0; i < 3; ++i) expect(Math.abs(a[i]! - b[i]!)).toBeLessThan(24);
+	for (let i = 0; i < 3; ++i) expect(Math.abs(must(a[i]) - must(b[i]))).toBeLessThan(24);
 }
 
 // 文字レイヤ背景の中央付近を格子状に拾い、R チャンネルの分散を返す（ノイズの検出用）
 async function bgVariance(page: Page): Promise<number> {
-	const box = (await page.locator(`${SEL_FORE} span[data-lay-txt="mes"]`).boundingBox())!;
+	const box = must(await page.locator(`${SEL_FORE} span[data-lay-txt="mes"]`).boundingBox());
 	const b64 = (await page.screenshot()).toString('base64');
 	return page.evaluate(async ({b64, box})=> {
 		const img = new Image;
@@ -55,13 +56,13 @@ async function bgVariance(page: Page): Promise<number> {
 		const cvs = document.createElement('canvas');
 		cvs.width = img.naturalWidth;
 		cvs.height = img.naturalHeight;
-		const ctx = cvs.getContext('2d')!;
+		const ctx = globalThis.must(cvs.getContext('2d'));
 		ctx.drawImage(img, 0, 0);
 		const x0 = Math.round(box.x + box.width * 0.25);
 		const y0 = Math.round(box.y + box.height * 0.25);
 		const d = ctx.getImageData(x0, y0, Math.round(box.width * 0.5), Math.round(box.height * 0.5)).data;
 		const rs: number[] = [];
-		for (let i = 0; i < d.length; i += 4 * 7) rs.push(d[i]!);	// 適当に間引く
+		for (let i = 0; i < d.length; i += 4 * 7) rs.push(globalThis.must(d[i]));	// 適当に間引く
 		const m = rs.reduce((s, v)=> s + v, 0) / rs.length;
 		return rs.reduce((s, v)=> s + (v - m) ** 2, 0) / rs.length;
 	}, {b64, box});

@@ -1,3 +1,5 @@
+// 添字や直前の条件で値があると分かる所に `!` を使う（本家と同じく許す）
+/* eslint-disable @typescript-eslint/no-non-null-assertion */
 /* ***** BEGIN LICENSE BLOCK *****
 	Copyright (c) 2026-2026 Famibee (famibee.blog38.fc2.com)
 
@@ -25,6 +27,7 @@ type T_IPC_RENDERER = {
 	once(channel: string, listener: (e: IpcRendererEvent, ...args: unknown[])=> void): ()=> void;
 };
 declare global {
+	// eslint-disable-next-line @typescript-eslint/consistent-type-definitions -- Windowへ足すにはinterfaceが要る
 	interface Window {electron?: {ipcRenderer: T_IPC_RENDERER}}
 }
 
@@ -59,18 +62,18 @@ export class IpcEmitter<T extends IpcEventMap> {
 	}
 
 	invoke<E extends keyof ExtractHandler<T>>(channel: Extract<E, string>, ...args: Parameters<ExtractHandler<T>[E]>) {
-		return window.electron!.ipcRenderer.invoke(channel, ...args) as Promise<ReturnType<ExtractHandler<T>[E]>>;
+		return <Promise<ReturnType<ExtractHandler<T>[E]>>>window.electron!.ipcRenderer.invoke(channel, ...args);
 	}
 }
 
 export class IpcListener<T extends IpcListenEventMap> {
 	on<E extends keyof T>(channel: Extract<E, string>, listener: (e: IpcRendererEvent, ...args: T[E])=> void) {
-		// eslint-disable-next-line @typescript-eslint/no-explicit-any
-		return window.electron!.ipcRenderer.on(channel, listener as any);
+		// eslint-disable-next-line @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-argument
+		return window.electron!.ipcRenderer.on(channel, <any>listener);
 	}
 
 	once<E extends keyof T>(channel: Extract<E, string>, listener: (e: IpcRendererEvent, ...args: T[E])=> void | Promise<void>) {
-		// eslint-disable-next-line @typescript-eslint/no-explicit-any
-		return window.electron!.ipcRenderer.once(channel, listener as any);
+		// eslint-disable-next-line @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-argument
+		return window.electron!.ipcRenderer.once(channel, <any>listener);
 	}
 }

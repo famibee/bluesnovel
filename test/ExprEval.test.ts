@@ -395,7 +395,7 @@ const aCase: T_CASE[] = [
 	// Str8	// 2018/07/12
 	{i: `'05'`, o: '05'},
 	// Str9	// 2018/07/12
-	{i: `' 05　'`, o: ' 05　'},
+	{i: `' 05\u3000'`, o: ' 05　'},
 	// Str10	// 2021/09/29 エスケープシーケンス導入
 	{i: `'\\''`, o: `'`},
 	{i: `'\\''`, o: `'`},
@@ -680,6 +680,7 @@ const aCase: T_CASE[] = [
 
 ];
 
+// eslint-disable-next-line no-loop-func -- テストケースを並べて登録する
 for (const [idx, c] of aCase.entries()) it(`${String(idx)}: ${c.i}`, ()=> {
 	const {i, o, toBeNull, toBeNaN, toBeUndefined, toBeTruthy, toThrowError} = c;
 	if (toThrowError) {expect(()=> parser.parse(i)).toThrow(); return}
@@ -702,7 +703,7 @@ const aCaseNm: {i: string; ns: T_NS; key: string; atStr?: boolean}[] = [
 	{i: 'hA.秋冬.args',	ns: 'tmp',	key: 'hA.秋冬.args'},
 	{i: 'sys:_album.img.渡り廊下・桜昼',	ns: 'sys',	key: '_album.img.渡り廊下・桜昼'},
 
-	{i: "hA['args']",			ns: 'tmp',	key: 'hA.args'},
+	{i: 'hA[\'args\']',			ns: 'tmp',	key: 'hA.args'},
 	{i: 'hA["args"]',			ns: 'tmp',	key: 'hA.args'},
 	{i: 'hA["args"]["rrr"]',	ns: 'tmp',	key: 'hA.args.rrr'},
 

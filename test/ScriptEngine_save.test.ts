@@ -41,8 +41,8 @@ it('recordPlace_partはタグの時点の写し', ()=> {
 	// step()は停止点まで進むので、反映する側が後から写すと後の本文と変数まで入る
 	const a = acts('[add_lay layer=mes class=txt][current layer=mes][let name=game:n text=1]まえ[record_place]あと[let name=game:n text=2][s]');
 	const act = a.find(v=> v.t === 'recordPlace');
-	expect(act?.part.hTxt['mes']).toBe('まえ');
-	expect(act?.part.hSave['n']).toBe('1');
+	expect(act?.part.hTxt.mes).toBe('まえ');
+	expect(act?.part.hSave.n).toBe('1');
 });
 
 it('recordPlace_insideSubroutineRecordsCaller', ()=> {
@@ -62,7 +62,7 @@ it('nowMarkPart_savesGameVarsAndIfStack', ()=> {
 	const se = new ScriptEngine('t1', '[let name=game:hp text=80][if exp=true][record_place][s][endif]');
 	se.step();
 	const mk = se.nowMarkPart();
-	expect(mk.hSave['hp']).toBe('80');
+	expect(mk.hSave.hp).toBe('80');
 	expect(mk.aIfStk.length).toBe(1);	// [if]で1つ積まれている
 });
 
@@ -71,8 +71,8 @@ it('nowMarkPart_hTxtBkは裏ページの蓄積を持つ', ()=> {
 		'[add_lay layer=mes class=txt][current layer=mes]あ[ch page=back text=う][s]');
 	se.step();
 	const mk = se.nowMarkPart();
-	expect(mk.hTxt['mes']).toBe('あ');
-	expect(mk.hTxtBk['mes']).toContain('う');	// [ch]は埋め込み命令つきなので生の蓄積を含むかだけ見る
+	expect(mk.hTxt.mes).toBe('あ');
+	expect(mk.hTxtBk.mes).toContain('う');	// [ch]は埋め込み命令つきなので生の蓄積を含むかだけ見る
 });
 
 it('restoreMarkPart_hTxtBkが往復する', ()=> {
@@ -85,7 +85,7 @@ it('restoreMarkPart_hTxtBkが往復する', ()=> {
 	const reader = new ScriptEngine('t1', '[add_lay layer=mes class=txt][s]');
 	reader.step();
 	reader.restoreMarkPart(mk);
-	expect(reader.nowMarkPart().hTxtBk['mes']).toContain('う');
+	expect(reader.nowMarkPart().hTxtBk.mes).toContain('う');
 });
 
 it('restoreMarkPart_hTxtBk無しの古いしおりも読める', ()=> {
@@ -151,7 +151,7 @@ it('save_pushesActionWithAttrs', ()=> {
 it('save_partは[save]の時点の写しで、再開位置はその直後。エンジンのsave:は動かさない', ()=> {
 	const se = new ScriptEngine('t1', '[add_lay layer=mes class=txt][current layer=mes]まえ[save place=1]あと[s]');
 	const act = se.step().find(v=> v.t === 'save');
-	expect(act?.part.hTxt['mes']).toBe('まえ');
+	expect(act?.part.hTxt.mes).toBe('まえ');
 	expect(act?.part.hSave['const.sn.scriptFn']).toBe('t1');
 	expect(act?.part.hSave['const.sn.scriptIdx']).toBe(4);
 	expect(se.getVal('save:const.sn.scriptFn')).toBeUndefined();

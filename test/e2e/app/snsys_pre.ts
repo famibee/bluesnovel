@@ -4,10 +4,10 @@
 import type {T_PluginInitArg} from '../../../src/web';
 
 const hPass = {
-	"pass": "00000000-0000-4000-8000-000000000000",
-	"salt": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
-	"iv": "b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
-	"ite": 100
+	'pass': '00000000-0000-4000-8000-000000000000',
+	'salt': 'a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1',
+	'iv': 'b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2',
+	'ite': 100
 };
 
 const hex2ab = (h: string)=> new Uint8Array((h.match(/../g) ?? []).map(x=> parseInt(x, 16))).buffer;
@@ -37,6 +37,6 @@ export async function init(arg: T_PluginInitArg) {
 	arg.setDecAB(async (ab: ArrayBuffer)=> subtle.decrypt(alg, key, ab));
 
 	// このフィクスチャではセーブデータ暗号化・改竄検査は対象外（別途ユニットテストで検証済み）
-	arg.setEnc(async (tx: string)=> tx);
+	arg.setEnc((tx: string)=> Promise.resolve(tx));
 	arg.getHash((s: string)=> s);
 }

@@ -28,6 +28,7 @@
 import {expect, test} from '@playwright/test';
 import type {Page} from '@playwright/test';
 import {SEL_FORE, gotoSn, mesStr, pressKey, waitIdle} from './snPage';
+import {must} from '../must';
 
 test.beforeEach(async ({page})=> {await gotoSn(page, 'chstyle')});
 
@@ -79,8 +80,8 @@ test('既定（組み込みdefault）は透明・ずれた状態から始まる'
 
 	const a = await chStyles(page);
 	expect(a.length).toBeGreaterThan(0);
-	expect(a[0]!.opacity).toBeLessThan(1);	// 500msのうち60msぶんしか進んでいない
-	expect(IDENTITY).not.toContain(a[0]!.transform);	// translateが効いている
+	expect(must(a[0]).opacity).toBeLessThan(1);	// 500msのうち60msぶんしか進んでいない
+	expect(IDENTITY).not.toContain(must(a[0]).transform);	// translateが効いている
 });
 
 test('[ch_in_style wait=0]はアニメせず終端状態で出る', async ({page})=> {
@@ -105,8 +106,8 @@ test('join=falseは全文字が同時に動く', async ({page})=> {
 	expect(a.length).toBeGreaterThan(1);
 	// 進度が同じ＝不透明度も変形も同じ
 	for (const v of a) {
-		expect(v.opacity).toBeCloseTo(a[0]!.opacity, 3);
-		expect(v.transform).toBe(a[0]!.transform);
+		expect(v.opacity).toBeCloseTo(must(a[0]).opacity, 3);
+		expect(v.transform).toBe(must(a[0]).transform);
 	}
 });
 
@@ -118,7 +119,7 @@ test('既定（join=true）は文字ごとに進度がずれる', async ({page})
 
 	const a = await chStyles(page);
 	expect(a.length).toBeGreaterThan(1);
-	expect(a[0]!.opacity).toBeGreaterThan(a.at(-1)!.opacity);
+	expect(must(a[0]).opacity).toBeGreaterThan(must(a.at(-1)).opacity);
 });
 
 test('[span ch_in_style=…]は文字ごとに演出を変える', async ({page})=> {
@@ -129,10 +130,10 @@ test('[span ch_in_style=…]は文字ごとに演出を変える', async ({page}
 
 	const a = await chStyles(page);
 	expect(a.length).toBe(3);
-	expect(a[0]!.opacity).toBe(1);			// ま：instant＝アニメしない
-	expect(IDENTITY).toContain(a[0]!.transform);
-	expect(a[1]!.opacity).toBeLessThan(1);	// ざり：default＝まだ動いている途中
-	expect(a[2]!.opacity).toBeLessThan(1);
+	expect(must(a[0]).opacity).toBe(1);			// ま：instant＝アニメしない
+	expect(IDENTITY).toContain(must(a[0]).transform);
+	expect(must(a[1]).opacity).toBeLessThan(1);	// ざり：default＝まだ動いている途中
+	expect(must(a[2]).opacity).toBeLessThan(1);
 });
 
 test('[autowc]は表に載せた文字の手前で長く待つ', async ({page})=> {
@@ -146,9 +147,9 @@ test('[autowc]は表に載せた文字の手前で長く待つ', async ({page})=
 
 	const a = await chStyles(page);
 	expect(a.length).toBe(3);
-	expect(a[0]!.opacity).toBeGreaterThan(0);	// あ：待ち0なので即動き出す
-	expect(a[1]!.opacity).toBe(0);				// 、：500msの待ちを挟むのでまだ開始値のまま
-	expect(a[2]!.opacity).toBe(0);				// い：その後ろなので同じく
+	expect(must(a[0]).opacity).toBeGreaterThan(0);	// あ：待ち0なので即動き出す
+	expect(must(a[1]).opacity).toBe(0);				// 、：500msの待ちを挟むのでまだ開始値のまま
+	expect(must(a[2]).opacity).toBe(0);				// い：その後ろなので同じく
 });
 
 test('sys:sn.tagCh.msecWaitを変えると既定演出の間隔もその値に追随する', async ({page})=> {
@@ -173,27 +174,27 @@ test('sys:sn.tagCh.msecWaitを変えると既定演出の間隔もその値に�
 	for (const sec of [0.1, 0.2, 0.3, 0.4]) {
 		const a = await opacityAt(sec);
 		expect(a.length).toBe(2);
-		expect(a[0]!.opacity).toBe(0);
-		expect(a[1]!.opacity).toBe(0);
+		expect(must(a[0]).opacity).toBe(0);
+		expect(must(a[1]).opacity).toBe(0);
 	}
 	// 0.6秒：1文字目（delay=500ms）だけ動き出している。2文字目（delay=1000ms）はまだ
 	{
 		const a = await opacityAt(0.6);
-		expect(a[0]!.opacity).toBeGreaterThan(0);
-		expect(a[0]!.opacity).toBeLessThan(1);
-		expect(a[1]!.opacity).toBe(0);
+		expect(must(a[0]).opacity).toBeGreaterThan(0);
+		expect(must(a[0]).opacity).toBeLessThan(1);
+		expect(must(a[1]).opacity).toBe(0);
 	}
 	// 1.1秒：1文字目は出現アニメ完了（delay500+wait500=1000ms）。2文字目（delay=1000ms）が動き出す
 	{
 		const a = await opacityAt(1.1);
-		expect(a[0]!.opacity).toBe(1);
-		expect(a[1]!.opacity).toBeGreaterThan(0);
-		expect(a[1]!.opacity).toBeLessThan(1);
+		expect(must(a[0]).opacity).toBe(1);
+		expect(must(a[1]).opacity).toBeGreaterThan(0);
+		expect(must(a[1]).opacity).toBeLessThan(1);
 	}
 	// 1.6秒：2文字とも出現アニメ完了（delay1000+wait500=1500ms）
 	{
 		const a = await opacityAt(1.6);
-		expect(a[0]!.opacity).toBe(1);
-		expect(a[1]!.opacity).toBe(1);
+		expect(must(a[0]).opacity).toBe(1);
+		expect(must(a[1]).opacity).toBe(1);
 	}
 });

@@ -18,7 +18,7 @@ export class Config extends ConfigBase {
 		const c = new Config(sys);
 		const fn = sys.arg.cur +'prj.json';
 		const res = await sys.fetch(fn);
-		if (! res.ok) throw Error(`プロジェクトが見つかりません: ${fn} (${res.status} ${res.statusText})`);
+		if (! res.ok) throw Error(`プロジェクトが見つかりません: ${fn} (${String(res.status)} ${res.statusText})`);
 
 		const dec = await sys.dec(fn, await res.text());
 		let raw: T_CFG_RAW;

@@ -118,7 +118,7 @@ it('waitclick_cancelsAutoSkip', ()=> {
 	const se = new ScriptEngine('t1', `&sn.auto.enabled = true\n${LAYS}[waitclick]`);
 	const a = se.step();
 	expect(a.at(-1)).toMatchObject({t: 'stop', kind: 'waitclick'});
-	expect((a.at(-1) as {resume?: unknown}).resume).toBeUndefined();	// 自動進行しない
+	expect((<{resume?: unknown}>a.at(-1)).resume).toBeUndefined();	// 自動進行しない
 	expect(se.autoEnabled).toBe(false);
 });
 
@@ -140,6 +140,6 @@ it('l_visibleFalse_setsNoMark', ()=> {
 
 it('p_visibleDefault_noNoMark', ()=> {
 	// 既定（visible 省略）は ▼ を描く＝noMark を立てない
-	const stop = acts(`${LAYS}あ[p]い[s]`).find(v=> v.t === 'stop' && v.kind === 'p') as {noMark?: true};
+	const stop = <{noMark?: true}>acts(`${LAYS}あ[p]い[s]`).find(v=> v.t === 'stop' && v.kind === 'p');
 	expect(stop.noMark).toBeUndefined();
 });

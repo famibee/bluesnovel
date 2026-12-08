@@ -30,7 +30,7 @@ test('left/top/alpha/rotation/scale_*が文字レイヤの算出CSSになる', a
 	//	算出値は行列（matrix）になるので、回転30度＋拡縮の成分で確かめる
 	//	[a c e]   a= 2cos30= 1.732…  c= -0.5sin30= -0.25
 	//	[b d f]   b= 2sin30= 1        d=  0.5cos30=  0.433…
-	const m = (await layBoxStyle(page, 'transform', 'mes')).match(/matrix\(([^)]+)\)/)?.[1]?.split(', ').map(Number);
+	const m = /matrix\(([^)]+)\)/.exec(await layBoxStyle(page, 'transform', 'mes'))?.[1]?.split(', ').map(Number);
 	expect(m?.[0]).toBeCloseTo(2 * Math.cos(Math.PI / 6), 3);
 	expect(m?.[1]).toBeCloseTo(2 * Math.sin(Math.PI / 6), 3);
 	expect(m?.[2]).toBeCloseTo(-0.5 * Math.sin(Math.PI / 6), 3);
@@ -111,7 +111,7 @@ test('[lay float=true]はボタンを持つ層の上にも効く（BtnLayer.tsx�
 	const box = await page.getByText('ぼたん').boundingBox();
 	if (! box) throw 'ボタン【ぼたん】の位置が取得できません';
 	const topTag = await page.evaluate(([x, y])=> document.elementFromPoint(x, y)?.tagName,
-		[box.x + box.width / 2, box.y + box.height / 2] as [number, number]);
+		<[number, number]>[box.x + box.width / 2, box.y + box.height / 2]);
 	// baseが最前面へ移り、ボタン（span）の位置にはbase（GrpLayerの根=div）が来る
 	expect(topTag).toBe('DIV');
 });
@@ -196,7 +196,7 @@ test('[er]は変形まわりだけを既定へ戻し、位置と見た目には�
 	expect(await mesStr(page)).toBe('もどった');
 
 	const lay = (await snap(page)).aLay.find(l=> l.nm === 'mes');
-	for (const k of ['alpha', 'rotation', 'scale_x', 'scale_y', 'pivot_x', 'pivot_y', 'blendmode'] as const) {
+	for (const k of <const>['alpha', 'rotation', 'scale_x', 'scale_y', 'pivot_x', 'pivot_y', 'blendmode']) {
 		expect(lay?.[k]).toBeUndefined();
 	}
 	// 位置と見た目は残る

@@ -20,12 +20,12 @@ import {SEL_FORE, gotoSn, pressKey} from './snPage';
 const lineHeads = (page: import('@playwright/test').Page)=> page.$eval(
 	`${SEL_FORE} span[data-lay-txt="mes"] > span:first-child`,
 	el=> {
-		const spans = Array.from(el.children).filter(c=> c.nodeName === 'SPAN') as HTMLElement[];
+		const spans = <HTMLElement[]>Array.from(el.children).filter(c=> c.nodeName === 'SPAN');
 		if (spans.length === 0) return [];
 		const minLeft = Math.min(...spans.map(s=> Math.round(s.getBoundingClientRect().left)));
 		return spans
 			.filter(s=> Math.round(s.getBoundingClientRect().left) === minLeft)
-			.map(s=> s.textContent ?? '');
+			.map(s=> s.textContent);
 	},
 );
 
@@ -44,7 +44,7 @@ test('[l]をまたいで伸びるページ：追記のたびに行頭禁則の�
 	for (let n = 2; n <= 4; ++n) {
 		await pressKey(page, 'Space');	// 追記 n
 		const heads = await lineHeads(page);
-		expect(heads.some(c=> c === '。'), `追記${n}: 行頭に「。」`).toBe(false);
+		expect(heads.some(c=> c === '。'), `追記${String(n)}: 行頭に「。」`).toBe(false);
 	}
 	// 最終的に十分な行数まで伸びている
 	expect((await lineHeads(page)).length).toBeGreaterThan(4);

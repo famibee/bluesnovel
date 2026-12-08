@@ -12,9 +12,7 @@ import type {T_SEARCHPATH} from './ConfigBase';
 import type {T_LayerFactory} from './LayCls';
 import {CmnLib, getDateStr} from './CmnLib';
 
-export interface IMyTrace {
-	(txt: string, lvl?: string, fnline?: boolean, adjust_line?: number): void;
-}
+export type IMyTrace = (txt: string, lvl?: string, fnline?: boolean, adjust_line?: number) => void
 
 
 // =============== PropParser
@@ -437,10 +435,10 @@ export type T_GetFrm = {
 	getFrmDisabled	: (id: string)=> boolean;
 };
 
-export interface IRecorder {
+export type IRecorder = {
 	recText(txt: string) : void;
 	recPagebreak() : void;
-};
+}
 
 // =============== Pages
 export type T_HPage = {[name: string]: T_Page};

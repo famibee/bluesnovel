@@ -1,3 +1,5 @@
+// 添字や直前の条件で値があると分かる所に `!` を使う（本家と同じく許す）
+/* eslint-disable @typescript-eslint/no-non-null-assertion */
 /* ***** BEGIN LICENSE BLOCK *****
 	Copyright (c) 2024-2026 Famibee (famibee.blog38.fc2.com)
 
@@ -396,6 +398,7 @@ function fillLays(s: T_STATE, nm: string, fnc: (e: T_LAY)=> T_LAY): Partial<T_ST
 		hit ||= e2 !== e;
 		return e2;
 	})) as [T_LAY[], T_LAY[]];
+	// eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- 型の上では不要だが、実行時の備えに残す
 	return hit ? {aPage} : {};
 }
 // [trans]の完了処理（本家 LayerMng.ts:612 comp()）。呼ぶのは finishTrans と、
@@ -499,10 +502,12 @@ export const useStore = create<T_STATE>()((set, get)=> ({	// わざとカーリ�
 			//	省略時は追加順の通し番号で振る。labelを流用していた頃は、テンプレの[sys_menu]が
 			//	fn違い・label=*mainのボタンを3つ並べるところで衝突していた。
 			//	aBtnは「追加」と「[clear_lay]で全消し」しかされないので、添字は一意で足りる
+			// 空文字も未指定と同じ扱い。決めた名前はset()の外で返す
+			// eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing, no-param-reassign
 			if (nm === undefined) nm = `${label || fn || 'btn'}#${String(e.aBtn.length)}`;
 			else if (e.aBtn.some(b=> b.nm === nm)) throw `ボタン名 ${nm} はレイヤ ${layerNm} 内で既に使用されています`;
 
-			e.aBtn = [...e.aBtn, {nm, text, label, ...(call !== undefined ? {call} : {}), ...(fn !== undefined ? {fn} : {}), ...(arg !== undefined ? {arg} : {}), ...(url !== undefined ? {url} : {}), ...(sty !== undefined ? {sty} : {})}];
+			e.aBtn = [...e.aBtn, {nm, text, label, ...call !== undefined ? {call} : {}, ...fn !== undefined ? {fn} : {}, ...arg !== undefined ? {arg} : {}, ...url !== undefined ? {url} : {}, ...sty !== undefined ? {sty} : {}}];
 			return putPage(s, idx, aLay);
 		});
 		return nm!;	// set()の中で確定させた値（未指定時の通し番号込み）をそのまま返す
@@ -633,6 +638,7 @@ export const useStore = create<T_STATE>()((set, get)=> ({	// わざとカーリ�
 	clearTxtLay: ({nm, page, clearFilter}: T_CLEARTXTLAY)=> set(s=> mutatePages(s, page, aLay=> {
 		const e = findLay(aLay, nm, 'txt');
 		if (e.aBtn.length > 0) e.aBtn = [];
+		// eslint-disable-next-line @typescript-eslint/no-dynamic-delete -- 名前を鍵にした辞書から消す
 		for (const k of A_ER_RESET_KEY) delete e[k];
 		if (clearFilter) delete e.aFlt;
 	})),
@@ -649,6 +655,7 @@ export const useStore = create<T_STATE>()((set, get)=> ({	// わざとカーリ�
 			for (const k of A_LAY_STY_KEY) {
 				if (k === 'visible' || k === 'left' || k === 'top'
 				|| k === 'align_x' || k === 'align_y' || k === 's_right' || k === 's_bottom') continue;
+				// eslint-disable-next-line @typescript-eslint/no-dynamic-delete -- 名前を鍵にした辞書から消す
 				delete e[k];
 			}
 			if (isGrpLay(e)) {e.fn = ''; e.src = ''; e.aFace = []}
@@ -677,7 +684,7 @@ export const useStore = create<T_STATE>()((set, get)=> ({	// わざとカーリ�
 			to = Math.min(Math.max(0, index ?? 0), a0.length - 1);
 			break;
 		case 'dive': {	// 指定レイヤのすぐ下へ潜り込む
-			if (nm === dive) throw `[lay] 属性 layerとdiveが同じ【${String(dive)}】です`;
+			if (nm === dive) throw `[lay] 属性 layerとdiveが同じ【${dive}】です`;
 			const d = a0.findIndex(e=> e.nm === dive);
 			if (d < 0) throw `[lay] 属性 dive【${String(dive)}】が不正です。レイヤーがありません`;
 			to = d > from ? d - 1 : d;	// 自分が抜けた分だけ下がる（本家 --idx_dive と同じ）
@@ -750,7 +757,7 @@ export const useStore = create<T_STATE>()((set, get)=> ({	// わざとカーリ�
 				if (a.length === 0) return;	// fx が無ければ黙って素通し（[clear_fx]の非grp素通しと同じ緩さ）
 				const en = enabled ?? true;
 				if (index !== undefined) {
-					if (index < 0 || index >= a.length) throw `${e.nm} の fx の個数（${a.length}）を越えています`;
+					if (index < 0 || index >= a.length) throw `${e.nm} の fx の個数（${String(a.length)}）を越えています`;
 					e.aFx = a.map((f, i)=> i === index ? {...f, enabled: en} : f);
 				}
 				else if (names) e.aFx = a.map(f=> f.name && names.includes(f.name) ? {...f, enabled: en} : f);
@@ -769,7 +776,7 @@ export const useStore = create<T_STATE>()((set, get)=> ({	// わざとカーリ�
 					const g = /^#fx(\d+)$/.exec(x.name);
 					return g ? Math.max(m, Number(g[1])) : m;
 				}, 0);
-				f = {...f, name: `#fx${mx + 1}`};
+				f = {...f, name: `#fx${String(mx + 1)}`};
 			}
 			const i = a.findIndex(x=> x.name === f.name);
 			if (i >= 0) a[i] = f; else a.push(f);
@@ -782,9 +789,11 @@ export const useStore = create<T_STATE>()((set, get)=> ({	// わざとカーリ�
 
 		const base = e.fn === fn && ! e.src && src !== '';
 		const face = (f: {fn: string; src: string})=> f.src ? undefined : aFace.find(g=> g.fn === f.fn && g.src);
+		// eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- 型の上では不要だが、実行時の備えに残す
 		if (! base && ! e.aFace?.some(face)) return e;
 
 		return {...e, ...base ? {src} : {},
+			// eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- 型の上では不要だが、実行時の備えに残す
 			...e.aFace ? {aFace: e.aFace.map(f=> {const g = face(f); return g ? {...f, src: g.src} : f})} : {}};
 	})),
 	fillBPic: ({nm, fn, src}: T_FILLBPIC)=> set(s=> fillLays(s, nm, e=>
@@ -804,6 +813,7 @@ export const useStore = create<T_STATE>()((set, get)=> ({	// わざとカーリ�
 			hit = true;
 			return {...b, sty: {...b.sty, ...add}};
 		});
+		// eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- 型の上では不要だが、実行時の備えに残す
 		return hit ? {...e, aBtn} : e;
 	})),
 	fillFxTex: (tex: string, texSrc: string)=> set(s=> {

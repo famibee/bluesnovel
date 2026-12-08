@@ -93,7 +93,7 @@ export function chStylePos(v: string): string {
 	const rel = v.startsWith('=');
 	const n = parseFloat(rel ? v.slice(1) : v);
 	if (! Number.isFinite(n)) return '0px';
-	return rel ? `${n}em` : `${n}px`;
+	return rel ? `${String(n)}em` : `${String(n)}px`;
 }
 
 // CSSのanimation-timing-function → Web Animations APIの`easing`（CSSの<easing-function>構文を

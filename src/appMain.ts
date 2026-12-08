@@ -70,6 +70,7 @@ export class appMain extends appMain_cmn {
 			// console.log = (arg: unknown)=> bw.webContents.send('log', arg);
 				// 有効にするとエラーにもならず終了
 
+			// eslint-disable-next-line @typescript-eslint/no-unsafe-class-instance-assignment -- Electronの型を含むクラスをそのまま持つ
 			const am = new appMain(bw, version, homepage);
 			opLocalDevTools = ()=> am.openDevTools();
 		}

@@ -520,7 +520,7 @@ it('layPos_omittedOrC_isCenterBottom', ()=> {
 	expect(styOfWin('[lay layer=base pos=c]'))
 		.toEqual({left: 512, align_x: 'center', top: 768, align_y: 'bottom'});
 	// posだけ書いて値を空にする書き方も'c'と同じ扱い（本家 `!pos || pos === 'c'`）
-	expect(styOfWin("[lay layer=base pos='']"))
+	expect(styOfWin('[lay layer=base pos=\'\']'))
 		.toEqual({left: 512, align_x: 'center', top: 768, align_y: 'bottom'});
 });
 

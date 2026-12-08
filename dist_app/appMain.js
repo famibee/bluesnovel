@@ -143,19 +143,17 @@ var V = class {
 		if (!this.#a) return;
 		let { id: t, aOld: n, aNew: r } = this.#a;
 		this.#a = void 0;
-		let i = this.#o("old", t), a = 0;
-		for (let e of r) await O(e, { force: !0 }).catch(() => {
+		let i = this.#o("old", t), a = 0, o = () => {
 			++a;
-		});
-		for (let e of n) await B(b(i, y(this.#e, e)), e).catch(() => {
-			++a;
-		});
+		};
+		for (let e of r) await O(e, { force: !0 }).catch(o);
+		for (let e of n) await B(b(i, y(this.#e, e)), e).catch(o);
 		if (a === 0) {
 			await this.#s(i), await this.#s(this.#o("swap", t));
 			return;
 		}
-		let o = this.#o("kept", t);
-		throw await D(i, o), await this.#s(this.#o("swap", t)), Error(`${String(a)}件を元へ戻せませんでした。前の中身は ${o} にあります ${String(e ?? "")}`);
+		let s = this.#o("kept", t);
+		throw await D(i, s), await this.#s(this.#o("swap", t)), Error(`${String(a)}件を元へ戻せませんでした。前の中身は ${s} にあります ${String(e ?? "")}`);
 	}
 	rmAfter = (e) => O(e, {
 		recursive: !0,
@@ -377,15 +375,17 @@ var { appendFile: W, copy: G, ensureFile: K, existsSync: q, outputFile: J, remov
 	#h = void 0;
 	#g(e, t, n, r, i) {
 		if (this.bw.simpleFullScreen) return;
-		console.log(`fn:appMain.ts window c:${String(e)} (${String(t)},${String(n)},${String(r)},${String(i)}) scr(${String(this.#d.width)},${String(this.#d.height)})`), !e && !this.#f(t, n, r, i) && (e = !0), this.#p = () => {};
-		let a = this.#r = Math.round(e ? (this.#d.width - r) * .5 : t), o = this.#i = Math.round(e ? (this.#d.height - i) * .5 : n);
-		this.bw.setPosition(a, o);
-		let s = this.#a = Math.round(r), c = this.#o = Math.round(i);
-		this.bw.setContentSize(s, c), e || this.#u(), this.sendSaveWinInf({
-			x: a,
-			y: o,
-			w: s,
-			h: c
+		console.log(`fn:appMain.ts window c:${String(e)} (${String(t)},${String(n)},${String(r)},${String(i)}) scr(${String(this.#d.width)},${String(this.#d.height)})`);
+		let a = e || !this.#f(t, n, r, i);
+		this.#p = () => {};
+		let o = this.#r = Math.round(a ? (this.#d.width - r) * .5 : t), s = this.#i = Math.round(a ? (this.#d.height - i) * .5 : n);
+		this.bw.setPosition(o, s);
+		let c = this.#a = Math.round(r), l = this.#o = Math.round(i);
+		this.bw.setContentSize(c, l), a || this.#u(), this.sendSaveWinInf({
+			x: o,
+			y: s,
+			w: c,
+			h: l
 		}), this.#p = () => this.#m();
 	}
 	sendShutdown() {}

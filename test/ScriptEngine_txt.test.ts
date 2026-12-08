@@ -14,6 +14,7 @@ import {ScriptEngine} from '../src/ts/ScriptEngine';
 import {splitCh, plainTxt} from '../src/ts/Txt';
 
 import {expect, it} from 'bun:test';
+import {must} from './must';
 
 
 // シナリオを[s]まで走らせ、最後にchgStrが積んだ本文を表示単位へ割る
@@ -219,7 +220,7 @@ it('linkSe_bufOverridable', ()=> {
 
 it('linkSe_omittedWhenNoFile', ()=> {
 	// clickse等を書かなければ、対応するbuf属性（既定値含め）も一切積まない
-	const v = units('[link label=*g]あ[endlink]').at(0)!;
+	const v = must(units('[link label=*g]あ[endlink]').at(0));
 	expect(v.lnk && 'clickse' in v.lnk).toBe(false);
 	expect(v.lnk && 'clicksebuf' in v.lnk).toBe(false);
 });
@@ -235,7 +236,7 @@ it('graph_寸法とずらしが表示単位へ乗る', ()=> {
 });
 
 it('graph_書かなければ持たない', ()=> {
-	const v = units('[graph pic=e]').at(-1)!;
+	const v = must(units('[graph pic=e]').at(-1));
 	expect(v.gw).toBeUndefined();
 	expect(v.gh).toBeUndefined();
 	expect(v.gx).toBeUndefined();
@@ -312,7 +313,7 @@ it('埋め込み命令のJSONにlayer/pageが乗らない', ()=> {
 
 it('clear_text_page=backは裏だけ消し、表の蓄積は残る', ()=> {
 	const src = 'あ[ch page=back text=う][clear_text page=back]い';
-	expect(chgStrOf(src, 'mes', 'fore') && splitCh(chgStrOf(src, 'mes', 'fore')!.str))
+	expect(chgStrOf(src, 'mes', 'fore') && splitCh(must(chgStrOf(src, 'mes', 'fore')).str))
 		.toEqual([{c: 'あ'}, {c: 'い'}]);
 	// クリア後は裏に書いたものが無いので、直後のchgStr(back)は空文字
 	const back = chgStrOf(src, 'mes', 'back');

@@ -68,7 +68,7 @@ test('右クリックはブラウザのメニューを出さない（予約が�
 	// 本家も preventDefault() する。メニューが出るとゲーム画面の上に居座って操作を邪魔する
 	const defaultPrevented = await page.evaluate(()=> new Promise<boolean>(re=> {
 		document.addEventListener('contextmenu', e=> re(e.defaultPrevented), {once: false});
-		document.querySelector('#skynovel')!.dispatchEvent(
+		globalThis.must(document.querySelector('#skynovel')).dispatchEvent(
 			new MouseEvent('contextmenu', {bubbles: true, cancelable: true}));
 	}));
 	expect(defaultPrevented).toBe(true);

@@ -1,3 +1,5 @@
+// bunの型では .rejects・.resolves の戻り値がPromiseでないが、実際は await が要る
+/* eslint-disable @typescript-eslint/await-thenable */
 /* ***** BEGIN LICENSE BLOCK *****
 	Copyright (c) 2026-2026 Famibee (famibee.blog38.fc2.com)
 
@@ -13,6 +15,7 @@
 import {decryptPicUrl, getDecryptedBlob} from '../src/ts/Crypto';
 
 import {expect, it} from 'bun:test';
+import {must} from './must';
 
 
 // 呼ばれたらtrue、中身は元のArrayBufferにマーカーバイトを1つ足すだけ（本家プラグインの代わり）
@@ -29,14 +32,14 @@ function fakeDecAB(calledFlag: {called: boolean}) {
 
 it('emptyUrlPassesThrough', async ()=> {
 	const fetchCalled = {called: false};
-	const fetch = (async (_u: string)=> {fetchCalled.called = true; return new Response()}) as typeof globalThis.fetch;
+	const fetch = <typeof globalThis.fetch>((_u: string)=> {fetchCalled.called = true; return Promise.resolve(new Response())});
 	expect(await decryptPicUrl('', true, fetch, fakeDecAB({called: false}))).toBe('');
 	expect(fetchCalled.called).toBe(false);
 });
 
 it('dataAndBlobAndJsonUrlsPassThroughWithoutFetch', async ()=> {
 	const fetchCalled = {called: false};
-	const fetch = (async (_u: string)=> {fetchCalled.called = true; return new Response()}) as typeof globalThis.fetch;
+	const fetch = <typeof globalThis.fetch>((_u: string)=> {fetchCalled.called = true; return Promise.resolve(new Response())});
 	const decAB = fakeDecAB({called: false});
 
 	expect(await decryptPicUrl('data:image/png;base64,AAAA', true, fetch, decAB)).toBe('data:image/png;base64,AAAA');
@@ -47,7 +50,7 @@ it('dataAndBlobAndJsonUrlsPassThroughWithoutFetch', async ()=> {
 
 it('unknownExtPassesThroughWithoutFetch', async ()=> {
 	const fetchCalled = {called: false};
-	const fetch = (async (_u: string)=> {fetchCalled.called = true; return new Response()}) as typeof globalThis.fetch;
+	const fetch = <typeof globalThis.fetch>((_u: string)=> {fetchCalled.called = true; return Promise.resolve(new Response())});
 	expect(await decryptPicUrl('/prj/data.bin', true, fetch, fakeDecAB({called: false}))).toBe('/prj/data.bin');
 	expect(fetchCalled.called).toBe(false);
 });
@@ -58,10 +61,10 @@ it('imageAndMovieExtGoThroughFetchAndDecABToBlobUrl', async ()=> {
 		'/prj/movie/op.mp4', '/prj/movie/op.webm',
 	]) {
 		const src = new Uint8Array([1, 2, 3]).buffer;
-		const fetch = (async (u: string)=> {
+		const fetch = <typeof globalThis.fetch>((u: string)=> {
 			expect(u).toBe(url);
-			return new Response(src);
-		}) as typeof globalThis.fetch;
+			return Promise.resolve(new Response(src));
+		});
 		const called = {called: false};
 		const decAB = fakeDecAB(called);
 
@@ -76,7 +79,7 @@ it('imageAndMovieExtGoThroughFetchAndDecABToBlobUrl', async ()=> {
 //	Sprite.ts/FrameMng.tsがsys.cryptoを直接読めずここへ委ねているため、この分岐が要（本文参照）
 it('cryptoFalse_passesThroughEvenForImageExt', async ()=> {
 	const fetchCalled = {called: false};
-	const fetch = (async (_u: string)=> {fetchCalled.called = true; return new Response()}) as typeof globalThis.fetch;
+	const fetch = <typeof globalThis.fetch>((_u: string)=> {fetchCalled.called = true; return Promise.resolve(new Response())});
 	const called = {called: false};
 	const decAB = fakeDecAB(called);
 
@@ -89,17 +92,17 @@ it('cryptoFalse_passesThroughEvenForImageExt', async ()=> {
 
 it('decryptedBlobIsKeptForSnapshot', async ()=> {
 	// [snapshot]・[trans glsl=]の撮影は、blob:をfetchせずに元のBlobを読む（アプリ版のCSPが拒否する）
-	const fetch = (async (_u: string)=> new Response(new Uint8Array([1, 2]))) as typeof globalThis.fetch;
+	const fetch = <typeof globalThis.fetch>((_u: string)=> Promise.resolve(new Response(new Uint8Array([1, 2]))));
 	const url = await decryptPicUrl('/prj/img/chara.jpg', true, fetch, fakeDecAB({called: false}));
 	const blob = getDecryptedBlob(url);
 	expect(blob?.type).toBe('image/jpeg');
-	expect(new Uint8Array(await blob!.arrayBuffer())).toEqual(new Uint8Array([1, 2, 0xFF]));
+	expect(new Uint8Array(await must(blob).arrayBuffer())).toEqual(new Uint8Array([1, 2, 0xFF]));
 	expect(getDecryptedBlob('blob:http://localhost/xxx')).toBeUndefined();
 });
 
 it('httpErrorRejectsSoThatItCanBeRetried', async ()=> {
 	// 失敗した応答の本文をBlobにすると、URLごとに覚える側が壊れた画像を使い続ける
-	const fetch = (async (_u: string)=> new Response('Not Found', {status: 404})) as typeof globalThis.fetch;
+	const fetch = <typeof globalThis.fetch>((_u: string)=> Promise.resolve(new Response('Not Found', {status: 404})));
 	const called = {called: false};
 	await expect(decryptPicUrl('/prj/img/none.png', true, fetch, fakeDecAB(called))).rejects.toThrow('404');
 	expect(called.called).toBe(false);

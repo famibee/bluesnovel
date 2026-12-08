@@ -16,6 +16,7 @@
 import zlib from 'node:zlib';
 import fs from 'node:fs';
 import {fileURLToPath} from 'node:url';
+import {must} from '../../must';
 
 const DIR = fileURLToPath(new URL('./prj_uc/', import.meta.url));
 
@@ -23,14 +24,14 @@ const CRC_TABLE = (()=> {
 	const t = new Uint32Array(256);
 	for (let n = 0; n < 256; ++n) {
 		let c = n;
-		for (let k = 0; k < 8; ++k) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+		for (let k = 0; k < 8; ++k) c = c & 1 ? 0xEDB88320 ^ c >>> 1 : c >>> 1;
 		t[n] = c >>> 0;
 	}
 	return t;
 })();
 function crc32(buf: Uint8Array): number {
 	let c = 0xFFFFFFFF;
-	for (const b of buf) c = CRC_TABLE[(c ^ b) & 0xFF]! ^ (c >>> 8);
+	for (const b of buf) c = must(CRC_TABLE[(c ^ b) & 0xFF]) ^ c >>> 8;
 	return (c ^ 0xFFFFFFFF) >>> 0;
 }
 

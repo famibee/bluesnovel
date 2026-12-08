@@ -18,7 +18,7 @@ import {expect, it} from 'bun:test';
 // path.jsonを模したcfg（本家テストの CfgTest と同じ発想で、要る2メソッドだけ持つ）
 //	（`:cnt`のような数値の項目が混じるので、型はpath.jsonそのままの緩い形で受ける）
 function cfgOf(hPath: {[fn: string]: {[ext: string]: string | number}}): T_Config {
-	return {
+	return <T_Config><unknown>{
 		matchPath: (fnptn: string, extptn = SEARCH_PATH_ARG_EXT.DEFAULT)=> {
 			const regPtn = new RegExp(fnptn);
 			const regExt = new RegExp(extptn);
@@ -37,8 +37,8 @@ function cfgOf(hPath: {[fn: string]: {[ext: string]: string | number}}): T_Confi
 			}
 			return aRet;
 		},
-		searchPath: (fn: string)=> `/prj/${String(Object.values(hPath[fn] ?? {}).find(v=> typeof v === 'string') ?? '')}`,
-	} as unknown as T_Config;
+		searchPath: (fn: string)=> `/prj/${Object.values(hPath[fn] ?? {}).find(v=> typeof v === 'string') ?? ''}`,
+	};
 }
 
 it('fontFaceCss_makesRulePerFont', ()=> {

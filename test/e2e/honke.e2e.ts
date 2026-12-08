@@ -17,7 +17,7 @@ const HONKE = {
 	mark	: {'1': {hSave: {}, hPages: {}, aIfStk: [-1], json: {text: '本家のしおり'}}},
 	kidoku	: {},
 };
-const read = (page: Page, k: string)=> page.evaluate(k=> JSON.parse(localStorage.getItem(k) ?? 'null') as unknown, k);
+const read = (page: Page, k: string)=> page.evaluate(k=> <unknown>JSON.parse(localStorage.getItem(k) ?? 'null'), k);
 
 test('本家のデータは控えを残してから引き継ぎ、しおりは一覧に出さない', async ({page})=> {
 	await page.addInitScript(([ns, h])=> {
@@ -25,12 +25,12 @@ test('本家のデータは控えを残してから引き継ぎ、しおりは�
 		if (localStorage.getItem('seeded')) return;
 		localStorage.setItem('seeded', '1');
 		for (const [k, v] of Object.entries(h)) localStorage.setItem(ns + k, JSON.stringify(v));
-	}, [NS, HONKE] as const);
+	}, <const>[NS, HONKE]);
 	await page.goto('/test/e2e/app/index.html?prj=env');
 	await waitIdle(page);
 	expect((await mesStr(page)).endsWith(',77')).toBe(true);
-	for (const k of ['sys', 'mark', 'kidoku'] as const) expect(await read(page, `${NS}${k}.honke`)).toEqual(HONKE[k]);
-	expect(await page.evaluate(()=> String((globalThis as any).__sn.getVal('const.sn.bookmark.json')))).toBe('[]');
+	for (const k of <const>['sys', 'mark', 'kidoku']) expect(await read(page, `${NS}${k}.honke`)).toEqual(HONKE[k]);
+	expect(await page.evaluate(()=> String(globalThis.__sn.getVal('const.sn.bookmark.json')))).toBe('[]');
 
 	// 控えは最初の一度だけ（以後の書き込みで上書きしない）
 	await page.keyboard.press('b');
@@ -45,31 +45,32 @@ test('本家のデータは控えを残してから引き継ぎ、しおりは�
 test('控えを作れなければ、本家のデータには何も書かない', async ({page})=> {
 	await page.addInitScript(([ns, h])=> {
 		for (const [k, v] of Object.entries(h)) localStorage.setItem(ns + k, JSON.stringify(v));
+		// eslint-disable-next-line @typescript-eslint/unbound-method -- 差し替えた側で.call()する
 		const org = Storage.prototype.setItem;
-		Storage.prototype.setItem = function (k: string, v: string) {
+		Storage.prototype.setItem = function(k: string, v: string) {
 			if (k.endsWith('.honke')) throw new DOMException('full', 'QuotaExceededError');
 			org.call(this, k, v);
 		};
-	}, [NS, HONKE] as const);
+	}, <const>[NS, HONKE]);
 	await page.goto('/test/e2e/app/index.html?prj=env');
 	await waitIdle(page);
 	await page.keyboard.press('b');
 	await expect.poll(()=> mesStr(page)).toBe('ふくしゃ');
 	await page.waitForTimeout(700);	// SaveMngのまとめ書き（500ms）を越える
-	for (const k of ['sys', 'mark', 'kidoku'] as const) expect(await read(page, NS + k)).toEqual(HONKE[k]);
+	for (const k of <const>['sys', 'mark', 'kidoku']) expect(await read(page, NS + k)).toEqual(HONKE[k]);
 	expect(await read(page, `${NS}storage`)).toBeNull();
 });
 
 test('本家のしおりの[copybookmark]／[load]は、知らせて次へ進む', async ({page})=> {
 	await page.addInitScript(([ns, h])=> {
 		for (const [k, v] of Object.entries(h)) localStorage.setItem(ns + k, JSON.stringify(v));
-	}, [NS, HONKE] as const);
+	}, <const>[NS, HONKE]);
 	await page.goto('/test/e2e/app/index.html?prj=env');
 	await waitIdle(page);
 	await page.keyboard.press('l');
 	await expect.poll(()=> mesStr(page)).toBe('つづき');
 	await expect(page.getByText('本家SKYNovelで保存したしおりは読み込めません').first()).toBeVisible();
-	expect(Object.keys(await read(page, `${NS}mark`) as object)).toEqual(['1']);
+	expect(Object.keys(<object>await read(page, `${NS}mark`))).toEqual(['1']);
 });
 
 test('保存データがJSONとして壊れていたら、控えを残してから起動する', async ({page})=> {
@@ -102,7 +103,7 @@ test('sys:の値だけが壊れていても、しおりは残る', async ({page}
 	await waitIdle(page);
 	await page.keyboard.press('b');
 	await expect.poll(()=> mesStr(page)).toBe('ふくしゃ');
-	await expect.poll(async ()=> Object.keys(await read(page, `${NS}mark`) as object ?? {})).toEqual(['1', '2', '5']);
+	await expect.poll(async ()=> Object.keys(<object | null>await read(page, `${NS}mark`) ?? {})).toEqual(['1', '2', '5']);
 	expect(await read(page, `${NS}sys.honke`)).toBeNull();
 });
 
@@ -115,8 +116,9 @@ test('分家のデータだけなら控えは作らない', async ({page})=> {
 
 test('debug.variableの書き出しが失敗しても保存する', async ({page})=> {
 	await page.addInitScript(()=> {
+		// eslint-disable-next-line @typescript-eslint/unbound-method -- 差し替えた側で.call()する
 		const org = Storage.prototype.setItem;
-		Storage.prototype.setItem = function (k: string, v: string) {
+		Storage.prototype.setItem = function(k: string, v: string) {
 			if (this === sessionStorage) throw new DOMException('full', 'QuotaExceededError');
 			org.call(this, k, v);
 		};
@@ -124,5 +126,5 @@ test('debug.variableの書き出しが失敗しても保存する', async ({page
 	await gotoSn(page, 'env');
 	await page.keyboard.press('b');
 	await expect.poll(()=> mesStr(page)).toBe('ふくしゃ');
-	await expect.poll(async ()=> Object.keys(await read(page, `${NS}mark`) as object ?? {})).toEqual(['1', '2']);
+	await expect.poll(async ()=> Object.keys(<object | null>await read(page, `${NS}mark`) ?? {})).toEqual(['1', '2']);
 });

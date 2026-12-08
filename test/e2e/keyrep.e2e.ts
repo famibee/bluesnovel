@@ -12,6 +12,7 @@
 
 import {expect, test, type Page} from '@playwright/test';
 import {SEL_FORE, gotoSn, mesStr, snap, traceText, waitIdle, waitWaitMark} from './snPage';
+import {must} from '../must';
 
 const HEAD = '[add_lay layer=mes class=txt]\n[current layer=mes]\nはじめ[p]\n[er]';
 
@@ -69,10 +70,10 @@ test('読み込み中に1回押した分は捨てない', async ({page})=> {
 	await stays(page, 'に');
 });
 
-for (const [title, act] of [
+for (const [title, act] of <const>[
 	['押し続け', async (page: Page)=> {await hold(page); await page.keyboard.up('ArrowDown')}],
 	['何度か押し直し', async (page: Page)=> {for (let i = 0; i < 3; ++i) await page.keyboard.press('ArrowDown')}],
-] as const) {
+]) {
 	test(`読み込み中に${title}て[s]に着いたら、後の[button]の飛び先は最初の[p]で止まる`, async ({page})=> {
 		const {release, waitRequest} = await open(page, '[jump fn=sub]', SUB_S);
 		await page.keyboard.press('ArrowDown');
@@ -135,11 +136,11 @@ const EV = '\n*ev\n[er]よやく[p]\n[er][return]';
 const rsv = (attr: string)=> `[event global=true ${attr} label=*ev]\n`;
 const pressA = (page: Page)=> page.keyboard.press('a');
 
-for (const [title, attr, act] of [
+for (const [title, attr, act] of <const>[
 	['キーのcall予約', 'key=a call=true', pressA],
 	['キーのjump予約', 'key=a', pressA],
 	['右クリックの予約', 'key=rightclick call=true', (page: Page)=> page.locator('#skynovel').click({button: 'right'})],
-] as const) {
+]) {
 	test(`読み込み中の${title}は捨て、読み込み後は効く`, async ({page})=> {
 		const {release, waitRequest} = await open(page, rsv(attr) + '[jump fn=sub]' + EV, SUB_P);
 		await page.keyboard.press('ArrowDown');
@@ -164,7 +165,7 @@ test('読み込み中の[button]は捨てる', async ({page})=> {
 	await stays(page, 'いち');
 });
 
-for (const [title, attr] of [['call', 'key=a call=true'], ['jump', 'key=a']] as const) {
+for (const [title, attr] of <const>[['call', 'key=a call=true'], ['jump', 'key=a']]) {
 	test(`[add_frame]の読み込み中の${title}予約は捨てる`, async ({page})=> {
 		const {release, waitRequest} = await open(page,
 			rsv(attr) + '[add_frame id=f src=frm]\nもどった[p]\n[er]つぎ[s]' + EV, '[s]', 'frm.htm');
@@ -211,7 +212,7 @@ async function wheel(page: Page, deltaY: number, cnt = 1) {
 	for (let i = 0; i < cnt; ++i) await page.mouse.wheel(0, deltaY);
 }
 
-for (const [key, deltaY] of [['upwheel', -100], ['downwheel', 100]] as const) {
+for (const [key, deltaY] of <const>[['upwheel', -100], ['downwheel', 100]]) {
 	test(`${key}の予約があれば実行する。一回しの残りは読み進め・読み戻りにしない`, async ({page})=> {
 		await open(page, `[event key=${key} label=*ev]\nまえ[p]\n[er]つぎ[s]\n*ev\n[er]よやく[p]\n[er]こえた[s]`);
 		await page.keyboard.press('ArrowDown');
@@ -429,15 +430,15 @@ test('読み戻り中、通らないホイール予約があっても続けて�
 test('プロジェクトを畳むと、フレーム内ホイールの受け口が外れる', async ({page})=> {
 	await page.addInitScript(()=> {
 		const s = new Set<unknown>();
-		(globalThis as any).__cntWheel = ()=> s.size;
+		globalThis.__cntWheel = ()=> s.size;
 		const add = document.addEventListener.bind(document), del = document.removeEventListener.bind(document);
-		document.addEventListener = (t: string, f: any, o?: any)=> {if (t === 'sn_frame_wheel') s.add(f); add(t, f, o)};
-		document.removeEventListener = (t: string, f: any, o?: any)=> {if (t === 'sn_frame_wheel') s.delete(f); del(t, f, o)};
+		document.addEventListener = (t: string, f: EventListenerOrEventListenerObject, o?: boolean | AddEventListenerOptions)=> {if (t === 'sn_frame_wheel') s.add(f); add(t, f, o)};
+		document.removeEventListener = (t: string, f: EventListenerOrEventListenerObject, o?: boolean | AddEventListenerOptions)=> {if (t === 'sn_frame_wheel') s.delete(f); del(t, f, o)};
 	});
 	await open(page, 'いち[s]');
-	const cnt = ()=> page.evaluate(()=> (globalThis as any).__cntWheel() as number);
+	const cnt = ()=> page.evaluate(()=> globalThis.__cntWheel());
 	expect(await cnt()).toBe(1);
-	await page.evaluate(()=> (globalThis as any).__sn.stop());
+	await page.evaluate(()=> globalThis.__sn.stop());
 
 	await expect.poll(cnt).toBe(0);
 });
@@ -475,7 +476,7 @@ test('読み戻り中、[page key=]で外したキーはフレーム内の部品
 });
 
 // 手動の操作はオート読みを止める。止めないと、飛び先の停止点を仕込み済みのタイマーが越える
-for (const [title, act] of [
+for (const [title, act] of <const>[
 	['[button]のクリック', (page: Page)=> page.locator(`${SEL_FORE} :text("とぶ")`).first().click()],
 	['スワイプ', async (page: Page)=> {
 		await page.mouse.move(700, 300);
@@ -483,7 +484,7 @@ for (const [title, act] of [
 		await page.mouse.move(100, 300, {steps: 5});
 		await page.mouse.up();
 	}],
-] as const) {
+]) {
 	test(`${title}で、オート読みは止まる`, async ({page})=> {
 		await open(page, '&sn.auto.enabled = true\n[event key=swipeleft label=*ev]\n'
 			+ '[button page=fore nm=btn text="とぶ" label=*ev]\nいち[p]\n[er]に[s]\n*ev\n[er]よやく[p]\n[er]こえた[s]');
@@ -526,14 +527,14 @@ test('onenterのサブルーチンは、[let_frame]を挟んでも[return]まで
 	await expect.poll(()=> traceText(page)).toContain('ホバー済');
 });
 
-for (const [key, act] of [
+for (const [key, act] of <const>[
 	['middleclick', (page: Page)=> page.mouse.click(500, 300, {button: 'middle'})],
 	['shift+click', async (page: Page)=> {
 		await page.keyboard.down('Shift');
 		await page.mouse.click(500, 300);
 		await page.keyboard.up('Shift');
 	}],
-] as const) {
+]) {
 	test(`${key}の予約を実行する`, async ({page})=> {
 		await open(page, `[event key=${key} label=*ev]\nまえ[s]\n*ev\n[er]よやく[s]`);
 		await page.keyboard.press('ArrowDown');
@@ -683,7 +684,7 @@ test('[button]の上のドラッグがスワイプの予約を実行したら、
 	await stays(page, 'まえ');
 	let cnt = 0;
 	page.on('popup', ()=> {++cnt});
-	const box = (await page.locator(`${SEL_FORE} [role=button]`).first().boundingBox())!;
+	const box = must(await page.locator(`${SEL_FORE} [role=button]`).first().boundingBox());
 	const y = box.y + box.height / 2;
 	await page.mouse.move(box.x + box.width / 2 + 150, y);
 	await page.mouse.down();
@@ -725,14 +726,14 @@ test('contextmenuを出した操作は、スワイプにしない', async ({page
 });
 
 // 読み込み中に届いた値の通知（スライダー・ラジオ）。*evはsubの読み込み中に次の操作を受ける
-for (const [title, body, sel, act, cnt] of [
+for (const [title, body, sel, act, cnt] of <const>[
 	['idの無い複数のスライダーの操作は、それぞれ後で実行する',
 		'<input type="range" class="v" min="0" max="100"><input type="range" class="v" min="0" max="100"><input type="range" class="v" min="0" max="100">',
 		'.v', [(page: Page)=> inFrm(page, 'input').nth(1).fill('20'), (page: Page)=> inFrm(page, 'input').nth(2).fill('30')], 3],
 	['読み込み中に選んだラジオボタンは、後で実行する',
 		'<input type="radio" name="r" class="v" checked><input type="radio" name="r" class="v"><input type="radio" name="r" class="v">',
 		'.v', [(page: Page)=> inFrm(page, 'input').nth(1).click(), (page: Page)=> inFrm(page, 'input').nth(2).click()], 2],	// 途中の項目は実行しない
-] as const) {
+]) {
 	test(title, async ({page})=> {
 		await page.route('**/prj_keyrep/frm.htm*', route=> route.fulfill({contentType: 'text/html',
 			body: `<!DOCTYPE html><html><body>${body}</body></html>`}));
@@ -947,19 +948,19 @@ test('予約の処理の[wait]中のクリックは、sn.event.domdataを変え�
 const GRP = '<div id="grp" style="padding:20px"><label><input type="radio" name="r" checked>A</label><br><label><input type="radio" name="r">B</label><br><label><input type="radio" name="r">C</label></div>';
 const EV_GRP = `[event global=true call=true key='dom=f:#grp' label=*ev]\nまえ[s]\n*ev\n[call fn=sub]\n[trace text=実行]\n[return]`;
 
-for (const [title, second, cnt] of [
+for (const [title, second, cnt] of <const>[
 	['入れ物の中のlabelの文字を押しても、予約は1回だけ実行する', undefined, 1],
 	['読み込み中に入れ物の余白を押しても、保留した選択は取り消さない', async (page: Page)=> {
 		await inFrm(page, 'input').nth(2).click();
 		await inFrm(page, '#grp').click({position: {x: 5, y: 5}});
 	}, 2],
-] as const) {
+]) {
 	test(title, async ({page})=> {
 		await routeBody(page, GRP);
 		const {release, waitRequest} = await open(page, FRM + EV_GRP, '[return]');
 		await page.keyboard.press('ArrowDown');
 		await stays(page, 'まえ');
-		const w = (await inFrm(page, 'label').nth(1).boundingBox())!.width;
+		const w = must(await inFrm(page, 'label').nth(1).boundingBox()).width;
 		await inFrm(page, 'label').nth(1).click({position: {x: w - 4, y: 8}});	// 文字の上
 		await waitRequest();
 		await second?.(page);
@@ -1021,7 +1022,7 @@ test('入力欄でゲームパッドの決定を押しても、カーソルは�
 	await page.keyboard.press('ArrowDown');
 	await stays(page, 'まえ');
 	const pos = await inFrm(page, '#nm').evaluate(el=> {
-		const t = el as HTMLInputElement;
+		const t = <HTMLInputElement>el;
 		t.setSelectionRange(1, 1);
 		t.dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter', code: 'Enter', bubbles: true, cancelable: true}));
 		return t.selectionStart;
@@ -1070,7 +1071,7 @@ test('本体のlabelへのdom=予約は、中の部品で決定キーを押し�
 
 // 画像を書いている間の入力は捨てる。数えると、書き終わった後に読み進める
 test('[import]で画像を書いている間のホイールは捨てる', async ({page})=> {
-	await page.addInitScript(()=> {(globalThis as any).__holdImport = true});
+	await page.addInitScript(()=> {globalThis.__holdImport = true});
 	await open(page, '[import]\nまえ[p]\n[er]つぎ[s]');
 	const chooser = page.waitForEvent('filechooser');
 	await page.keyboard.press('ArrowDown');
@@ -1078,14 +1079,14 @@ test('[import]で画像を書いている間のホイールは捨てる', async 
 	await stays(page, 'まえ');
 	await fc.setFiles({name: 'a.swpd', mimeType: 'text/plain', buffer: Buffer.from(JSON.stringify(
 		{sys: {'const.sn.cfg.ns': 'bluesnovel_e2e_keyrep'}, mark: {}, kidoku: {}, storage: {}}))});
-	await expect.poll(()=> page.evaluate(()=> (globalThis as any).__sn.isImportHeld())).toBe(true);
+	await expect.poll(()=> page.evaluate(()=> globalThis.__sn.isImportHeld())).toBe(true);
 
 	await page.locator('#skynovel').hover();
 	await page.mouse.wheel(0, 100);
 	await page.waitForTimeout(300);	// 回し直し。wheel()は配送を待たないので、書いている間に届かせる
 	await page.mouse.wheel(0, 100);
 	await page.waitForTimeout(300);
-	await page.evaluate(()=> (globalThis as any).__sn.releaseImport());
+	await page.evaluate(()=> globalThis.__sn.releaseImport());
 	await stays(page, 'まえ');
 
 	await page.mouse.wheel(0, 100);	// 書き終われば読み進める

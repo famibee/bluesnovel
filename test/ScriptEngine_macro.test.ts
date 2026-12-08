@@ -106,7 +106,7 @@ it('macro_ngNameChars_throw', ()=> {
 		`[macro name='a;b']X[endmacro]`,
 		`[macro name='a\\b']X[endmacro]`,
 		`[macro name='a]b']X[endmacro]`,
-		`[macro name='a　b']X[endmacro]`,
+		`[macro name='a\u3000b']X[endmacro]`,
 	]) expect(()=> new ScriptEngine('t1', src).step()).toThrow();
 });
 it('macro_nonAsciiNameIsOk', ()=> {	// 禁止文字を含まなければ日本語名も使える

@@ -1315,7 +1315,9 @@ function Mt({ arg: e, inited: t }) {
 function Z(e) {
 	return (e.altKey ? "alt+" : "") + (e.ctrlKey ? "ctrl+" : "") + (e.metaKey ? "meta+" : "") + (e.shiftKey ? "shift+" : "");
 }
-var Q = !1, Nt = (e) => Q = e, $ = !1;
+var Q = !1, Nt = (e) => {
+	Q = e;
+}, $ = !1;
 function Pt() {
 	$ = !0;
 }

@@ -1,3 +1,5 @@
+// 添字や直前の条件で値があると分かる所に `!` を使う（本家と同じく許す）
+/* eslint-disable @typescript-eslint/no-non-null-assertion */
 /* ***** BEGIN LICENSE BLOCK *****
 	Copyright (c) 2024-2026 Famibee (famibee.blog38.fc2.com)
 
@@ -105,11 +107,11 @@ export default function Stage({
 	//	ScriptMngがstore.finishTrans()で宣言する（store.tsxのtransのコメント参照）。
 	//	・表ページを`time`かけてopacity 1→0にし、下から裏ページを出す（＝本家の板テクスチャ2枚のクロスフェードと同じ絵）
 	//	・「裏を前面に置いてopacity 0→1」でも枚数・負荷は同じだが、裏ページに絵の無い部分があると
-	//	　そこから表ページが透けたまま最後に消える＝完了の瞬間にパッと消えるため採らない。
-	//	　表を消す向きなら、演出中に見えている下の絵が最終状態そのものなので破綻しない
+	//	  そこから表ページが透けたまま最後に消える＝完了の瞬間にパッと消えるため採らない。
+	//	  表を消す向きなら、演出中に見えている下の絵が最終状態そのものなので破綻しない
 	//	・store.transがnullに戻ったら（＝終了宣言）演出を止め、透明度を元へ戻す。
-	//	　途中で止められても必ずこの形に落ちるので、中途半端な見た目のまま残らない
-	//	　（本家 CmnTween.stopEndTrans() の stop().end() と同じ考え方）
+	//	  途中で止められても必ずこの形に落ちるので、中途半端な見た目のまま残らない
+	//	  （本家 CmnTween.stopEndTrans() の stop().end() と同じ考え方）
 	const pgRef0 = useRef<HTMLDivElement>(null);
 	const pgRef1 = useRef<HTMLDivElement>(null);
 	const aPgRef = [pgRef0, pgRef1];
@@ -195,6 +197,7 @@ export default function Stage({
 				.flatMap(l=> [l.src, ...l.aFace.map(f=> f.src)].filter(s=> s !== ''));
 			let dispose: (()=> void) | null = null;
 			let cancelled = false;
+			// eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- 型の上では不要だが、実行時の備えに残す
 			if (holder && stageEl) {
 				import('../ts/TransGlsl').then(async ({runGlslTrans})=> {
 					// ルール画像が取れない・復号できない時も、シェーダの演出はルール無しで続ける
@@ -206,6 +209,7 @@ export default function Stage({
 					const d = await runGlslTrans({stageEl, holder, glslSrc, time, backSrcs,
 						vague: vague ?? VAGUE_DEF, ...rule ? {ruleSrc: rule} : {}, t0,
 						onWarn: m=> scrMng.myTrace(`[trans glsl=] ${m}`, 'E')});
+					// eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- 後で後始末の側が書き換える
 					if (cancelled) d(); else dispose = d;
 				}).catch((e: unknown)=> scrMng.myTrace(
 					`[trans glsl=] ${e instanceof Error ? e.message : String(e)}`, 'E'));
@@ -452,7 +456,7 @@ export default function Stage({
 	prevRef.current = prev;
 	// useMount は戻り値（後片付け）を捨てるので使えない。残ると、畳んだプロジェクトの予約が引かれる
 	useEffectOnce(()=> {
-		const div = stageRef.current!;
+		const div = stageRef.current;
 		div.addEventListener('mousedown', ()=> clearDrag());
 
 		// [event key=upwheel/downwheel]の予約があれば実行する（本家 EventMng.ts #ev_wheel()）。
@@ -554,7 +558,7 @@ export default function Stage({
 		swipeStart.current = null;
 		if (! st || isDesignMode) return;
 
-		const rect = stageRef.current!.getBoundingClientRect();
+		const rect = stageRef.current.getBoundingClientRect();
 		const dir = detectSwipe(e.clientX -st.x, e.clientY -st.y, rect.width, rect.height);
 		if (! dir) return;
 
@@ -602,10 +606,11 @@ export default function Stage({
 		onMouseDown={e=> {if (e.button === 1) e.preventDefault()}}	// 中ボタンの自動スクロール（Windows）が始まるとauxclickが来ず、middleclickの予約が実行されない
 		onKeyDownCapture={onKeyDownCapture} onClickCapture={onClickCapture} onAuxClickCapture={onClickCapture}
 		onContextMenu={()=> {swipeStart.current = null}}	// 長押しやctrl+押下のメニューはrightclickで、スワイプにしない
+		 // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- 凍結中の機能の切り替え定数
 		 {...ENA_DESIGN_MODE ?longPressEvent :{}} ref={stageRef}>
 		{/* ルール画像ワイプ（[trans rule=…]）のマスク。本家のフラグメントシェーダの置き換えで、
 			・feColorMatrix：ルール画像の**赤チャンネル**をアルファへ移し、RGBは白に固定する
-			　（本家シェーダも ru.r を読む。RGB白＋輝度マスクなので mask-type の指定に頼らない）
+			  （本家シェーダも ru.r を読む。RGB白＋輝度マスクなので mask-type の指定に頼らない）
 			・feFuncA：Trans.tsが出すslope/interceptで「R→不透明度」の一次変換（結果は0〜1へクランプ）
 			色空間はsRGB固定。既定のlinearRGBだと赤チャンネルの値が変換されてしまい、
 			テクスチャを素で読む本家シェーダと合わなくなる */}
@@ -659,13 +664,13 @@ export default function Stage({
 		{/* [add_filter filter=noise]。pixiのNoiseFilter＝ピクセルごとの加算モノクロ白色ノイズを
 			SVGのfeTurbulenceで近似する（src/ts/Filter.ts、経緯は src/docs/filters.md）。
 			・feTurbulence：fractalNoise（value ノイズ。pixi の独立白色ノイズとは違い空間相関がある。
-			　baseFrequency=0.9・numOctaves=1 で pixi の細かい粒に寄せる。octave を増やすと
-			　低周波の斑が乗って blotchy になる）。seed は Filter.ts が固定値化済み
+			  baseFrequency=0.9・numOctaves=1 で pixi の細かい粒に寄せる。octave を増やすと
+			  低周波の斑が乗って blotchy になる）。seed は Filter.ts が固定値化済み
 			・feColorMatrix：turbulence の R チャンネルだけ読み、rgb=amount*N + (0.5-amount/2) の
-			　グレー画像に。**0.5 を足すのは feColorMatrix の結果が [0,1] にクランプされ
-			　暗くする側のノイズが消えるのを防ぐため**（arithmetic の k4=-0.5 で戻す）。a=1
+			  グレー画像に。**0.5 を足すのは feColorMatrix の結果が [0,1] にクランプされ
+			  暗くする側のノイズが消えるのを防ぐため**（arithmetic の k4=-0.5 で戻す）。a=1
 			・feComposite arithmetic：src + grain - 0.5 ＝ src + amount*(N-0.5)。pixi と違い
-			　これは**premultiplied 空間**なので半透明の縁ではノイズ量がずれる（不透明部は一致）
+			  これは**premultiplied 空間**なので半透明の縁ではノイズ量がずれる（不透明部は一致）
 			・feComposite in：クランプで潰れたαを SourceAlpha へ戻す（立ち絵の透明部を出さない）
 			色空間はsRGB固定（他のフィルタと同じ理由） */}
 		{aNoise.length > 0 && <svg width="0" height="0" style={{position: 'absolute'}} aria-hidden>
@@ -689,8 +694,8 @@ export default function Stage({
 		</svg>}
 		{isDesignMode && <>
 			<button onClick={()=> tglFlScr()} css={styBtn}>FullScr</button>
-			<button onClick={()=> {}} css={styBtn}>Back</button>
-			<button onClick={()=> {}} css={styBtn}>Prev</button>
+			<button onClick={()=> { /* 何もしない */ }} css={styBtn}>Back</button>
+			<button onClick={()=> { /* 何もしない */ }} css={styBtn}>Prev</button>
 		</>}
 		{/* 表裏2枚のページ。**どちらも常にマウントしたまま**にし、[trans]では中身ではなく
 			「どちらを表とみなすか」（foreIdx）だけを切り替える。中身を入れ替えるとTxtLayerが
@@ -718,15 +723,15 @@ export default function Stage({
 		<div ref={glslHolderRef} css={styTransGlsl}/>
 		<div ref={frmRef} css={styFrames}/>
 	</div>;
-};
+}
 	type T_WH = {
 		width	: number;
 		height	: number;
 	};
 	function calcScale({width: w, height: h}: T_WH, isGallery: boolean) {
-		let cvsWidth = 0;
-		let cvsHeight = 0;
-		let cvsScale = 1;
+		let cvsWidth: number;
+		let cvsHeight: number;
+		let cvsScale: number;
 
 		// **拡大もする**（本家 SysBase.cvsResize()）。本家は `expanding` の既定が true で、
 		//	ステージが窓より小さいときも窓いっぱいまで引き伸ばす。ここを落としていたため、

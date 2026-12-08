@@ -10,7 +10,7 @@ var a = /* @__PURE__ */ e({
 	sys;
 	static async generate(t) {
 		let n = new e(t), r = t.arg.cur + "prj.json", i = await t.fetch(r);
-		if (!i.ok) throw Error(`プロジェクトが見つかりません: ${r} (${i.status} ${i.statusText})`);
+		if (!i.ok) throw Error(`プロジェクトが見つかりません: ${r} (${String(i.status)} ${i.statusText})`);
 		let a = await t.dec(r, await i.text()), o;
 		try {
 			o = JSON.parse(a);

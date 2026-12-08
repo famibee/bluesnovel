@@ -45,7 +45,7 @@
 //	Shadertoy（iTime/iChannel0…）は開発時に手変換（マッピングは docs/tag.html）。
 
 // プリセット名。GLSL 実体は fxPresets.ts（lazy）が持つ。ここは名前の台帳だけ
-export const A_FX_PRESET = ['wave', 'rgbShift', 'snow', 'rain', 'fireworks', 'blur', 'grayscale', 'sepia', 'negative', 'tint'] as const;
+export const A_FX_PRESET = <const>['wave', 'rgbShift', 'snow', 'rain', 'fireworks', 'blur', 'grayscale', 'sepia', 'negative', 'tint'];
 
 // プリセット固有パラメータの既定値（**属性の既定値は 1 箇所**：ここがエンジン入口）。
 //	amp/freq/shift/p1 はプリセットごとに意味が違う（tag.html 参照）：
@@ -110,7 +110,7 @@ const H_FX_BUILTIN_KEEP: {readonly [fx: string]: boolean} = {
 //	amp/freq/shift … 組み込みプリセットが意味を持って使う（tag.html 参照）
 //	p1〜p4 … [def_fx] 作者向けの汎用入力ポート（意味は作者が決める。未指定は 0）
 //	増やすときはここへ 1 語足すだけ（FxRunner.ts は A_FX_PARAM を import して総なめする）
-export const A_FX_PARAM = ['amp', 'freq', 'shift', 'p1', 'p2', 'p3', 'p4'] as const;
+export const A_FX_PARAM = <const>['amp', 'freq', 'shift', 'p1', 'p2', 'p3', 'p4'];
 
 // color= を uniform vec3 color（0..1 RGB）へ。'#rrggbb' / '0xrrggbb' / 'r,g,b'（各 0..1）を受ける
 function parseRGB(v: string): readonly [number, number, number] {
@@ -118,7 +118,8 @@ function parseRGB(v: string): readonly [number, number, number] {
 	if (s.includes(',')) {
 		const a = s.split(',').map(t=> Number(t.trim()));
 		if (a.length === 3 && a.every(n=> Number.isFinite(n))) {
-			return [a[0]!, a[1]!, a[2]!].map(n=> Math.min(1, Math.max(0, n))) as unknown as [number, number, number];
+			// eslint-disable-next-line @typescript-eslint/no-non-null-assertion -- ここでは必ず値がある
+			return <[number, number, number]><unknown>[a[0]!, a[1]!, a[2]!].map(n=> Math.min(1, Math.max(0, n)));
 		}
 		throw `[add_fx] color= の値が不正です：${v}`;
 	}
@@ -200,7 +201,7 @@ function num(args: {[k: string]: string}, k: string, def: number): number {
 export function bldFx(args: {[k: string]: string}, hDefFx?: {readonly [name: string]: number | T_DEF_FX_META}): T_FX {
 	const fx = args.fx ?? '';
 	if (! fx) throw '[add_fx] fx=（プリセット名）が必要です';
-	if (! (A_FX_PRESET as readonly string[]).includes(fx) && ! (hDefFx && fx in hDefFx)) {
+	if (! (<readonly string[]>A_FX_PRESET).includes(fx) && ! (hDefFx && fx in hDefFx)) {
 		throw `[add_fx] fx【${fx}】は未対応です（組み込み：${A_FX_PRESET.join(' / ')}／または [def_fx] で定義した名前）`;
 	}
 	const meta = metaOf(hDefFx?.[fx]);
@@ -238,15 +239,15 @@ export function bldFx(args: {[k: string]: string}, hDefFx?: {readonly [name: str
 		speed	: num(args, 'speed', 1),
 		enabled	: (args.enabled ?? 'true') !== 'false',	// [add_fx enabled=false] で止まった状態から始めることも一応可
 		params,
-		...(args.color !== undefined ? {color: parseRGB(args.color)} : {}),
+		...args.color !== undefined ? {color: parseRGB(args.color)} : {},
 		// tex=（uniform sampler2D uTex2）。ここでは生の論理名として持つだけ（パス解決・crypto復号は
 		//	ScriptMng.#applyAction()の仕事。pure な bldFx() は I/O をしない）。
 		//	texSrc（解決済み）は ScriptMng が tex から作って別途足す
-		...(args.tex !== undefined ? {tex: args.tex} : {}),
+		...args.tex !== undefined ? {tex: args.tex} : {},
 		// [def_fx pad=／pad_b=] 宣言ぶんの余白（基本画像高さ比）。0／未宣言は持たない
-		...(meta.pad ? {pad: meta.pad} : {}),
-		...(meta.padB ? {padB: meta.padB} : {}),
-		...(reverse ? {reverse: true as const} : {}),
-		...(keep ? {keep: true as const} : {}),
+		...meta.pad ? {pad: meta.pad} : {},
+		...meta.padB ? {padB: meta.padB} : {},
+		...reverse ? {reverse: <const>true} : {},
+		...keep ? {keep: <const>true} : {},
 	};
 }

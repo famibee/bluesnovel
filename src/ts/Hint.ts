@@ -21,10 +21,10 @@ export function hintPlace(opt: string | undefined): T_PLACE {
 	if (! opt) return 'top';	// popperの既定と同じ
 
 	try {
-		const {placement} = JSON.parse(opt) as {placement?: string};
+		const {placement} = <{placement?: string}>JSON.parse(opt);
 		// 'bottom-start'のような修飾付きも本体だけ拾う
 		const p = (placement ?? '').split('-')[0] ?? '';
-		return A_PLACE.includes(p) ? p as T_PLACE : 'top';
+		return A_PLACE.includes(p) ? <T_PLACE>p : 'top';
 	}
 	catch {return 'top'}	// 壊れたJSONでもヒントは出す（本家もpopper任せで落ちない）
 }

@@ -4,7 +4,7 @@ import { n as t, r as n, t as r } from "./CmnLib.js";
 var i = {
 	get(e) {
 		let t = localStorage.getItem(e);
-		if (t != null) try {
+		if (t !== null) try {
 			return JSON.parse(t);
 		} catch {
 			return;
@@ -19,7 +19,7 @@ var i = {
 };
 // src/sn/SysBase.ts
 try {
-	window.__REACT_DEVTOOLS_GLOBAL_HOOK__ = { isDisabled: !0 };
+	Object.assign(window, { __REACT_DEVTOOLS_GLOBAL_HOOK__: { isDisabled: !0 } });
 } catch {}
 var a = "skynovel", o = class {
 	hPlg;
@@ -173,7 +173,7 @@ var a = "skynovel", o = class {
 				try {
 					i.set(r, n);
 				} catch (e) {
-					throw Error(`${a} ${String(e)}`);
+					throw Error(`${a} ${String(e)}`, { cause: e });
 				}
 				if (i.get(r) === void 0) throw Error(a);
 			}
@@ -268,7 +268,7 @@ var a = "skynovel", o = class {
 	}]) {
 		super(e, t);
 		let n = t.cur.split("/");
-		this.#e = n.length > 2 ? n.slice(0, -2).join("/") + "/" : "", queueMicrotask(async () => this.loaded(e, t));
+		this.#e = n.length > 2 ? n.slice(0, -2).join("/") + "/" : "", queueMicrotask(() => void this.loaded(e, t));
 	}
 	isDebugger = ["localhost", "127.0.0.1"].includes(globalThis.location.hostname);
 	async loaded(...[e, t]) {
