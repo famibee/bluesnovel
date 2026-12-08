@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.20.0](https://github.com/famibee/bluesnovel/compare/v0.19.0...v0.20.0) (2026-12-08)
+
+
+### Features
+
+* **app:** [export]/[import]を本家と同じ.spdにし、入力と保存の不具合を直す ([f9b22cd](https://github.com/famibee/bluesnovel/commit/f9b22cda5bd6e25a6482760950e498cb318d355f))
+
+
+### Bug Fixes
+
+* **app:** Windowsで中クリックが効かない件と、起動ログのERR_FILE_NOT_FOUNDを直す ([f9b22cd](https://github.com/famibee/bluesnovel/commit/f9b22cda5bd6e25a6482760950e498cb318d355f))
+* **app:** アプリ版で開くURLのスキームを制限する ([8c7e539](https://github.com/famibee/bluesnovel/commit/8c7e53906e77c87585a9aa9a63ac8690d0c3775a))
+* **input:** 読み込み中・フレーム・マウスやタッチの入力の不具合を直し、ホイールの向きを本家に合わせる ([f9b22cd](https://github.com/famibee/bluesnovel/commit/f9b22cda5bd6e25a6482760950e498cb318d355f))
+* **save:** [clearsysvar]・[close]・[export]・[import]で保存内容が失われたり古くなったりする件を直す ([8c7e539](https://github.com/famibee/bluesnovel/commit/8c7e53906e77c87585a9aa9a63ac8690d0c3775a))
+* **save:** 保存直後に閉じるとしおりが失われる件を直す ([f9b22cd](https://github.com/famibee/bluesnovel/commit/f9b22cda5bd6e25a6482760950e498cb318d355f))
+* 入力・URL・プレイデータの扱いを本家とそろえ、不具合を直す ([8c7e539](https://github.com/famibee/bluesnovel/commit/8c7e53906e77c87585a9aa9a63ac8690d0c3775a))
+
 ## [0.19.0](https://github.com/famibee/bluesnovel/compare/v0.18.1...v0.19.0) (2026-12-06)
 
 
