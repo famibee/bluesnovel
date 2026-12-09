@@ -1979,12 +1979,18 @@ export class ScriptMng {
 		const height	= act.height || stageH;
 
 		// 素朴な撮影（全レイヤ・表ページ・背景色未指定）に限り、アプリ版はネイティブ撮影
-		//	（SysBase.capturePage＝Electronのcapturepage。HTMLフレームの中身も写る）を試す。
+		//	（SysBase.capturePage＝Electronの画面撮影）を試す。
 		//	レイヤ絞り込み・裏ページ・背景色指定はDOM要素の選別が要るためcapturePageでは
-		//	実現できない（画素をそのまま撮るだけ）ので、その場合と非対応（web版）はDOM→SVG方式へ
-		const dataUrl = act.aLayNm === null && act.page === 'fore' && act.b_color === undefined
-			? await this.sys.capturePage(this.#rectOfStageBox(el), width, height, mime)
-			: '';
+		//	実現できない（画素をそのまま撮るだけ）ので、その場合と非対応（web版）はDOM→SVG方式へ。
+		//	**撮影の間だけHTMLフレームを隠す**（本家 LayerMng.ts #snapshot4app() と同じ）。窓の実画面を
+		//	撮るので、隠さないとフレーム製のセーブ画面でしおりを保存した時、そのセーブ画面自身が
+		//	サムネイルに写る。DOM→SVG方式はiframeを描かないので隠す必要が無い
+		let dataUrl = '';
+		if (act.aLayNm === null && act.page === 'fore' && act.b_color === undefined) {
+			this.#frmMng.hideAll();
+			try {dataUrl = await this.sys.capturePage(this.#rectOfStageBox(el), width, height, mime)}
+			finally {this.#frmMng.restoreAll()}
+		}
 		const dataUrl2 = dataUrl || await snapshotToPng({
 			el,
 			sw		: stageW,

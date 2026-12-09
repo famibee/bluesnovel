@@ -10,7 +10,7 @@ import type {T_CFG} from './sn/ConfigBase';
 import type {T_DATA4VARI_TRANSPORT} from './ts/SaveMng';
 
 import type {BrowserWindow, MessageBoxOptions, OpenDialogOptions, Size} from 'electron/main';
-import {app, dialog, screen, shell} from 'electron';
+import {app, dialog, nativeImage, screen, shell} from 'electron';
 
 // **fs-extraはCommonJS**。バンドルしていた頃は名前付きimportでも通ったが、
 //	dist_appで外部化した（＝実行時にnodeのESMローダが読む）ので**デフォルトimportから展開する**。
@@ -134,9 +134,59 @@ export class appMain_cmn {
 
 		// [snapshot]のネイティブ撮影（本家に無いbluesnovel独自経路。SysBase.capturePage参照）。
 		//	素朴な撮影（全レイヤ・表ページ・背景色未指定）のときだけScriptMngがここを呼ぶ。
-		//	ウインドウの実描画をそのまま撮るため、iframe（[add_frame]）の中身も写る
+		//	ウインドウの実描画をそのまま撮る（呼び出し側が、iframe＝[add_frame]を隠してから呼ぶ。
+		//	隠さないと、しおりのサムネイルにフレーム製のセーブ画面自身が写る）。
+		//	webContents.capturePage() は、直前にDOMを変えても反映前の合成済み画面を撮ることがあるので、
+		//	描画の反映を待ってから撮る DevTools プロトコルの Page.captureScreenshot を使う。
+		//	使えない時（すでに別の呼び出し元がデバッガを使っているなど）は capturePage() に戻す。
+		//	応答が返らない時（窓の最小化など）に備え、各経路を3秒で区切る（返らないと[snapshot]が止まったままになる）
+		const bounded = async <T>(p: Promise<T>, what: string)=> {
+			let tm: ReturnType<typeof setTimeout> | undefined;
+			return Promise.race([
+				p,
+				new Promise<never>((_, rej)=> {tm = setTimeout(()=> rej(new Error(`${what}が時間内に返りません`)), 3000)}),
+			]).finally(()=> clearTimeout(tm));
+		};
+		const capture1 = async (rect: T_CAPTURE_RECT)=> {
+			const wc = bw.webContents;
+			if (wc.debugger.isAttached()) {
+				console.error('capturePage: すでにデバッガが使われているので capturePage() で撮ります');
+				return bounded(wc.capturePage(rect), 'capturePage()');
+			}
+
+			try {wc.debugger.attach('1.3')}
+			catch (e) {
+				console.error(`capturePage: デバッガを使えないので capturePage() で撮ります ${String(e)}`);
+				return bounded(wc.capturePage(rect), 'capturePage()');
+			}
+			try {
+				const {data} = await bounded(<Promise<{data: string}>>wc.debugger.sendCommand('Page.captureScreenshot', {
+					format: 'png', fromSurface: true,
+					clip: {x: rect.x, y: rect.y, width: rect.width, height: rect.height, scale: 1},
+				}), 'Page.captureScreenshot');
+				return nativeImage.createFromBuffer(Buffer.from(data, 'base64'));
+			}
+			catch (e) {
+				console.error(`capturePage: Page.captureScreenshot に失敗したので capturePage() で撮ります ${String(e)}`);
+				return await bounded(wc.capturePage(rect), 'capturePage()');
+			}
+			finally {
+				// 撮れた画像を、後始末の失敗で捨てない
+				try {wc.debugger.detach()} catch {/* 既に切れている */}
+			}
+		};
+		// 撮影は1つずつ順に行う。重なると、後の呼び出しが「デバッガ使用中」と見て、
+		//	反映前の画面を撮りうる capturePage() へ回ってしまう
+		let qCapture: Promise<unknown> = Promise.resolve();
+		const capture = (rect: T_CAPTURE_RECT)=> {
+			const p = qCapture.then(()=> capture1(rect), ()=> capture1(rect));
+			qCapture = p.catch(()=> {/* 次の撮影へ影響させない */});
+			return p;
+		};
 		ipc.handle('capturePage', async (_, rect: T_CAPTURE_RECT, outW: number, outH: number, mime: string)=> {
-			const ni = await bw.webContents.capturePage(rect);
+			const ni = await capture(rect);
+			if (ni.isEmpty()) throw new Error('撮影した画像が空です');	// 空の画像を保存しない
+
 			const c = ni.resize({width: outW, height: outH, quality: 'best'});
 			return mime === 'image/jpeg'
 				? `data:image/jpeg;base64,${c.toJPEG(80).toString('base64')}`

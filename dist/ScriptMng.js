@@ -74,12 +74,23 @@ var se = class e {
 		if (!n) throw `[${e}] frame【${t}】の中身がありません`;
 		return n;
 	}
+	#l = Object.create(null);
+	hideAll() {
+		for (let [e, { style: t }] of Object.entries(this.#r)) this.#l[e] ??= t.display !== "none", t.display = "none";
+	}
+	restoreAll() {
+		for (let [e, t] of Object.entries(this.#l)) {
+			let n = this.#r[e];
+			n && (n.style.display = t ? "inline" : "none");
+		}
+		this.#l = Object.create(null);
+	}
 	async add(t, n, r) {
 		if (this.#r[t]) throw `[add_frame] frame【${t}】はすでにあります`;
 		let i = this.#e ?? await this.#n, a = this.searchPath(n, f.HTML), o = await this.fetch(a);
 		if (!o.ok) throw `[add_frame] HTMLの読込に失敗しました src:${n} ${o.statusText}`;
-		let s = e.#v(await this.dec(a, await o.text()), a), c = document.createElement("iframe");
-		c.id = t, c.style.cssText = "position: absolute; border: 0; overflow: hidden; pointer-events: auto;", i.appendChild(c), this.#r[t] = c, this.#i[t] = !1, this.#f(c, this.#a[t] = {
+		let s = e.#y(await this.dec(a, await o.text()), a), c = document.createElement("iframe");
+		c.id = t, c.style.cssText = "position: absolute; border: 0; overflow: hidden; pointer-events: auto;", i.appendChild(c), this.#r[t] = c, this.#i[t] = !1, this.#p(c, this.#a[t] = {
 			visible: !0,
 			alpha: 1,
 			x: 0,
@@ -98,8 +109,8 @@ var se = class e {
 		} catch (e) {
 			throw c.remove(), delete this.#r[t], delete this.#i[t], delete this.#a[t], e;
 		}
-		let l = e.#h(a);
-		this.#u(t, c, l), c.onload = () => this.#u(t, c, l);
+		let l = e.#g(a);
+		this.#d(t, c, l), c.onload = () => this.#d(t, c, l);
 		let d = `const.sn.frm.${t}`;
 		return {
 			[d]: !0,
@@ -114,12 +125,12 @@ var se = class e {
 			[`${d}.visible`]: r.visible ?? !0
 		};
 	}
-	#l = /* @__PURE__ */ new WeakSet();
-	#u(t, n, r) {
+	#u = /* @__PURE__ */ new WeakSet();
+	#d(t, n, r) {
 		let i = n.contentDocument;
-		if (!i?.body || this.#l.has(i)) return;
-		this.#l.add(i), this.#i[t] && e.#d(i, !0), n.contentWindow.sn_repRes?.((e) => {
-			this.#g(r, e.dataset.src ?? "").then((t) => {
+		if (!i?.body || this.#u.has(i)) return;
+		this.#u.add(i), this.#i[t] && e.#f(i, !0), n.contentWindow.sn_repRes?.((e) => {
+			this.#_(r, e.dataset.src ?? "").then((t) => {
 				e.src = t;
 			});
 		});
@@ -169,7 +180,7 @@ var se = class e {
 		});
 		let s = /* @__PURE__ */ new WeakSet();
 		i.addEventListener("click", (e) => {
-			let t = Object.entries(this.#p).some(([t, n]) => this.hook.isRsvKey(t) && n.some(({ el: t }) => t.contains(e.target)));
+			let t = Object.entries(this.#m).some(([t, n]) => this.hook.isRsvKey(t) && n.some(({ el: t }) => t.contains(e.target)));
 			e.button === 0 && e.detail > 0 && !a(e.target) && !t && s.add(e);
 		}, { capture: !0 }), i.addEventListener("click", (e) => {
 			s.has(e) && !e.defaultPrevented && document.dispatchEvent(new CustomEvent("sn_frame_click", { detail: {
@@ -192,25 +203,25 @@ var se = class e {
 			(n?.getAttribute("formmethod") || (t.getAttribute("method") ?? "")).toLowerCase() === "dialog" || t.getAttribute("action") || n?.getAttribute("formaction") || e.preventDefault();
 		});
 	}
-	static #d(e, t) {
+	static #f(e, t) {
 		for (let n of e.body.querySelectorAll("input, select, button, textarea")) n.disabled = t;
 	}
 	frame(t, n, r, i) {
 		let a = this.#s("frame", t);
-		if (this.#f(a, Object.assign(this.#a[t] ??= {}, n)), n.visible === !1 && document.activeElement === a && g.blur(), r) {
+		if (this.#p(a, Object.assign(this.#a[t] ??= {}, n)), n.visible === !1 && document.activeElement === a && g.blur(), r) {
 			let { style: e } = a;
 			e.zIndex = r.mode === "float" ? String(++this.#o) : r.mode === "index" ? String(r.index ?? 0) : String(-++this.#o);
 		}
 		if (i !== void 0) {
 			this.#i[t] = i;
 			let n = a.contentDocument;
-			n?.body && e.#d(n, i);
+			n?.body && e.#f(n, i);
 		}
 		let o = `const.sn.frm.${t}`, s = {};
 		for (let [e, t] of Object.entries(n)) s[`${o}.${e}`] = t;
 		return s;
 	}
-	#f(e, t) {
+	#p(e, t) {
 		let n = e.style;
 		t.alpha !== void 0 && (n.opacity = String(t.alpha)), t.x !== void 0 && (n.left = `${String(t.x)}px`), t.y !== void 0 && (n.top = `${String(t.y)}px`), t.width !== void 0 && (n.width = `${String(t.width)}px`), t.height !== void 0 && (n.height = `${String(t.height)}px`), (t.scale_x !== void 0 || t.scale_y !== void 0 || t.rotate !== void 0) && (n.transform = `scale(${String(t.scale_x ?? 1)}, ${String(t.scale_y ?? 1)}) rotate(${String(t.rotate ?? 0)}deg)`), t.b_color !== void 0 && (n.backgroundColor = t.b_color), t.visible !== void 0 && (n.display = t.visible ? "inline" : "none");
 	}
@@ -238,14 +249,14 @@ var se = class e {
 			aEl: i ? [...a.querySelectorAll(i)] : [a.body]
 		};
 	}
-	#p = Object.create(null);
+	#m = Object.create(null);
 	clearDomLsn() {
-		for (let e of Object.keys(this.#p)) this.resvDom("", e, !0, !1, () => {});
+		for (let e of Object.keys(this.#m)) this.resvDom("", e, !0, !1, () => {});
 	}
-	#m = !1;
+	#h = !1;
 	resvDom(e, t, n, r, i) {
-		for (let { el: e, ev: n, fnc: r } of this.#p[t] ?? []) e.removeEventListener(n, r);
-		if (delete this.#p[t], n) return [];
+		for (let { el: e, ev: n, fnc: r } of this.#m[t] ?? []) e.removeEventListener(n, r);
+		if (delete this.#m[t], n) return [];
 		let { id: a, sel: o, aEl: s } = this.elms(e);
 		if (s.length === 0) {
 			if (r) throw `[event] HTML内にセレクタ（${o}）に対応する要素が見つかりません。存在しない場合を許容するなら、need_err=false と指定してください`;
@@ -267,16 +278,16 @@ var se = class e {
 							i(e, n, t);
 							return;
 						}
-						this.#m = t;
+						this.#h = t;
 						try {
 							typeof e.click == "function" ? e.click() : e.dispatchEvent(new MouseEvent("click", {
 								bubbles: !0,
 								cancelable: !0
 							}));
 						} finally {
-							this.#m = !1;
+							this.#h = !1;
 						}
-					} else i(e, n.target, this.#m);
+					} else i(e, n.target, this.#h);
 				}
 			};
 			e.addEventListener(t, n), u.push({
@@ -285,17 +296,17 @@ var se = class e {
 				fnc: n
 			});
 		}
-		return this.#p[t] = u, s;
+		return this.#m[t] = u, s;
 	}
 	resolveDom(e, t) {
 		let { sel: n, aEl: r } = this.elms(e);
 		if (r.length === 0 && t) throw `[set_focus] HTML内にセレクタ（${n}）に対応する要素が見つかりません。存在しない場合を許容するなら、need_err=false と指定してください`;
 		return r;
 	}
-	static #h(e) {
+	static #g(e) {
 		return e.slice(0, e.lastIndexOf("/") + 1);
 	}
-	async #g(e, t) {
+	async #_(e, t) {
 		if (!t) return "";
 		if (t.startsWith("userdata:/")) return this.getUserData(t.replace(/\?.*$/, "")) ?? "";
 		if (/^(?:[a-z][a-z\d+\-.]*:|\/)/i.test(t)) return t;
@@ -311,10 +322,10 @@ var se = class e {
 			return console.error(`フレーム内の画像を読めません src:${t}`, e), n();
 		}
 	}
-	static #_ = /\s(?:src|href)=(["'])(\S+?)\1/g;
-	static #v(t, n) {
-		let r = e.#h(n);
-		return t.replaceAll(e.#_, (e, t, n) => e.replace(t + n + t, () => t + ne(n, r) + t));
+	static #v = /\s(?:src|href)=(["'])(\S+?)\1/g;
+	static #y(t, n) {
+		let r = e.#g(n);
+		return t.replaceAll(e.#v, (e, t, n) => e.replace(t + n + t, () => t + ne(n, r) + t));
 	}
 }, E = class {
 	#e = Object.create(null);
@@ -5338,7 +5349,16 @@ var qc = class _ {
 	async #Dt(e) {
 		let t = this.#U;
 		if (!t) throw "ステージがまだ表示されていません";
-		let n = e.fn.startsWith(d), r = n ? e.fn : C(e.fn || "snapshot"), i = x(r), { stageW: a, stageH: o } = u, s = e.width || a, c = e.height || o, l = (e.aLayNm === null && e.page === "fore" && e.b_color === void 0 ? await this.sys.capturePage(this.#Ot(t), s, c, i) : "") || await y({
+		let n = e.fn.startsWith(d), r = n ? e.fn : C(e.fn || "snapshot"), i = x(r), { stageW: a, stageH: o } = u, s = e.width || a, c = e.height || o, l = "";
+		if (e.aLayNm === null && e.page === "fore" && e.b_color === void 0) {
+			this.#z.hideAll();
+			try {
+				l = await this.sys.capturePage(this.#Ot(t), s, c, i);
+			} finally {
+				this.#z.restoreAll();
+			}
+		}
+		let f = l || await y({
 			el: t,
 			sw: a,
 			sh: o,
@@ -5350,7 +5370,7 @@ var qc = class _ {
 			mime: i,
 			smoothing: e.smoothing
 		});
-		n ? this.#S.putFile(r, l) : b(r, l);
+		n ? this.#S.putFile(r, f) : b(r, f);
 	}
 	#Ot(e) {
 		let t = e.getBoundingClientRect();

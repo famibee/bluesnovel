@@ -37,6 +37,8 @@ export declare class FrameMng {
     attachBox(el: HTMLElement): void;
     getDisabled(id: string): boolean;
     getSty(id: string): T_FRM_STY;
+    hideAll(): void;
+    restoreAll(): void;
     add(id: string, src: string, sty: T_FRM_STY): Promise<T_FRM_VALS>;
     frame(id: string, sty: T_FRM_STY, order?: T_FRM_ORDER, disabled?: boolean): T_FRM_VALS;
     set(id: string, var_name: string, text: string): void;

@@ -147,6 +147,24 @@ export class FrameMng {
 	}
 
 
+	// [snapshot]の撮影の間だけ、全フレームを隠す（本家 FrameMng.ts:70 hideAllFrame/restoreAllFrame）。
+	//	ネイティブ撮影は窓の実画面をそのまま撮るので、フレーム製のセーブ画面でしおりを保存すると
+	//	そのセーブ画面自身がサムネイルに写ってしまう。元の表示・非表示は覚えておき、戻す
+	#hVisibleBk = <{[id: string]: boolean}>Object.create(null);
+	hideAll() {
+		for (const [id, {style}] of Object.entries(this.#hIfrm)) {
+			this.#hVisibleBk[id] ??= style.display !== 'none';
+			style.display = 'none';
+		}
+	}
+	restoreAll() {
+		for (const [id, v] of Object.entries(this.#hVisibleBk)) {
+			const f = this.#hIfrm[id];
+			if (f) f.style.display = v ?'inline' :'none';
+		}
+		this.#hVisibleBk = <{[id: string]: boolean}>Object.create(null);
+	}
+
 	// フレーム追加（本家 FrameMng.ts:69 #add_frame()）。
 	//	HTMLを取ってきてsrcdocへ入れ、読み込み完了まで待つ（＝呼び出し側はここでシナリオを止める）
 	async add(id: string, src: string, sty: T_FRM_STY): Promise<T_FRM_VALS> {
