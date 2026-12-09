@@ -353,7 +353,7 @@ var t = /* @__PURE__ */ e(((e) => {
 				case V: return (e._context.displayName || "Context") + ".Consumer";
 				case H:
 					var t = e.render;
-					return e = e.displayName, e ||= (e = t.displayName || t.name || "", e === "" ? "ForwardRef" : "ForwardRef(" + e + ")"), e;
+					return e = e.displayName, e ||= (e = t.displayName || t.name || "", e === "" ? "ForwardRef" : "ForwardRef(" + e + ")");
 				case U: return t = e.displayName || null, t === null ? d(e.type) || "Memo" : t;
 				case W:
 					t = e._payload, e = e._init;

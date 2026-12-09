@@ -56,5 +56,6 @@ export declare class SysBase implements T_SysRoots, T_SysBase {
         width: number;
         height: number;
     }, _outW: number, _outH: number, _mime: string): Promise<string>;
+    savePic(_fn: string, _dataUrl: string): Promise<boolean>;
 }
 export {};

@@ -52,6 +52,7 @@ export type T_IpcEvents = {
     showMessageBox: (o: MessageBoxOptions) => MessageBoxReturnValue;
     showOpenDialog: (o: OpenDialogOptions) => OpenDialogReturnValue;
     capturePage: (rect: T_CAPTURE_RECT, outW: number, outH: number, mime: string) => string;
+    savePic: (fn: string, dataUrl: string) => void;
     navigate_to: (url: string) => void;
     Store: (o: {
         cwd: string;

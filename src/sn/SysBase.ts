@@ -330,4 +330,10 @@ export class SysBase implements T_SysRoots, T_SysBase {
 	// eslint-disable-next-line @typescript-eslint/require-await -- 派生側がawaitする。失敗もPromiseで返したいのでasyncのまま
 	async capturePage(_rect: {x: number; y: number; width: number; height: number}, _outW: number, _outH: number, _mime: string): Promise<string> {return ''}
 
+	// [snapshot]のダウンロード保存（本家 SysApp.ts:611 savePic()）。保存したら true。
+	//	false は「非対応」で、呼び出し側（ScriptMng #snapshot）が `<a download>` へフォールバックする（ブラウザ版）。
+	//	アプリ版は `<a download>` だと保存先ダイアログが出てしまうので、ダウンロードフォルダへ直接書く
+	// eslint-disable-next-line @typescript-eslint/require-await -- 派生側がawaitする。失敗もPromiseで返したいのでasyncのまま
+	async savePic(_fn: string, _dataUrl: string): Promise<boolean> {return false}
+
 }

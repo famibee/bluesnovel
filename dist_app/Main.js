@@ -164,7 +164,7 @@ var re = typeof document < "u" ? w : function(e) {}, ie = /* @__PURE__ */ n(((e)
 				case x: return (e._context.displayName || "Context") + ".Consumer";
 				case C:
 					var n = e.render;
-					return e = e.displayName, e ||= (e = n.displayName || n.name || "", e === "" ? "ForwardRef" : "ForwardRef(" + e + ")"), e;
+					return e = e.displayName, e ||= (e = n.displayName || n.name || "", e === "" ? "ForwardRef" : "ForwardRef(" + e + ")");
 				case ne: return n = e.displayName || null, n === null ? t(e.type) || "Memo" : n;
 				case w:
 					n = e._payload, e = e._init;

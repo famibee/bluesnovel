@@ -153,6 +153,11 @@ export class SysApp extends SysBase {
 		return this.#em.invoke('capturePage', rect, outW, outH, mime);
 	}
 
+	override async savePic(fn: string, dataUrl: string) {
+		await this.#em.invoke('savePic', fn, dataUrl);
+		return true;
+	}
+
 	// 更新チェック（本家 SysApp.ts:306）。ロジック本体（バージョン比較・_index.json/.ymlの
 	//	読み分け・ダウンロード）はUpdateCheck.tsへ切り出し、ここはIPC呼び出しの結線だけ持つ
 	override updateCheck(url: string) {

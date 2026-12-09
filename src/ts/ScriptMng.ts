@@ -2007,7 +2007,8 @@ export class ScriptMng {
 			mime,
 			smoothing: act.smoothing,
 		});
-		if (toUD) this.#saveMng.putFile(fn, dataUrl2); else savePic(fn, dataUrl2);
+		if (toUD) this.#saveMng.putFile(fn, dataUrl2);
+		else if (! await this.sys.savePic(fn, dataUrl2)) savePic(fn, dataUrl2);	// 非対応（ブラウザ版）は<a download>
 	}
 
 	// capturePage（Electron主処理）へ渡す撮影範囲。stageRef自体がtransform: scaleを持つ要素

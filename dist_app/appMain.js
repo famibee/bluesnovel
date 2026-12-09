@@ -1,14 +1,19 @@
-import { BrowserWindow as e, app as t, dialog as n, ipcMain as r, nativeImage as i, net as a, protocol as o, screen as s, shell as c } from "electron";
-import l from "fs-extra";
-import u from "electron-store";
-import { copyFileSync as d, cpSync as f, renameSync as p, rmSync as m } from "node:fs";
-import h, { basename as g, dirname as _, extname as v, join as y, relative as b, resolve as x, sep as S } from "node:path";
+import e, { basename as t, dirname as n, extname as r, join as i, relative as a, resolve as o, sep as s } from "node:path";
+import { BrowserWindow as c, app as l, dialog as u, ipcMain as d, nativeImage as f, net as p, protocol as m, screen as h, shell as g } from "electron";
+import _ from "fs-extra";
+import v from "electron-store";
+import { copyFileSync as y, cpSync as b, renameSync as x, rmSync as S } from "node:fs";
 import { createHash as C } from "node:crypto";
 import { cp as w, mkdir as T, readFile as E, readdir as D, rename as O, rm as k, rmdir as A, stat as j, writeFile as M } from "node:fs/promises";
 import N from "adm-zip";
 import { pathToFileURL as P } from "node:url";
+// src/isUnderDir.ts
+function F(t, n, r = e) {
+	let i = r.relative(r.resolve(t), n);
+	return i !== ".." && !i.startsWith(".." + r.sep) && !r.isAbsolute(i);
+}
 // src/SaveThrottle.ts
-var F = class {
+var I = class {
 	write;
 	msec;
 	#e;
@@ -35,30 +40,30 @@ var F = class {
 			this.#t = void 0, this.#e && (this.flush(), this.#n());
 		}, this.msec);
 	}
-}, I = {
+}, ee = {
 	".png": "image/png",
 	".jpg": "image/jpeg",
 	".jpeg": "image/jpeg",
 	".webp": "image/webp"
 }, L = (e) => /^data_?\.json(\..*)?$/i.test(e.replace(/[. ]+$/, "")), R = (e) => e === ".DS_Store" || e.startsWith("._");
 function z(e, t) {
-	return e.subarray(0, 4).toString("hex") === "89504e47" ? "image/png" : e.subarray(0, 3).toString("hex") === "ffd8ff" ? "image/jpeg" : e.subarray(8, 12).toString("latin1") === "WEBP" ? "image/webp" : I[v(t).toLowerCase()] ?? "application/octet-stream";
+	return e.subarray(0, 4).toString("hex") === "89504e47" ? "image/png" : e.subarray(0, 3).toString("hex") === "ffd8ff" ? "image/jpeg" : e.subarray(8, 12).toString("latin1") === "WEBP" ? "image/webp" : ee[r(t).toLowerCase()] ?? "application/octet-stream";
 }
 async function B(e, t) {
-	await T(_(e), { recursive: !0 }), await M(e, Buffer.from(t.slice(t.indexOf(",") + 1), "base64"));
+	await T(n(e), { recursive: !0 }), await M(e, Buffer.from(t.slice(t.indexOf(",") + 1), "base64"));
 }
 async function V(e, t) {
-	await T(_(t), { recursive: !0 }), await O(e, t);
+	await T(n(t), { recursive: !0 }), await O(e, t);
 }
 var H = class {
 	#e;
 	constructor(e) {
-		this.#e = x(e);
+		this.#e = o(e);
 	}
 	#t(e) {
-		let t = x(this.#e, e);
-		if (!t.startsWith(this.#e + S)) throw Error(`userdata:/ の外は指定できません fn:${e}`);
-		if (L(b(this.#e, t))) throw Error(`保存データと同じ名前は指定できません fn:${e}`);
+		let t = o(this.#e, e);
+		if (!t.startsWith(this.#e + s)) throw Error(`userdata:/ の外は指定できません fn:${e}`);
+		if (L(a(this.#e, t))) throw Error(`保存データと同じ名前は指定できません fn:${e}`);
 		return t;
 	}
 	#n(e) {
@@ -79,7 +84,7 @@ var H = class {
 		this.#i = !1;
 		let t = {};
 		return await Promise.all(e.filter((e) => e.isFile() && !R(e.name)).map(async (e) => {
-			let n = x(e.parentPath, e.name), r = b(this.#e, n).split(S).join("/");
+			let n = o(e.parentPath, e.name), r = a(this.#e, n).split(s).join("/");
 			if (!L(r)) try {
 				let e = await this.readBytes(n);
 				t[r] = `data:${z(e, r)};base64,${e.toString("base64")}`;
@@ -99,35 +104,35 @@ var H = class {
 		let t = Object.entries(e).map(([e, t]) => [this.#t(e), t]);
 		if (this.#i) throw Error("userdata:/ の一覧を読めなかったので、入れ替えません");
 		let n = new Set([...this.#r].map((e) => e.toLowerCase())), r = t.find(([e]) => n.has(e.toLowerCase()));
-		if (r) throw Error(`読めなかったファイルと同じ名前があるので、入れ替えません fn:${b(this.#e, r[0])}`);
-		let i = String(Date.now()), a = this.#o("import", i), o = this.#o("old", i), s = this.#a = {
+		if (r) throw Error(`読めなかったファイルと同じ名前があるので、入れ替えません fn:${a(this.#e, r[0])}`);
+		let i = String(Date.now()), s = this.#o("import", i), c = this.#o("old", i), l = this.#a = {
 			id: i,
 			aOld: [],
 			aNew: []
-		}, c = (e, t) => x(e, b(this.#e, t));
+		}, u = (e, t) => o(e, a(this.#e, t));
 		try {
-			for (let [e, n] of t) await B(c(a, e), n);
+			for (let [e, n] of t) await B(u(s, e), n);
 			await M(this.#o("swap", i), JSON.stringify({
 				sig: await this.#c(),
-				aNew: t.map(([e]) => b(this.#e, e))
+				aNew: t.map(([e]) => a(this.#e, e))
 			}));
 			let e = [];
 			for (let t of await this.#n(!0)) {
-				let n = x(t.parentPath, t.name);
-				L(b(this.#e, n)) || (t.isDirectory() ? e.push(n) : this.#r.has(n) || (await V(n, c(o, n)), s.aOld.push(n)));
+				let n = o(t.parentPath, t.name);
+				L(a(this.#e, n)) || (t.isDirectory() ? e.push(n) : this.#r.has(n) || (await V(n, u(c, n)), l.aOld.push(n)));
 			}
 			for (let t of e.sort((e, t) => t.length - e.length)) await A(t).catch((e) => {
 				if (e.code !== "ENOTEMPTY") throw e;
 			});
-			for (let [e] of t) await V(c(a, e), e).then(() => {
-				s.aNew.push(e);
+			for (let [e] of t) await V(u(s, e), e).then(() => {
+				l.aNew.push(e);
 			}, (e) => {
 				if (e.code !== "ENOENT") throw e;
 			});
 		} catch (e) {
 			throw await this.revert(e), e;
 		} finally {
-			await this.#s(a);
+			await this.#s(s);
 		}
 	}
 	async commit() {
@@ -143,17 +148,17 @@ var H = class {
 		if (!this.#a) return;
 		let { id: t, aOld: n, aNew: r } = this.#a;
 		this.#a = void 0;
-		let i = this.#o("old", t), a = 0, o = () => {
-			++a;
+		let i = this.#o("old", t), s = 0, c = () => {
+			++s;
 		};
-		for (let e of r) await k(e, { force: !0 }).catch(o);
-		for (let e of n) await V(x(i, b(this.#e, e)), e).catch(o);
-		if (a === 0) {
+		for (let e of r) await k(e, { force: !0 }).catch(c);
+		for (let e of n) await V(o(i, a(this.#e, e)), e).catch(c);
+		if (s === 0) {
 			await this.#s(i), await this.#s(this.#o("swap", t));
 			return;
 		}
-		let s = this.#o("kept", t);
-		throw await O(i, s), await this.#s(this.#o("swap", t)), Error(`${String(a)}件を元へ戻せませんでした。前の中身は ${s} にあります ${String(e ?? "")}`);
+		let l = this.#o("kept", t);
+		throw await O(i, l), await this.#s(this.#o("swap", t)), Error(`${String(s)}件を元へ戻せませんでした。前の中身は ${l} にあります ${String(e ?? "")}`);
 	}
 	rmAfter = (e) => k(e, {
 		recursive: !0,
@@ -163,37 +168,37 @@ var H = class {
 		return this.rmAfter(e).catch((t) => console.error(`作業用の物を消せません ${e}`, t));
 	}
 	async #c() {
-		return (await Promise.all(["data.json", "data_.json"].map((e) => E(x(this.#e, e)).then((e) => C("sha1").update(e).digest("hex"), () => "-")))).join(" ");
+		return (await Promise.all(["data.json", "data_.json"].map((e) => E(o(this.#e, e)).then((e) => C("sha1").update(e).digest("hex"), () => "-")))).join(" ");
 	}
 	async #l() {
-		let e = _(this.#e), t = g(this.#e), n = await D(e).catch(() => []);
-		for (let r of n) {
-			if (!r.startsWith(`${t}.swap-`)) continue;
-			let n = r.slice(`${t}.swap-`.length), i = this.#o("old", n);
+		let e = n(this.#e), r = t(this.#e), i = await D(e).catch(() => []);
+		for (let t of i) {
+			if (!t.startsWith(`${r}.swap-`)) continue;
+			let n = t.slice(`${r}.swap-`.length), i = this.#o("old", n);
 			try {
-				let { sig: t, aNew: a } = JSON.parse(await E(x(e, r), "utf8"));
-				t === await this.#c() ? await this.#u(n, a) : await this.#s(i);
+				let { sig: r, aNew: a } = JSON.parse(await E(o(e, t), "utf8"));
+				r === await this.#c() ? await this.#u(n, a) : await this.#s(i);
 			} catch (e) {
 				console.error(`退けた画像を戻せません。前の中身は ${this.#o("kept", n)} にあります`, e), await O(i, this.#o("kept", n)).catch((e) => console.error(e));
 			}
 			await this.#s(this.#o("swap", n));
 		}
-		for (let r of n) (r.startsWith(`${t}.import-`) || r.startsWith(`${t}.done-`)) && await this.#s(x(e, r));
+		for (let t of i) (t.startsWith(`${r}.import-`) || t.startsWith(`${r}.done-`)) && await this.#s(o(e, t));
 	}
 	async #u(e, t) {
 		let n = this.#o("old", e), r = this.#o("import", e), i = (e) => j(e).then(() => !0, (e) => {
 			if (e.code === "ENOENT") return !1;
 			throw e;
 		});
-		for (let e of t) await i(x(r, e)) || await k(this.#t(e), { force: !0 });
+		for (let e of t) await i(o(r, e)) || await k(this.#t(e), { force: !0 });
 		if (await i(n)) {
 			for (let e of await D(n, {
 				recursive: !0,
 				withFileTypes: !0
 			})) {
 				if (e.isDirectory()) continue;
-				let t = x(e.parentPath, e.name);
-				await V(t, x(this.#e, b(n, t)));
+				let t = o(e.parentPath, e.name);
+				await V(t, o(this.#e, a(n, t)));
 			}
 			await this.#s(n);
 		}
@@ -219,44 +224,44 @@ async function U(e, t, n) {
 		withFileTypes: !0
 	})) {
 		if (!n.isFile() || R(n.name)) continue;
-		let i = x(n.parentPath, n.name), a = b(e, i).split(S).join("/");
-		a !== t && L(a) || r.addFile(a, await E(i));
+		let i = o(n.parentPath, n.name), c = a(e, i).split(s).join("/");
+		c !== t && L(c) || r.addFile(c, await E(i));
 	}
 	await r.writeZipPromise(n);
 }
 async function W(e, t = "data.json") {
-	if (v(e).toLowerCase() === ".swpd") return { tx: await E(e, "utf8") };
-	let n, r = {};
-	for (let i of new N(e).getEntries()) {
-		let e = i.entryName, a = e.slice(e.lastIndexOf("/") + 1);
-		if (!(i.isDirectory || R(a) || e.startsWith("__MACOSX/"))) {
-			if (e === "data.json" || e === "data_.json") (e === t || n === void 0) && (n = i.getData().toString("utf8"));
+	if (r(e).toLowerCase() === ".swpd") return { tx: await E(e, "utf8") };
+	let n, i = {};
+	for (let r of new N(e).getEntries()) {
+		let e = r.entryName, a = e.slice(e.lastIndexOf("/") + 1);
+		if (!(r.isDirectory || R(a) || e.startsWith("__MACOSX/"))) {
+			if (e === "data.json" || e === "data_.json") (e === t || n === void 0) && (n = r.getData().toString("utf8"));
 			else if (!L(e)) {
-				let t = i.getData();
-				r[e] = `data:${z(t, e)};base64,${t.toString("base64")}`;
+				let t = r.getData();
+				i[e] = `data:${z(t, e)};base64,${t.toString("base64")}`;
 			}
 		}
 	}
 	if (n === void 0) throw Error("プレイデータのファイルではありません");
 	return {
 		tx: n,
-		files: r
+		files: i
 	};
 }
 // src/appMain_cmn.ts
-var { appendFile: G, copy: K, ensureFile: q, existsSync: J, outputFile: Y, remove: X, writeFile: Z, readFile: Q } = l, $ = class e {
+var { appendFile: G, copy: K, ensureFile: q, existsSync: J, outputFile: Y, remove: X, writeFile: Z, readFile: Q } = _, $ = class e {
 	bw;
 	version;
 	static init(t) {
-		e.#e = t, u.initRenderer();
+		e.#e = t, v.initRenderer();
 	}
 	static #e;
 	#t;
 	#n = {
-		getAppPath: t.getAppPath(),
-		isPackaged: t.isPackaged,
-		downloads: t.getPath("downloads"),
-		userData: t.getPath("userData"),
+		getAppPath: l.getAppPath(),
+		isPackaged: l.isPackaged,
+		downloads: l.getPath("downloads"),
+		userData: l.getPath("userData"),
 		getVersion: "",
 		homepage: "",
 		env: { ...process.env },
@@ -282,22 +287,22 @@ var { appendFile: G, copy: K, ensureFile: q, existsSync: J, outputFile: Y, remov
 				ok: n.ok,
 				ab: await n.arrayBuffer()
 			};
-		}), s.handle("existsSync", (e, t) => J(t)), s.handle("copy", (e, t, n) => K(t, n)), s.handle("remove", (e, t) => X(t)), s.handle("ensureFile", (e, t) => q(t)), s.handle("readFile", (e, t, n) => Q(t, n)), s.handle("writeFile", (e, t, n, r) => Z(t, n, r)), s.handle("appendFile", (e, t, n) => G(t, n).catch((e) => console.error(e))), s.handle("outputFile", (e, t, n) => Y(t, n).catch((e) => console.error(e))), s.handle("win_close", () => r.close()), s.handle("win_setTitle", (e, t) => r.setTitle(t)), s.handle("showMessageBox", (e, t) => n.showMessageBox(r, t)), s.handle("showOpenDialog", (e, t) => n.showOpenDialog(r, t));
-		let l = async (e, t) => {
+		}), s.handle("existsSync", (e, t) => J(t)), s.handle("copy", (e, t, n) => K(t, n)), s.handle("remove", (e, t) => X(t)), s.handle("ensureFile", (e, t) => q(t)), s.handle("readFile", (e, t, n) => Q(t, n)), s.handle("writeFile", (e, t, n, r) => Z(t, n, r)), s.handle("appendFile", (e, t, n) => G(t, n).catch((e) => console.error(e))), s.handle("outputFile", (e, t, n) => Y(t, n).catch((e) => console.error(e))), s.handle("win_close", () => r.close()), s.handle("win_setTitle", (e, t) => r.setTitle(t)), s.handle("showMessageBox", (e, t) => u.showMessageBox(r, t)), s.handle("showOpenDialog", (e, t) => u.showOpenDialog(r, t));
+		let c = async (e, t) => {
 			let n;
 			return Promise.race([e, new Promise((e, r) => {
 				n = setTimeout(() => r(/* @__PURE__ */ Error(`${t}が時間内に返りません`)), 3e3);
 			})]).finally(() => clearTimeout(n));
-		}, h = async (e) => {
+		}, d = async (e) => {
 			let t = r.webContents;
-			if (t.debugger.isAttached()) return console.error("capturePage: すでにデバッガが使われているので capturePage() で撮ります"), l(t.capturePage(e), "capturePage()");
+			if (t.debugger.isAttached()) return console.error("capturePage: すでにデバッガが使われているので capturePage() で撮ります"), c(t.capturePage(e), "capturePage()");
 			try {
 				t.debugger.attach("1.3");
 			} catch (n) {
-				return console.error(`capturePage: デバッガを使えないので capturePage() で撮ります ${String(n)}`), l(t.capturePage(e), "capturePage()");
+				return console.error(`capturePage: デバッガを使えないので capturePage() で撮ります ${String(n)}`), c(t.capturePage(e), "capturePage()");
 			}
 			try {
-				let { data: n } = await l(t.debugger.sendCommand("Page.captureScreenshot", {
+				let { data: n } = await c(t.debugger.sendCommand("Page.captureScreenshot", {
 					format: "png",
 					fromSurface: !0,
 					clip: {
@@ -308,20 +313,20 @@ var { appendFile: G, copy: K, ensureFile: q, existsSync: J, outputFile: Y, remov
 						scale: 1
 					}
 				}), "Page.captureScreenshot");
-				return i.createFromBuffer(Buffer.from(n, "base64"));
+				return f.createFromBuffer(Buffer.from(n, "base64"));
 			} catch (n) {
-				return console.error(`capturePage: Page.captureScreenshot に失敗したので capturePage() で撮ります ${String(n)}`), await l(t.capturePage(e), "capturePage()");
+				return console.error(`capturePage: Page.captureScreenshot に失敗したので capturePage() で撮ります ${String(n)}`), await c(t.capturePage(e), "capturePage()");
 			} finally {
 				try {
 					t.debugger.detach();
 				} catch {}
 			}
-		}, v = Promise.resolve(), b = (e) => {
-			let t = v.then(() => h(e), () => h(e));
-			return v = t.catch(() => {}), t;
+		}, p = Promise.resolve(), m = (e) => {
+			let t = p.then(() => d(e), () => d(e));
+			return p = t.catch(() => {}), t;
 		};
 		s.handle("capturePage", async (e, t, n, r, i) => {
-			let a = await b(t);
+			let a = await m(t);
 			if (a.isEmpty()) throw Error("撮影した画像が空です");
 			let o = a.resize({
 				width: n,
@@ -329,6 +334,10 @@ var { appendFile: G, copy: K, ensureFile: q, existsSync: J, outputFile: Y, remov
 				quality: "best"
 			});
 			return i === "image/jpeg" ? `data:image/jpeg;base64,${o.toJPEG(80).toString("base64")}` : o.toDataURL();
+		}), s.handle("savePic", async (e, t, n) => {
+			let r = l.getPath("downloads"), a = i(r, t);
+			if (!F(r, a)) throw Error(`ダウンロードフォルダの外は指定できません fn:${t}`);
+			await q(a), await Z(a, Buffer.from(n.slice(n.indexOf(",") + 1), "base64"));
 		}), s.handle("navigate_to", async (e, t) => {
 			let { protocol: n, href: r } = new URL(t);
 			if (![
@@ -336,24 +345,24 @@ var { appendFile: G, copy: K, ensureFile: q, existsSync: J, outputFile: Y, remov
 				"https:",
 				"mailto:"
 			].includes(n)) throw Error(`開けないURLです url:${t}`);
-			await c.openExternal(r);
+			await g.openExternal(r);
 		});
-		let x, S, C = new F((e) => {
-			x.store = e;
+		let h, _, C = new I((e) => {
+			h.store = e;
 		});
 		r.on("close", C.flush), s.handle("Store", (e, t) => {
 			C.flush();
 			let n = () => {
-				let e = new u(t);
+				let e = new v(t);
 				return e.size > 0 && !e.has("storage") && r(), e;
 			}, r = () => {
 				let e = `${t.cwd}.honke-${t.name}`;
-				J(e) || (m(`${e}.tmp`, {
+				J(e) || (S(`${e}.tmp`, {
 					recursive: !0,
 					force: !0
-				}), f(t.cwd, `${e}.tmp`, { recursive: !0 }), p(`${e}.tmp`, e));
+				}), b(t.cwd, `${e}.tmp`, { recursive: !0 }), x(`${e}.tmp`, e));
 			}, i = (e) => {
-				x = e, S = new H(t.cwd);
+				h = e, _ = new H(t.cwd);
 			};
 			try {
 				return i(n()), "";
@@ -361,12 +370,12 @@ var { appendFile: G, copy: K, ensureFile: q, existsSync: J, outputFile: Y, remov
 				if (!(e instanceof SyntaxError)) throw e;
 				r();
 				let n = `${t.name}.json.${String(Date.now())}.bak`;
-				return p(`${t.cwd}/${t.name}.json`, `${t.cwd}/${n}`), console.error("Store read failed:", e), i(new u(t)), n;
+				return x(`${t.cwd}/${t.name}.json`, `${t.cwd}/${n}`), console.error("Store read failed:", e), i(new v(t)), n;
 			}
-		}), s.handle("flush", (e, t, n) => C.put(t, n)), s.handle("Store_isEmpty", () => (C.flush(), x.size === 0)), s.handle("Store_get", () => (C.flush(), x.store)), s.handle("Store_backup", () => {
-			C.flush(), d(x.path, `${x.path}.${String(Date.now())}.broken.bak`);
-		}), s.handle("userFiles_load", () => S.load()), s.handle("userFile_put", (e, t, n) => S.put(t, n)), s.handle("userFiles_replace", (e, t) => S.replace(t)), s.handle("userFiles_commit", () => S.commit()), s.handle("userFiles_revert", () => S.revert()), s.handle("userFiles_copy", (e, t, n) => S.copy(t, n)), s.handle("userFiles_remove", (e, t) => S.remove(t)), s.handle("playData_export", (e, n) => (C.flush(), U(_(x.path), g(x.path), y(t.getPath("downloads"), g(n))))), s.handle("playData_import", async () => {
-			let { canceled: e, filePaths: [t] } = await n.showOpenDialog(r, {
+		}), s.handle("flush", (e, t, n) => C.put(t, n)), s.handle("Store_isEmpty", () => (C.flush(), h.size === 0)), s.handle("Store_get", () => (C.flush(), h.store)), s.handle("Store_backup", () => {
+			C.flush(), y(h.path, `${h.path}.${String(Date.now())}.broken.bak`);
+		}), s.handle("userFiles_load", () => _.load()), s.handle("userFile_put", (e, t, n) => _.put(t, n)), s.handle("userFiles_replace", (e, t) => _.replace(t)), s.handle("userFiles_commit", () => _.commit()), s.handle("userFiles_revert", () => _.revert()), s.handle("userFiles_copy", (e, t, n) => _.copy(t, n)), s.handle("userFiles_remove", (e, t) => _.remove(t)), s.handle("playData_export", (e, r) => (C.flush(), U(n(h.path), t(h.path), i(l.getPath("downloads"), t(r))))), s.handle("playData_import", async () => {
+			let { canceled: e, filePaths: [n] } = await u.showOpenDialog(r, {
 				title: "play data import",
 				filters: [{
 					name: "sn import",
@@ -374,7 +383,7 @@ var { appendFile: G, copy: K, ensureFile: q, existsSync: J, outputFile: Y, remov
 				}],
 				properties: ["openFile"]
 			});
-			return e || !t ? void 0 : W(t, g(x.path));
+			return e || !n ? void 0 : W(n, t(h.path));
 		}), s.handle("isSimpleFullScreen", () => r.simpleFullScreen), this.#t ? (s.handle("setSimpleFullScreen", (e, t) => {
 			this.#p = () => {}, r.setSimpleFullScreen(t), t || (r.setPosition(this.#r, this.#i), r.setContentSize(this.#a, this.#o)), this.#p = () => this.#m();
 		}), r.on("enter-full-screen", () => {
@@ -396,12 +405,12 @@ var { appendFile: G, copy: K, ensureFile: q, existsSync: J, outputFile: Y, remov
 	#c = 0;
 	#l = () => this.bw.webContents.closeDevTools();
 	#u() {
-		let e = s.getCursorScreenPoint(), t = s.getDisplayNearestPoint(e);
+		let e = h.getCursorScreenPoint(), t = h.getDisplayNearestPoint(e);
 		this.#d = t.workAreaSize;
 	}
 	#d;
 	#f(e, t, n, r) {
-		return s.getAllDisplays().some(({ bounds: i }) => e >= i.x && t >= i.y && e + n <= i.x + i.width && t + r <= i.y + i.height);
+		return h.getAllDisplays().some(({ bounds: i }) => e >= i.x && t >= i.y && e + n <= i.x + i.width && t + r <= i.y + i.height);
 	}
 	#p = () => {};
 	#m() {
@@ -439,32 +448,25 @@ var { appendFile: G, copy: K, ensureFile: q, existsSync: J, outputFile: Y, remov
 	sendShutdown() {}
 	sendSaveWinInf(e) {}
 	openDevTools = () => {};
-};
-// src/isUnderDir.ts
-function ee(e, t, n = h) {
-	let r = n.relative(n.resolve(e), t);
-	return r !== ".." && !r.startsWith(".." + n.sep) && !n.isAbsolute(r);
-}
-// src/IpcMain.ts
-var te = class {
+}, te = class {
 	#e = [];
 	#t = [];
 	on(e, t) {
-		this.#e.push(e), r.on(e, t);
+		this.#e.push(e), d.on(e, t);
 	}
 	handle(e, t) {
-		this.#t.push(e), r.handle(e, t);
+		this.#t.push(e), d.handle(e, t);
 	}
 	dispose() {
-		this.#e.forEach((e) => r.removeAllListeners(e)), this.#e = [], this.#t.forEach((e) => r.removeHandler(e)), this.#t = [];
+		this.#e.forEach((e) => d.removeAllListeners(e)), this.#e = [], this.#t.forEach((e) => d.removeHandler(e)), this.#t = [];
 	}
 }, ne = class {
 	send(e, t, ...n) {
 		e.send(t, ...n);
 	}
-}, re = class t extends $ {
+}, re = class e extends $ {
 	static registerScheme(e = "app") {
-		o.registerSchemesAsPrivileged([{
+		m.registerSchemesAsPrivileged([{
 			scheme: e,
 			privileges: {
 				standard: !0,
@@ -475,34 +477,34 @@ var te = class {
 		}]);
 	}
 	static handleScheme(e, t = "app") {
-		o.handle(t, (t) => {
-			let { pathname: n } = new URL(t.url), r = x(e, decodeURIComponent(n).replace(/^\/+/, ""));
-			return ee(e, r) ? a.fetch(P(r).toString()).catch(() => new Response("Not Found", {
+		m.handle(t, (t) => {
+			let { pathname: n } = new URL(t.url), r = o(e, decodeURIComponent(n).replace(/^\/+/, ""));
+			return F(e, r) ? p.fetch(P(r).toString()).catch(() => new Response("Not Found", {
 				status: 404,
 				statusText: "Not Found"
 			})) : new Response("Forbidden", { status: 403 });
 		});
 	}
-	static initRenderer(n, r, i = "") {
-		let a, o = () => {};
+	static initRenderer(t, n, r = "") {
+		let i, a = () => {};
 		try {
-			$.init(new te()), a = new e({
+			$.init(new te()), i = new c({
 				show: !1,
 				minWidth: 300,
 				minHeight: 300,
 				acceptFirstMouse: !0,
 				maximizable: !1,
 				webPreferences: {
-					preload: n,
+					preload: t,
 					sandbox: !1
 				}
 			});
-			let s = new t(a, r, i);
-			o = () => s.openDevTools();
+			let o = new e(i, n, r);
+			a = () => o.openDevTools();
 		} catch (e) {
-			throw console.error(`early err:${String(e)}`), o(), "initRenderer error";
+			throw console.error(`early err:${String(e)}`), a(), "initRenderer error";
 		}
-		return a;
+		return i;
 	}
 	#e = new ne();
 	sendShutdown() {

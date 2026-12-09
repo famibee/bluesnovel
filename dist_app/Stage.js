@@ -1111,7 +1111,7 @@ function hn(e, t, n, r, i, a, o, s) {
 // node_modules/css-to-mat/dist/css-to-mat.esm.js
 var gn = function() {
 	return gn = Object.assign || function(e) {
-		for (var t, n = 1, r = arguments.length; n < r; n++) for (var i in t = arguments[n], t) Object.prototype.hasOwnProperty.call(t, i) && (e[i] = t[i]);
+		for (var t, n = 1, r = arguments.length; n < r; n++) for (var i in t = arguments[n]) Object.prototype.hasOwnProperty.call(t, i) && (e[i] = t[i]);
 		return e;
 	}, gn.apply(this, arguments);
 };
@@ -1388,7 +1388,7 @@ function Pn(e, t) {
 // node_modules/@scena/event-emitter/dist/event-emitter.esm.js
 var Fn = function() {
 	return Fn = Object.assign || function(e) {
-		for (var t, n = 1, r = arguments.length; n < r; n++) for (var i in t = arguments[n], t) Object.prototype.hasOwnProperty.call(t, i) && (e[i] = t[i]);
+		for (var t, n = 1, r = arguments.length; n < r; n++) for (var i in t = arguments[n]) Object.prototype.hasOwnProperty.call(t, i) && (e[i] = t[i]);
 		return e;
 	}, Fn.apply(this, arguments);
 };
@@ -1458,7 +1458,7 @@ function zn(e, t) {
 }
 var Bn = function() {
 	return Bn = Object.assign || function(e) {
-		for (var t, n = 1, r = arguments.length; n < r; n++) for (var i in t = arguments[n], t) Object.prototype.hasOwnProperty.call(t, i) && (e[i] = t[i]);
+		for (var t, n = 1, r = arguments.length; n < r; n++) for (var i in t = arguments[n]) Object.prototype.hasOwnProperty.call(t, i) && (e[i] = t[i]);
 		return e;
 	}, Bn.apply(this, arguments);
 };
@@ -1816,7 +1816,7 @@ function sr(e, t) {
 }
 var cr = function() {
 	return cr = Object.assign || function(e) {
-		for (var t, n = 1, r = arguments.length; n < r; n++) for (var i in t = arguments[n], t) Object.prototype.hasOwnProperty.call(t, i) && (e[i] = t[i]);
+		for (var t, n = 1, r = arguments.length; n < r; n++) for (var i in t = arguments[n]) Object.prototype.hasOwnProperty.call(t, i) && (e[i] = t[i]);
 		return e;
 	}, cr.apply(this, arguments);
 };
@@ -2245,7 +2245,7 @@ function Or(e) {
 // node_modules/react-css-styled/dist/styled.esm.js
 var kr = function() {
 	return kr = Object.assign || function(e) {
-		for (var t, n = 1, r = arguments.length; n < r; n++) for (var i in t = arguments[n], t) Object.prototype.hasOwnProperty.call(t, i) && (e[i] = t[i]);
+		for (var t, n = 1, r = arguments.length; n < r; n++) for (var i in t = arguments[n]) Object.prototype.hasOwnProperty.call(t, i) && (e[i] = t[i]);
 		return e;
 	}, kr.apply(this, arguments);
 };
@@ -2293,7 +2293,7 @@ function Nr(e, t) {
 }
 var q = function() {
 	return q = Object.assign || function(e) {
-		for (var t, n = 1, r = arguments.length; n < r; n++) for (var i in t = arguments[n], t) Object.prototype.hasOwnProperty.call(t, i) && (e[i] = t[i]);
+		for (var t, n = 1, r = arguments.length; n < r; n++) for (var i in t = arguments[n]) Object.prototype.hasOwnProperty.call(t, i) && (e[i] = t[i]);
 		return e;
 	}, q.apply(this, arguments);
 };
@@ -5092,7 +5092,7 @@ function Jo(e) {
 	return D.push.apply(D, Y([], J(ts(h || !1, m || !1, i ? o : c, i ? a : s, l, u, k)), !1)), D = D.filter(function(e) {
 		var t = e.element, n = e.elementRect, r = e.type;
 		return !t || !n || Qo(E, n.rect, r, y);
-	}), D;
+	});
 }
 function Yo(e, t, n) {
 	var r = e.props, i = r.maxSnapElementGuidelineDistance, a = i === void 0 ? 1e400 : i, o = r.maxSnapElementGapDistance, s = o === void 0 ? 1e400 : o, c = e.state.elementRects, l = [];
@@ -5433,7 +5433,7 @@ function cs(e, t, n, r, i, a, o, s) {
 	return [u, d];
 }
 function ls(e) {
-	return e < 0 && (e = e % 360 + 360), e %= 360, e;
+	return e < 0 && (e = e % 360 + 360), e %= 360;
 }
 function us(e, t) {
 	t = ls(t);
@@ -5993,7 +5993,7 @@ function Ys(e) {
 			var S = oa(e), C = e.style, w = S("boxSizing") === "border-box", T = parseFloat(S("borderLeftWidth")) || 0, E = parseFloat(S("borderRightWidth")) || 0, D = parseFloat(S("borderTopWidth")) || 0, O = parseFloat(S("borderBottomWidth")) || 0, k = parseFloat(S("paddingLeft")) || 0, A = parseFloat(S("paddingRight")) || 0, j = parseFloat(S("paddingTop")) || 0, M = parseFloat(S("paddingBottom")) || 0, N = k + A, P = j + M, F = T + E, I = D + O, L = N + F, R = P + I, z = S("position"), ee = 0, te = 0;
 			if ("clientLeft" in e) {
 				var B = null;
-				if (B = z === "absolute" ? ks(e, Lt(e)).offsetParent : e.parentElement, B) {
+				if (B = z === "absolute" ? ks(e, Lt(e)).offsetParent : e.parentElement) {
 					var V = oa(B);
 					ee = parseFloat(V("width")), te = parseFloat(V("height"));
 				}
@@ -6316,7 +6316,7 @@ function Ac(e, t) {
 }
 function jc(e, t, n) {
 	var r = Ct(e, t) / Math.PI * 180;
-	return r = n >= 0 ? r : 180 - r, r = r >= 0 ? r : 360 + r, r;
+	return r = n >= 0 ? r : 180 - r, r = r >= 0 ? r : 360 + r;
 }
 function Mc(e, t) {
 	var n = e.rootMatrix, r = e.is3d, i = Gt(n, r ? 4 : 3);
@@ -6615,7 +6615,7 @@ var Uc = Lr("pinchable", {
 		Q(e, "onBeforeScale", Z(e, t, {
 			scale: E,
 			setFixedDirection: function(e) {
-				return n.setFixedDirection(e), E = T(), E;
+				return n.setFixedDirection(e), E = T();
 			},
 			startFixedDirection: n.startFixedDirection,
 			setScale: function(e) {

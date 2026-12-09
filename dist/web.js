@@ -215,6 +215,9 @@ var a = "skynovel", o = class {
 	async capturePage(e, t, n, r) {
 		return "";
 	}
+	async savePic(e, t) {
+		return !1;
+	}
 }, s = class {
 	layname = "";
 	name_ = "";

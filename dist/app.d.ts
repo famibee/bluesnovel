@@ -40,6 +40,7 @@ export declare class SysApp extends SysBase {
         h: number;
     }): void;
     capturePage(rect: T_CAPTURE_RECT, outW: number, outH: number, mime: string): Promise<string>;
+    savePic(fn: string, dataUrl: string): Promise<boolean>;
     updateCheck(url: string): void;
     storeLoad(_ns: string): Promise<T_DATA4VARI_TRANSPORT | undefined>;
     storeBackup(_ns: string): Promise<void>;

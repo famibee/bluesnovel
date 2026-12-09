@@ -7,6 +7,7 @@
 
 import type {SAVE_WIN_INF, TAG_WINDOW, T_CAPTURE_RECT} from './preload';
 import type {T_CFG} from './sn/ConfigBase';
+import {isUnderDir} from './isUnderDir';
 import type {T_DATA4VARI_TRANSPORT} from './ts/SaveMng';
 
 import type {BrowserWindow, MessageBoxOptions, OpenDialogOptions, Size} from 'electron/main';
@@ -191,6 +192,18 @@ export class appMain_cmn {
 			return mime === 'image/jpeg'
 				? `data:image/jpeg;base64,${c.toJPEG(80).toString('base64')}`
 				: c.toDataURL();
+		});
+		// [snapshot]のダウンロード保存（本家 SysApp.ts:611 savePic()）。ダウンロードフォルダへ直接書く。
+		//	`<a download>` だとElectronの既定動作で「保存先を選ぶダイアログ」が出てしまう（ウインドウが
+		//	隠れていると見えず、一時ファイルのまま完成しない）。fn はシナリオの指定なので、
+		//	フォルダの外へ出る名前（`..`・絶対パス）は断る
+		ipc.handle('savePic', async (_, fn: string, dataUrl: string)=> {
+			const dir = app.getPath('downloads');
+			const path = join(dir, fn);
+			if (! isUnderDir(dir, path)) throw new Error(`ダウンロードフォルダの外は指定できません fn:${fn}`);
+
+			await ensureFile(path);
+			await writeFile(path, Buffer.from(dataUrl.slice(dataUrl.indexOf(',') +1), 'base64'));
 		});
 		// OSへ渡すのはウェブとメールだけ。他のスキームは、手元のプログラムを起動できてしまう
 		ipc.handle('navigate_to', async (_, url: string)=> {

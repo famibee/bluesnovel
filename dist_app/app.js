@@ -228,6 +228,9 @@ var o = "skynovel", s = class {
 	async capturePage(e, t, n, r) {
 		return "";
 	}
+	async savePic(e, t) {
+		return !1;
+	}
 }, c = "upd_url.json";
 async function l(e, t, n) {
 	let r = t.trim().replace(/^(['"])(.*)\1$/, "$2"), i = await crypto.subtle.digest("SHA-512", e), a = "";
@@ -460,6 +463,9 @@ var y = class {
 	}
 	capturePage(e, t, n, r) {
 		return this.#e.invoke("capturePage", e, t, n, r);
+	}
+	async savePic(e, t) {
+		return await this.#e.invoke("savePic", e, t), !0;
 	}
 	updateCheck(e) {
 		u(e, {
