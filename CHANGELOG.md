@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.20.1](https://github.com/famibee/bluesnovel/compare/v0.20.0...v0.20.1) (2026-12-09)
+
+
+### Bug Fixes
+
+* **app:** [snapshot]のダウンロード保存を、ダウンロードフォルダへの直接書き込みにする ([dc31779](https://github.com/famibee/bluesnovel/commit/dc31779a856e0b435c1c262c16bdc5ff469a8ba3))
+* **app:** [snapshot]のネイティブ撮影で、撮影の間だけフレームを隠し描画反映を待って撮る ([206a7b1](https://github.com/famibee/bluesnovel/commit/206a7b1b20277afb7265f35d5433d6da78745798))
+
 ## [0.20.0](https://github.com/famibee/bluesnovel/compare/v0.19.0...v0.20.0) (2026-12-08)
 
 
