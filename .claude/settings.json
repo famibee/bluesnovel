@@ -1,15 +1,10 @@
 {
   "permissions": {
     "allow": [
-      "Bash(bun -e ' *)",
-      "Bash(bun x *)",
       "Bash(bunx vite *)",
-      "Bash(gh repo *)",
       "Bash(git log *)",
-      "Bash(git mv *)",
       "Bash(grep -v *)",
       "Bash(npx playwright *)",
-      "Bash(python3 *)",
       "Read(//Users/ugai/Documents/MacHD2/_Famibee/SKYNovel/bluesnovel/**)"
     ],
     "additionalDirectories": [
