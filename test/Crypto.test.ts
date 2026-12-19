@@ -1,5 +1,3 @@
-// bunの型では .rejects・.resolves の戻り値がPromiseでないが、実際は await が要る
-/* eslint-disable @typescript-eslint/await-thenable */
 /* ***** BEGIN LICENSE BLOCK *****
 	Copyright (c) 2026-2026 Famibee (famibee.blog38.fc2.com)
 

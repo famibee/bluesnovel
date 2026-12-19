@@ -20,8 +20,8 @@ Bun（テスト＋ビルドドライバ）+ Vite 8 / rolldown。
 
 ```bash
 bun test                                # 単体テスト
-bunx tsc --noEmit --incremental false   # 型チェック（bun test では走らない）
-bunx tsc --noEmit -p test/e2e           # E2E ツリーは別プロジェクト
+bun run chk:types                       # 型チェック（bun check。本体と test/e2e の2本。bun test では走らない）
+bun run lint                            # bun 組み込みリンター（約1秒）。従来の ESLint は lint:eslint（約25秒）
 bun run test:e2e                        # Playwright（自前で vite:5199 を起動/停止）
 bun run docs                            # docs/ プレイグラウンド
 ```
@@ -31,7 +31,7 @@ bun run docs                            # docs/ プレイグラウンド
 `tsc -p tsconfig.dts.json` で**`dist/` にだけ**出す（watch 時はスキップ＝`watch` だけ回していると
 `.d.ts` は古いまま）。`vite-plugin-dts` は使わない（build 単位で走るので `dist_app/` にも
 同じ木が出て型が2組になる／`test/**` まで公開物に混じる）。`dist_app/*.js` の型は `package.json` の
-`exports` の `types` 条件で `dist/` 側を指す。lint スクリプトは無い。
+`exports` の `types` 条件で `dist/` 側を指す。型検査・lint とも `--incremental false` などで tsbuildinfo を作らない形にしてある。
 
 **ブラウザ手動確認は `playwright-cli` スキルを使う**（playwright MCP は deny 済み。応答が全部
 コンテキストに載って高い）。ストア確認は `window.__sn.store.getState()`。

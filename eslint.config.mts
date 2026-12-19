@@ -1,6 +1,5 @@
 import {defineConfig, globalIgnores} from 'eslint/config'
 import js from '@eslint/js'
-import jest from 'eslint-plugin-jest'
 import {configs, parser, plugin} from 'typescript-eslint'
 import globals from 'globals'
 import plgImport from 'eslint-plugin-import'
@@ -37,21 +36,15 @@ export default defineConfig([
 			globals: {
 				...globals.browser,	// Webブラウザ(Client)環境の場合
 				...globals.node,	// Node.js(Server)環境の場合
-				...jest.environments.globals.globals,
 				NodeJS : true,
 			},
 		},
-		settings: {
-			jest: {version: 'latest'},
-		},
 		plugins: {
 			js,
-			jest,
 			'@typescript-eslint': plugin,
 		},
 		extends: [],
 	},
-	jest.configs['flat/recommended'],
 	plgImport.flatConfigs.recommended,
 	plgImport.flatConfigs.typescript,
 	{

@@ -534,7 +534,7 @@ export default function TxtLayer({cmn: {styChild, isDesignMode}, sty, nm, isFore
 	//	[s]は対象外（wait自体がnullのまま＝完全停止でユーザー操作では進めない）。読み戻り中は非表示
 	//	isTypingを含めてガード：タイプ演出開始時は表示せず、最後の文字のアニメが終了（isTypingがfalseに）した同時/以降に表示する
 	//	表裏2ページとも常にマウントされており同名レイヤが両方に居るので、裏側には出さない
-	const wantWaitEl = isFore && ! isReadBack && ! isTyping && wait !== null && wait.nm === nm;
+	const wantWaitEl = isFore && ! isReadBack && ! isTyping && wait?.nm === nm;
 	// マーカー画像を実際に描くのは[l]/[p]だけ（[waitclick]は本家どおりマーカーなし）。
 	//	[l]/[p]でも visible=false（テンプレの[plc visible=false]）なら描かない（本家 Reading.ts:498/518）
 	const showWaitMark = wantWaitEl && wait.kind !== 'waitclick' && ! wait.noMark;
