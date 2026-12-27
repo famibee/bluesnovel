@@ -20,20 +20,21 @@
 新タグ・新属性も含めここが唯一の置き場）。標準タグ121種は 🟢 済み。
 
 ## 不具合・確認したい事項
-- [ ] 暗号化アプリの改竄エラーで、アプリ版は真っ白な画面になり、理由がコンソールにしか出ない（ブラウザ版はタブ名に出る。2026-12-18、mac で確認）
-- 本家 v2.5.5 で直した同じデグレードは分家にもあるか
+
 
 ## 保留
 
 - [ ] タッチ端末：スワイプの予約、長押し（`rightclick`）後のドラッグ（合成イベントでしか確認していない。
       試し方は [dev-notes.md](dev-notes.md)）
-- [ ] `eslint-plugin-import` → `-import-x` へ切替（本家と同時に）
-      → [deferred-infra.md](deferred-infra.md)
 
 ## 凍結
 
 詳細・理由は各ドキュメントへ。再検討はそちらの実測値を見てから。
 
+- 停止中に呼んだサブルーチンから、同じファイル内の `[jump]` で抜けると、読み戻りのページが残らない
+  （サブルーチン内の移動と区別できないため。`[record_place]` はできる。`[pop_stack]` すれば残る。本家も同じ）
+- 入れ子のサブルーチン・マクロの中で、既読スキップが未読の行を飛ばすことがある（直すと `[call]` 先のマクロは
+  再読でも止まるようになる）
 - デザインモード（`Stage.tsx` の `ENA_DESIGN_MODE=false`） → [deferred-infra.md](deferred-infra.md)
 - `max_row` / `sys:sn.tagCh.canskip`（本家自体が死んだ属性） → [tag-notes.md](tag-notes.md)
 - `[tsy] arrive`（常に `true` 相当固定） → [tag-notes.md](tag-notes.md)

@@ -1264,8 +1264,8 @@ Sinusoidal.In、Sinusoidal.InOut、Sinusoidal.Out<br/>
 <tr><td>page</td><td></td><td>fore</td><td>fore、back</td><td>ページの裏表</td></tr>
 <tr class="y"><td>pic</td><td><span class="must">必須</span></td><td></td><td>画像ファイル名</td><td>表示する画像やアニメpng</td></tr>
 <tr><td>r</td><td></td><td>ルビ無し</td><td>ルビ文字列</td><td>ただしあまりに他の文字サイズと大きく異なる場合は正しい位置に表示されない</td></tr>
-<tr><td>width</td><td></td><td>画像の横サイズ（※）</td><td>1〜</td><td>表示する画像の横ドットサイズ。<br/>元のサイズと異なる場合は拡大・縮小される</td></tr>
-<tr><td>height</td><td></td><td>画像の縦サイズ（※）</td><td>1〜</td><td>保存する画像の縦ドットサイズ。<br/>元のサイズと異なる場合は拡大・縮小される</td></tr>
+<tr><td>width</td><td></td><td>本文の文字サイズ</td><td>1〜</td><td>表示する画像の横ドットサイズ。<br/>元のサイズと異なる場合は拡大・縮小される</td></tr>
+<tr><td>height</td><td></td><td>本文の文字サイズ</td><td>1〜</td><td>表示する画像の縦ドットサイズ。<br/>元のサイズと異なる場合は拡大・縮小される</td></tr>
 <tr><td>style</td><td></td><td>何もしない</td><td>CSS style</td><td>
 	他の文字と並べて表示したい場合は style='font-size: 60px;' などとサイズ指定する。<br/>
 	このタグによる表示のみに適用、以降は元に戻る。<br/>
@@ -1277,7 +1277,7 @@ Sinusoidal.In、Sinusoidal.InOut、Sinusoidal.Out<br/>
 </td></tr>
 <tr><td>wait</td><td></td><td>現在の文字表示速度</td><td>0〜；ミリ秒</td><td>一時的な文字表示速度。0で瞬時</td></tr>
 </table></div>
-<aside class="callout tip"><code>pic</code>（アニメpng＝スプライトシートも可）・<code>r</code>（ルビ）・ <code>style</code>／<code>r_style</code>・<code>wait</code>・<code>layer</code>／<code>page</code>に対応。本文としては<b>全角空白1つぶんの場所</b>を占め、そこへ画像を敷く。<br/> <code>width</code>／<code>height</code>／<code>x</code>／<code>y</code>に対応：<b>書いた時だけ当てる</b>——省略すれば全角空白1つぶんの枠に収まる。 <code>x</code>／<code>y</code>は<b>本文の流れの中の位置からのずらし</b>で、行の高さや隣の文字の位置は動かさない。 ※省略時は画像サイズになるが、ロード完了直後に文字配置を決めるのでちらつく。それを嫌う際に指定する<br/> ※特にモバイルなどでゲーム画面が自動で拡大縮小される場合、省略したらその時の本文文字サイズとして扱われる。なるべくサイズ指定を推奨。</aside>
+<aside class="callout tip"><code>pic</code>（アニメpng＝スプライトシートも可）・<code>r</code>（ルビ）・ <code>style</code>／<code>r_style</code>・<code>wait</code>・<code>layer</code>／<code>page</code>に対応。本文としては<b>全角空白1つぶんの場所</b>（<code>width</code>／<code>height</code> を指定した時はその大きさ）を占め、そこへ画像を敷く。<br/> <code>width</code>／<code>height</code>／<code>x</code>／<code>y</code>に対応：<b>書いた時だけ当てる</b>——省略すれば全角空白1つぶんの枠に収まる。 <code>x</code>／<code>y</code>は<b>本文の流れの中の位置からのずらし</b>で、行の高さや隣の文字の位置は動かさない。 画像の元サイズで表示したい場合は <code>width</code> と <code>height</code> を指定する。<br/> ※AIRNovel との違い：AIRNovel は画像の元サイズで表示するが、bluesnovel は <code>width</code>／<code>height</code> を省くと全角空白1つぶんの大きさになる。指定した大きさの場所は、AIRNovel と同じく本文側に空く。</aside>
 <h3 class="tag" id="link"><a class="hash" href="#link" tabindex="-1" aria-hidden="true">#</a><span class="tn">[link]</span> <span class="td">ハイパーリンク</span></h3>
 <p class="lead">指定した文字レイヤの表ページに、ハイパーリンクを作成する。</p>
 <p>[link]から[endlink]（ハイパーリンクの終了）までで囲った範囲をリンク区間と呼び、<br/> その区間の文字や縦中横がハイパーリンクになる。（リンク区間は入れ子に出来ません）<br/> ※選択肢として使用する場合、ジャンプ先のラベル直後には必ず[record_place]を記述して、ジャンプ直後でセーブしても正しくセーブされるようにして下さい。</p>

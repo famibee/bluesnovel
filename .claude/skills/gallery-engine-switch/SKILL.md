@@ -26,7 +26,8 @@ cat package.json
 
 ## 手元の分家へ切り替える
 
-1. `bluesnovel` で `bun run build`（利用側が読むのは `dist/`）
+1. `dist/` を最新にする（利用側が読むのは `dist/`）。`bluesnovel` の `bun run watch` が動いていれば
+   ビルドしない。動いていなければ `bluesnovel` で `bun run build`
 2. `sn_gallery/package.json` の指定を `"@famibee/bluesnovel": "file:../bluesnovel"` にする
 3. `sn_gallery` 直下で `bun install`
 4. ブラウザをリロードして確認する（playwright-cli スキル）

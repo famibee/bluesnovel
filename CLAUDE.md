@@ -46,18 +46,6 @@ electron メインで `app.commandLine.appendSwitch('mute-audio')`（自動メ�
 
 **純粋なシナリオエンジンと UI の分離**が中心。だからシナリオ処理はブラウザ無しで単体テストできる。
 
-```
-SysWeb (web.ts) ─▶ SysBase.loaded ─▶ ScriptMng.load(fn)
-                                          │
-   'ev_next' CustomEvent on heStage ◀─────┤  (Main.tsx が listen し scrMng.go)
-                                          ▼
-                              ScriptEngine.step()  ── pure ──▶ T_ENGINE_ACTION[]
-                                          │
-                              ScriptMng.#applyAction() が store へ反映
-                                          │
-                                    React (Stage/…) が store から再描画
-```
-
 主要ファイルの役割・設計判断・実装済みタグ一覧・タグ属性の共通前処理・属性既定値の判定基準は
 **[ARCHITECTURE.md](.claude/docs/ARCHITECTURE.md)**。
 
@@ -73,8 +61,8 @@ SysWeb (web.ts) ─▶ SysBase.loaded ─▶ ScriptMng.load(fn)
 - 「ページ」は**レイヤページ**(fore/back, `aPage`) と**テキストページ**(`[p]` 区切り, `PageLog`) の
   2 つの別物。`[page]` は名前に反して後者を操作する。
 - `[trans]` は `foreIdx` を反転するだけ。store は**2 配列間でレイヤデータを動かさない**。
-- `[tsy]` は `[trans]` と逆で DOM でなく **store 経由**。トゥイーン本体は `motion`（2026-08-19
-  に GSAP から移行）の薄いラッパー `src/ts/Tw.ts`。動かした対象をそのまま store に渡さず、
+- `[tsy]` は `[trans]` と逆で DOM でなく **store 経由**。トゥイーン本体は `motion` の薄いラッパー
+  `src/ts/Tw.ts`。動かした対象をそのまま store に渡さず、
   動いた属性だけ切り出して書き戻す。
 - `[add_frame]` は意図的に**store の外**（`FrameMng` が DOM 側で所有、`srcdoc` で same-origin）。
 - 重ね順は `aPage[i]` の配列順。`[lay float=/index=/dive=]` の並べ替えは**必ず両ページ同一に**。
@@ -111,15 +99,11 @@ SysWeb (web.ts) ─▶ SysBase.loaded ─▶ ScriptMng.load(fn)
   - まず軽い呼び出し（`get_current_config`）で生死を見る。
   - タイムアウト後は再実行の前に状態を確認する。
   - シンボル系ツールは `activate_project`（`bluesnovel`）が先に要る。
-- **Claude Code プラグインは未導入**（`security-guidance`/`code-simplifier` を2026-08-23に検討し
-  見送り済み）。ビルトイン skill の `security-review`/`simplify` と機能が重複する上、プラグイン側は
-  Edit/Write・commit のたびに自動でLLM呼び出しが走る分だけコストが増えるため、必要な時に手動で
-  skill を呼ぶ運用のまま。再検討する場合は上記2点の比較から。
-- リリースは `release-please`（`.github/workflows/release-please.yml`+`publish.yml`、
-  `release-please-config.json`、npm Trusted Publishing/OIDC。本家 `skynovel_esm` と同じ構成。
-  2026-08-19 に `semantic-release` から移行）。`main` への push で release PR
-  （`autorelease: pending`）が更新され、マージで `CHANGELOG.md` が自動生成・タグが打たれ、
-  `publish.yml` が npm publish する。
+- **`security-guidance`/`code-simplifier` プラグインは見送り**。ビルトイン skill の
+  `security-review`/`simplify` と重複し、Edit/Write・commit のたびに自動で LLM 呼び出しが走るため。
+  必要な時に skill を手動で呼ぶ。再検討は上記2点の比較から。
+- リリースは `release-please`（本家 `skynovel_esm` と同じ構成）。`main` への push で release PR が
+  更新され、それをマージするとタグが打たれ npm へ publish される。
 
 ## 参考資料
 
@@ -127,6 +111,21 @@ SysWeb (web.ts) ─▶ SysBase.loaded ─▶ ScriptMng.load(fn)
   - サンプルは [SKYNovel_gallery](https://github.com/famibee/SKYNovel_gallery)（機能別）と `../tmp_esm_uc/doc/prj/`
   （フルゲーム、本家形式）。詳細は [ARCHITECTURE.md#参考資料](.claude/docs/ARCHITECTURE.md#参考資料)。
 - **`test/uc_goal.test.ts`** がプロジェクトの到達目標（フルサンプルを `main.sn`→`title.sn` の `[s]`までエンジンだけで走らせる）。兄弟チェックアウトが無ければ skip。タグを足したら走らせること。
+
+## 共有ソース（本家・分家・拡張機能）
+
+本家 `skynovel_esm`・分家 `bluesnovel`・拡張機能 `sn_extension` は、同じ由来の ts を持つ。
+
+| 本家 | 分家 | 拡張機能 |
+|---|---|---|
+| `src/sn/Grammar.ts` | `src/sn/Grammar.ts` | `server/src/Grammar.ts` |
+| `src/sn/AnalyzeTagArg.ts` | `src/sn/AnalyzeTagArg.ts` | `src/AnalyzeTagArg.ts` |
+| `src/sn/ConfigBase.ts` | `src/sn/ConfigBase.ts` | `src/ConfigBase.ts` |
+| `src/sn/PropParser.ts`（文字列の正規表現） | `src/ts/ExprEval.ts` | 無し |
+
+- 共通部分の不具合を直すときは、他の2つに同じ不具合が無いか確かめる。直す場合は同じ内容にそろえる。
+- 他のプロジェクトを別のセッションが作業中なら、直接書き換えず `SendMessage` で協調する。
+- 意図した違い: 拡張機能の `Grammar.resolveScript()` は例外を投げず、呼び出し側で診断を出す（解析全体を止めないため）。
 
 ## mac↔Windows の2環境（Syncthing）
 
