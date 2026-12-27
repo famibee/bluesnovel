@@ -249,3 +249,9 @@ it('event_urlWithoutFnLabelIsOk', ()=> {
 	expect(()=> new ScriptEngine('t1', '[event key=x]あ[s]').step())
 		.toThrow('[event] fn,label いずれかは必須です');
 });
+
+it('beginEvent_url_keepsLocalReservations', ()=> {
+	const se = run('[event key=u url=https://example.com/][event key=click label=*a]');
+	expect(se.beginEvent('u')?.url).toBe('https://example.com/');
+	expect(se.getEvent('click')?.label).toBe('*a');
+});

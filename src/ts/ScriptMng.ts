@@ -433,6 +433,9 @@ export class ScriptMng {
 		} catch (e) {
 			this.#pageReplaying = false;
 			this.#endRestore();
+			// 復元の途中の位置から進まないようにする
+			engine.halt();
+			this.#halt();
 			this.myTrace(`[page] ${String(e)}`, 'ET');
 			return;
 		}
@@ -732,8 +735,9 @@ export class ScriptMng {
 	hasEvent(key: string): boolean {return ! this.#isOffAtPaging(key) && Boolean(this.#engine?.getEvent(key))}
 	// 読み戻り中は[page key=…]で挙げたキーだけを通す（本家 waitRsvEvent4Paging()）。
 	//	テンプレはこれで「移動中はページ移動と決定・取消だけ効く」状態を作る
+	//	停止中は絞らない。予約でしか抜けられないので（[page]の演じ直し失敗は読み戻り中のまま停止する）
 	#isOffAtPaging(key: string): boolean {
-		return this.#pageLog.isPaging && this.#aKeysAtPaging.length > 0 && ! this.#aKeysAtPaging.includes(key);
+		return ! this.#engine?.isInHalt && this.#pageLog.isPaging && this.#aKeysAtPaging.length > 0 && ! this.#aKeysAtPaging.includes(key);
 	}
 	isUrlEvent(key: string): boolean {return this.hasEvent(key) && Boolean(this.#engine?.getEvent(key)?.url)}
 	fireEvent(key: string): boolean {
@@ -797,11 +801,19 @@ export class ScriptMng {
 				let scr: Script;
 				try {scr = await this.#getScript(fn)} finally {this.#jumping = false}
 				if (call) engine.callToScript(scr, label, isRerun, isRerun);
-				else engine.switchScript(scr, label);
+				else {
+					const isOther = fn !== engine.fn;
+					engine.switchScript(scr, label);
+					if (isOther) engine.leaveHaltedCall();
+				}
 			}
 			else if (call) engine.callToLabel(label, isRerun, isRerun);
 			else engine.jumpToLabel(label);
 		} catch (e) {
+			// 待ちのままにすると、次のクリックで先へ進むので停止する
+			engine.restoreRsvEvt();
+			engine.halt();
+			this.#halt();
 			this.myTrace(`[button]/[event] ジャンプ先エラー fn:${fn || engine.fn} ${String(e)}`, 'ET');
 			return;
 		}
@@ -859,6 +871,17 @@ export class ScriptMng {
 		this.#runStep().catch(this.#catchErr);
 	}
 	#stopped = false;	// [s]で停止中か
+	// 飛び先の誤りで[s]と同じ停止にする。[event]/[button]の予約だけが動かせる
+	#halt() {
+		this.#stopped = true;
+		this.#cntResv = 0;	// 貯まった読み進めで、予約の飛び先を勝手に進めない
+		this.cancelAuto();	// オート・スキップの進行タイマーも解除
+		this.$fncs.setWait(null);	// クリック待ちマークを消す
+		this.#waitBreakNm = undefined;	// 復号待ちのマークも出さない
+		this.#flushSys();	// [s]の停止点と同じく、sys:と既読を保存
+		this.#pageStart = undefined;	// 失敗した区間の先頭を、次のページの位置にしない
+		this.#noticeBreak(true);	// [dump_script]：停止として知らせる
+	}
 	#procing = false;	// DOM絡みの非同期処理中か（上記）
 	#restoring = false;	// うち、しおりの復元中か（[load]/[page]）
 	#importing = false;	// [import]が画像を書いている最中か
@@ -1640,20 +1663,24 @@ export class ScriptMng {
 		// **ページの先頭**（本文がまだ出ていない状態）を控える。停止点でページログへ積む。
 		//	??= なのは、1ページの途中で一旦返る経路（[add_frame]・[snapshot]・スクリプト切替）から
 		//	戻ってきたときに取り直さないため
-		this.#pageStart ??= {...engine.nowScrIdx(), mark: this.#mkMark(), clearOnResume: engine.clearOnResume};
+		//	停止中の位置は、後で抜けても履歴に積まない
+		if (! engine.isInHalt) this.#pageStart ??= {...engine.nowScrIdx(), mark: this.#mkMark(), clearOnResume: engine.clearOnResume};
 		try {
 			for (;;) {
 				this.$fncs.setWait(null);	// 前回の[l]/[p]待ちマーカーをまずクリア（クリックで削除して次の文字表示へ）
 				this.#waitBreakNm = undefined;	// crypto復号待ちの追い越しチェックもクリア
 
-				let aAct: T_ENGINE_ACTION[];
+				const aAct: T_ENGINE_ACTION[] = [];
 				try {
-					aAct = engine.step();
+					engine.step(aAct);
 				} catch (e) {
+					// 失敗したタグより前の表示や[save]は反映する（[button]が出ないと操作できない）
+					this.#applyActions(aAct);
+					if (engine.isHalted) this.#halt();	// 飛び先の誤り
 					this.myTrace(`シナリオ解析エラー fn:${engine.fn} ${String(e)}`, 'ET');
 					return;
 				}
-				for (const act of aAct) this.#applyAction(act);
+				this.#applyActions(aAct);
 
 				// 'loadScript'/'waitTrans'/'wait'は必ず最後の要素（step()がそこで打ち切って返すため）
 				const last = aAct.at(-1);
@@ -1724,6 +1751,8 @@ export class ScriptMng {
 					const scr = await this.#getScript(last.fn);
 					engine.switchScript(scr, last.label, last.macro ?engine.macroPos(last.macro, scr) :last.idx);
 				} catch (e) {
+					engine.abortJump();
+					this.#halt();
 					this.myTrace(`[jump系] スクリプト切替エラー fn:${last.fn} ${String(e)}`, 'ET');
 					return;
 				}
@@ -1803,9 +1832,14 @@ export class ScriptMng {
 		try {
 			// [reload_script]は「最後の[record_place]位置」＝#mark。[load]は保存済みのしおり
 			const mark = act.t === 'reloadScript' ? this.#mark : this.#saveMng.getMark(act.place);
-			if (! mark) throw act.t === 'reloadScript'
-				? '[record_place]がまだ実行されていません'
-				: `place=${String(act.place)} は存在しません`;
+			if (! mark) {
+				if (act.t === 'load') throw `place=${String(act.place)} は存在しません`;
+				// 本家と同じく何もせず次へ。止めると進めなくなる
+				this.myTrace('[reload_script] [record_place]がまだ実行されていません', 'W');
+				this.#endRestore();
+				this.#goSafe();
+				return;
+			}
 			// 本家のしおりは復元せず、知らせて[load]の次へ進む。止めると、本家のデータを引き継いだ
 			//	直後のテンプレの再開処理（画面を片付けてから[load place=0]）で進めなくなる。
 			//	「次から確認しない」を引き継いでいると、起動のたびに繰り返す
@@ -1836,7 +1870,10 @@ export class ScriptMng {
 			// do_rec（既定true）：ロードした状態を次の[record_place]代わりの#markとして持たせる。
 			//	[record_place]を挟まず[save]しても、ロード直後の状態が保存されるように
 			//	（本家 ScriptIterator.ts:1434）。[reload_script]は対象外（本家もdo_rec=falseで呼ぶ）
-			if (act.t === 'load' && act.doRec !== false) this.#mark = {...mark, sPages};
+			if (act.t === 'load' && act.doRec !== false) {
+				this.#mark = {...mark, sPages};
+				engine.noteMark();
+			}
 
 			// index指定時：保存時点の再開位置ではなく、fn（省略時は現在のスクリプト）のindex位置
 			//	（トークン番号）へ直接ジャンプする（本家 ScriptIterator.ts:1454「ページ移動用」）。
@@ -1862,17 +1899,23 @@ export class ScriptMng {
 			//	派生ファイルとのマージ結果が古くなる
 			for (const k of act.t === 'reloadScript' ?Object.keys(this.#hScript) :[fn]) delete this.#hScript[k];	// eslint-disable-line @typescript-eslint/no-dynamic-delete
 			const scr = await this.#getScript(fn);
+			//	[dump_script]の全文も控え直す。読み込み前に捨てると、待つ間に空の内容が控えられる
+			for (const k of act.t === 'reloadScript' ?Object.keys(this.#hScrCache4Dump) :[fn]) delete this.#hScrCache4Dump[k];	// eslint-disable-line @typescript-eslint/no-dynamic-delete
+			this.#fnLastDump = '';
 
 			// [load fn=… label=…]はセットで指定する決まり（エンジン側で検査済み）。
 			//	指定時は「復元した状態のまま、そのラベルをサブルーチンコールする」（本家と同じ）
 			if (act.t === 'load' && act.label) {
 				engine.switchScript(scr, '', idx);
 				const scrCall = act.fn && act.fn !== fn ? await this.#getScript(act.fn) : scr;
-				engine.callToScript(scrCall, act.label, false);	// 通常のcallと同じ挙動が要る（[event]/[button]のcall予約とは違い一時的な割り込みではない）
+				engine.callToScript(scrCall, act.label, false, false);	// 戻り先は保存位置そのもの。通常のcallと同じ挙動が要る（[event]/[button]のcall予約とは違い一時的な割り込みではない）
 			}
 			else engine.switchScript(scr, '', idx);
 		} catch (e) {
 			this.#endRestore();
+			// 中途半端な復元や、[load]の次の行から進まないようにする
+			engine.halt();
+			this.#halt();
 			this.myTrace(`[${act.t === 'reloadScript' ? 'reload_script' : 'load'}] ${String(e)}`, 'ET');
 			return;
 		}
@@ -2125,6 +2168,15 @@ export class ScriptMng {
 
 			if (! this.sys.crypto) {new Image().src = url; continue}
 			this.#decryptPic(url).catch(()=> { /* 何もしない */ });	// 失敗は使う時にあらためて知らせる
+		}
+	}
+
+	// 1件の反映の失敗で、後ろの反映や待ち・loadScriptの処理を落とさない。落とすと、
+	//	エンジンの位置だけが先へ進んでいるので、次のクリックで後ろの行へ進んでしまう
+	#applyActions(aAct: T_ENGINE_ACTION[]) {
+		for (const act of aAct) {
+			try {this.#applyAction(act)}
+			catch (e) {this.#catchErr(e)}
 		}
 	}
 
@@ -2649,7 +2701,7 @@ export class ScriptMng {
 			//	同じ位置は積み直さないので、[page]で戻って演じ直しても増えない
 			const ps = this.#pageStart;
 			this.#pageStart = undefined;
-			if (ps) {
+			if (ps && ! this.#engine?.isInHalt) {	// 停止中はページではない
 				this.#pageLog.push(ps.fn, ps.idx, ps.mark, ps.clearOnResume);
 				// [page place=N]用：この停止点＝今読んでいる区間の先頭位置を Log へ渡す。
 				//	Log 側がページ内の最初の1回だけ採るので、[l]で複数停止してもページ頭を指す。

@@ -238,6 +238,8 @@ export type T_RESUME = {mode: 'auto' | 'skip'; msec: number};
 export type T_STOP_KIND = 'l' | 'p' | 's' | 'waitclick';
 
 
+type T_CALL_FRAME = {fn: string; returnIdx: number; lenIfStk: number; hMp: {[key: string]: T_VAL_D}; hArgs: {[k: string]: string}; scr: Script; hEvt?: {[key: string]: T_EVENT_RSV}; halted?: {clearOnResume: boolean}; left?: true};
+
 export class ScriptEngine {
 	// タグトークン1件を「タグ名」と「属性の連想配列」へ分解する（値は書かれたまま＝未解決）。
 	//	本家と同じ Grammar.tagToken2Name_Args() ＋ AnalyzeTagArg を使うので、
@@ -586,7 +588,8 @@ export class ScriptEngine {
 	//	マクロ本体の「%属性名」「*」がこれを参照する（#resolveTag()）。
 	//	mp:変数でも同じ値が引けるが、mp:は読み出し時に自動キャストが掛かるので
 	//	（'1.20'→1.2）、属性値をそのまま渡すために生の文字列を別途持っておく
-	readonly #aCallStk: {fn: string; returnIdx: number; lenIfStk: number; hMp: {[key: string]: T_VAL_D}; hArgs: {[k: string]: string}; scr: Script; hEvt?: {[key: string]: T_EVENT_RSV}}[] = [];
+	//	haltedは、停止位置から予約で呼んだ枠（戻っても停止のまま）
+	readonly #aCallStk: T_CALL_FRAME[] = [];
 
 	// 予約イベント表（本家 ReadingState.#hLocalEvt2Fnc / #hGlobalEvt2Fnc 相当）。
 	//	ローカルは[call]で退避・[return]で復元、[jump]系のイベント発火で消去される「一回きり」の予約。
@@ -878,6 +881,70 @@ export class ScriptEngine {
 		return undefined;	// スクリプト終端
 	}
 
+	// ===== 飛び先の誤りでの停止 =====
+	//	無いラベル・ファイル・マクロ定義へは飛べない。失敗したタグより先へ進むと、別の位置を
+	//	実行してしまうので、タグを実行する前の状態へ戻して留まる（本家 ScriptIterator #failJump()）。
+	//	留まった位置から予約で呼んだサブルーチンが戻ってきても、停止のままにする
+
+	// フロー系タグ（[jump][call][return][endmacro][load][reload_script]・マクロ呼び出し）を実行する前の状態
+	#jumpFrom: {
+		scr			: Script;
+		idx			: number;
+		aCallStk	: T_CALL_FRAME[];
+		aIfStk		: number[];
+		hMp			: {[key: string]: T_VAL_D};
+		hLocalEvt	: {[key: string]: T_EVENT_RSV};
+	} | undefined;
+	// 停止している位置
+	#haltAt: {scr: Script; idx: number} | undefined;
+	#haltOnReturn = false;	// 停止位置から呼んだサブルーチンが戻った
+
+	get isHalted(): boolean {return this.#haltAt?.scr === this.#script && this.#haltAt.idx === this.#idx}
+	// 停止中か。停止位置から呼んだサブルーチンの中も含む（覚えが無ければ[save]せず、ページも覚えない）
+	//	そのサブルーチンから別のファイルへ[jump]した後は、抜けたとみなす（同じファイル内は区別できない）
+	get isInHalt(): boolean {return this.isHalted || this.#aCallStk.slice(this.#lenLeft()).some(cs=> cs.halted)}
+	#lenLeft(): number {return this.#aCallStk.findLastIndex(cs=> cs.left) +1}
+	// 停止位置から呼んだ枠と抜けた枠は「床」。しおりや履歴の位置は、これより上で調べる
+	//	（しおりには床があることを残し、読み込んだら停止位置へ戻る枠を1つ積み直す）
+	#lenFloor(): number {return this.#aCallStk.findLastIndex(cs=> cs.halted || cs.left) +1}
+	// 分岐や停止を決めるタグ。属性の誤りで先へ進むと、次の分岐の中身や次の行が出る
+	static readonly	#SET_HALT_ON_ERR = new Set([
+		'if', 'elsif', 'else', 's', 'l', 'p', 'waitclick',
+		'wait', 'wt', 'wv', 'wait_tsy', 'wait_fx', 'wb', 'wf', 'wl', 'ws', 'wq',	// 待ち
+	]);
+	#isFlowTag(name: string): boolean {
+		return name === 'jump' || name === 'call' || name === 'return' || name === 'endmacro'
+		|| name === 'load' || name === 'reload_script' || name === 'if' || name === 'macro' || name in this.#hMacro;
+	}
+	// 今の位置で停止する（[load]の失敗など、位置を戻す必要が無い場合）
+	halt() {this.#haltAt = {scr: this.#script, idx: this.#idx}}
+	// フロー系タグが失敗した（飛び先の読み込みの失敗を含む）。実行する前へ戻して停止する
+	abortJump(): boolean {
+		const f = this.#jumpFrom;
+		if (! f) return false;
+
+		this.#jumpFrom = undefined;
+		this.#script = f.scr;
+		this.#idx = f.idx;
+		this.#aCallStk.splice(0, Infinity, ...f.aCallStk);
+		this.#aIfStk.splice(0, Infinity, ...f.aIfStk);
+		this.#val.setMp(f.hMp);
+		this.#hLocalEvt = f.hLocalEvt;
+		this.#haltOnReturn = false;
+		this.halt();
+		return true;
+	}
+
+	// 停止中に呼んだサブルーチンから別のファイルへ移った時に、枠へ印を付ける（予約のjumpはScriptMngから呼ぶ）。
+	//	枠は作り直す。書き換えると、移動に失敗してabortJump()で戻しても印が残る
+	//	内側の枠にも付ける（残ると、それが呼び元になる）。抜けた後に呼んだ枠には付けない
+	leaveHaltedCall() {
+		const i = this.#aCallStk.findLastIndex(cs=> cs.halted);
+		if (i < 0 || this.#aCallStk[i]!.left) return;
+
+		for (let j=i; j<this.#aCallStk.length; ++j) this.#aCallStk[j] = {...this.#aCallStk[j]!, left: true};
+	}
+
 	// [button]クリック時に呼ばれる：指定ラベルへ直接ジャンプする（読み進め＝Caretaker等には触れない。呼び出し側の責務）
 	jumpToLabel(label: string) {
 		const to = this.#script.label2idx(label, this.#idx, this.#isInMacro());
@@ -900,8 +967,7 @@ export class ScriptEngine {
 		if (to === undefined) throw `[button] ラベル【${label}】が見つかりません`;
 		// this.#idxは既に停止点の次のトークンを指している（#returnで戻る先）
 		// hMp：[call]/マクロ呼び出しと同じく、呼び出し時点のmp:値を保存する（#doReturn()で復元）
-		if (isRerun) --this.#idx;
-		this.#pushCallStk(this.#idx);
+		this.#pushCallStkByRsv(isRerun);
 		if (freezeClearOnResume) this.#clearOnResume = false;
 		this.#idx = to;
 	}
@@ -911,10 +977,17 @@ export class ScriptEngine {
 	//	freezeClearOnResumeの意味はcallToLabel()と同じ（既定true。[load fn= label=]だけfalseで呼ぶ）
 	callToScript(scr: Script, label = '', freezeClearOnResume = true, isRerun = true) {
 		if (label) this.#idxOfLabel(scr, label, 0);	// 飛び先が無いなら、コールを積む前に投げる
-		if (isRerun) --this.#idx;	// callToLabel()と同じく、戻り先は今いる停止点そのもの
-		this.#pushCallStk(this.#idx);
+		this.#pushCallStkByRsv(isRerun);
 		if (freezeClearOnResume) this.#clearOnResume = false;
 		this.switchScript(scr, label);
+	}
+	// 予約のcall。停止中は戻り先を今の位置のままにして、戻っても停止する
+	#pushCallStkByRsv(isRerun: boolean) {
+		const halted = this.isHalted;
+		if (isRerun && ! halted) --this.#idx;	// 戻り先は今いる停止点そのもの
+		this.#pushCallStk(this.#idx);
+		// 戻っても[p]は実行し直されないので、呼び出し元が凍結する前の値を控える
+		if (halted) this.#aCallStk.at(-1)!.halted = {clearOnResume: this.#clearOnResume};
 	}
 
 	// ===== しおり（セーブ・ロード）でエンジンが受け持つ分 =====
@@ -923,9 +996,13 @@ export class ScriptEngine {
 	// 再開位置（本家 ScriptIterator.nowScrIdx()）。サブルーチン／マクロの中なら
 	//	**最上位の呼び元**を返す。中身から再開しても呼び元のスタックが無くて戻れないため
 	nowScrIdx(): {fn: string; idx: number} {
-		const cs = this.#aCallStk[0];
+		const cs = this.#aCallStk[this.#lenFloor()];
 		return cs ? {fn: cs.fn, idx: cs.returnIdx} : {fn: this.fn, idx: this.#idx};
 	}
+	// しおりを覚えたか（ScriptMngの#markの有無）。[load]（do_rec）の分は復元後に知らせてもらう
+	#hasMark = false;
+	noteMark() {this.#hasMark = true}
+
 	// [record_place]：再開位置をsave:へ書く（本家 #record_place() の前半）。
 	//	この2つは復元時にどこへ戻るかそのものなので、しおりのhSaveに含まれる必要がある
 	recordPlace() {
@@ -941,12 +1018,16 @@ export class ScriptEngine {
 		//	しおりの保存と復元だけなので、ここ＝スナップショットを取る直前の1回で足りる。
 		//	（本家がそうしているのは、あちらのLogがしおり処理から見えない場所に居るため）
 		this.#val.setNochk('save:const.sn.sLog', this.#log.json());
+		this.#val.setNochk('save:const.sn.haltFloor', this.#lenFloor() > 0);
 		// [trans]の演出中は演出が終わった状態を写す（表裏ページ側は store の getPagesJson()）
 		const hTxt = {...this.#hTxt};
 		if (this.#aTransPending !== undefined) this.#copyBkTxt(hTxt, this.#aTransPending);
+		// 一番外側の呼び元の[if]まで。床があれば、その内側の壁(-1)から（今いる階層の分。最上位には壁が無い）
+		const aIf = this.#aIfStk.slice(0, this.#aCallStk[this.#lenFloor()]?.lenIfStk);
 		return {
 			hSave	: this.#val.cloneNs('game'),
-			aIfStk	: this.#aIfStk.slice(this.#aCallStk.length),
+			// 一番外側の呼び元の[if]だけを残す。呼び先で開いた[if]は、復元後は要らない
+			aIfStk	: aIf.slice(Math.max(0, aIf.lastIndexOf(-1))),	// 壁が無ければ全部
 			// **本文はエンジン側にも積んである**（chgStrはこの累積を丸ごと送る形なので）。
 			//	ストアのページを戻すだけではここが古いままで、復元後に1文字足しただけで
 			//	前の本文が丸ごと戻ってくる。読み戻り（PageLog）で露見した
@@ -974,9 +1055,22 @@ export class ScriptEngine {
 		//	書きかけページは捨てる（本家も同じ。ロード直後は「まだ何も読んでいない」状態から始まる）
 		this.#log.playback(String(this.#val.get('save:const.sn.sLog') ?? '[]'));
 		this.#val.setMp({});
+		this.#haltAt = undefined;
+		this.#haltOnReturn = false;
+		this.#jumpFrom = undefined;
 		this.#aIfStk.length = 0;
 		this.#aIfStk.push(...o.aIfStk);
+		this.#aIfScr.length = 0;	// しおりの項目は、どのスクリプトで積んだか分からない
 		this.#aCallStk.length = 0;
+		if (o.hSave['const.sn.haltFloor']) this.#aCallStk.push({
+			fn			: String(o.hSave['const.sn.scriptFn']),
+			returnIdx	: Number(o.hSave['const.sn.scriptIdx']),
+			lenIfStk	: 0,
+			hMp			: {},
+			hArgs		: {},
+			scr			: this.#script,
+			halted		: {clearOnResume: false},
+		});
 		// 予約イベントも本家同様に消す（loadFromMark冒頭の clear_event({})＝ローカルのみ。
 		//	global=trueの予約は「ゲーム中ずっと有効」の意味なのでロードでも残す）
 		this.clearEvent();
@@ -1040,7 +1134,7 @@ export class ScriptEngine {
 
 		// マクロ内やサブルーチンではisKidokuを変更させない（本家のコメントそのまま）。
 		//	同じサブルーチンが未読・既読どちらの文脈からも呼ばれるため
-		if (this.#aCallStk.length > 0) {ar.record(this.#idx); return}
+		if (this.#aCallStk.length > this.#lenFloor()) {ar.record(this.#idx); return}
 
 		this.#isKidoku = ar.search(this.#idx);
 		if (this.#isKidoku) return;
@@ -1104,7 +1198,7 @@ export class ScriptEngine {
 		let fn = this.fn;
 		let idx = this.#idx;
 		let len = this.#script.len;
-		const cs = this.#aCallStk.at(-1);
+		const cs = this.#aCallStk.length > this.#lenFloor() ?this.#aCallStk.at(-1) :undefined;	// 床より下は見ない
 		if (cs) {fn = cs.fn; idx = cs.returnIdx; len = cs.scr.len}
 
 		if (idx >= len) return false;	// スクリプト終端＝この先に読むものが無い
@@ -1174,8 +1268,16 @@ export class ScriptEngine {
 
 		this.#val.set('tmp:sn.eventArg', ev.arg);
 		this.#val.set('tmp:sn.eventLabel', ev.label);
-		if (! ev.call) this.clearEvent();	// jump系：一回きりの予約なので消す（callは#pushCallStkが退避する）
+		const isJump = ! ev.call && ! ev.url;	// urlを開くだけなら位置は変わらない
+		this.#evtBeforeRsv = isJump ?this.#hLocalEvt :undefined;
+		if (isJump) this.clearEvent();	// jump系：一回きりの予約なので消す（callは#pushCallStkが退避する）
 		return ev;
+	}
+	// jump予約で消す前のローカル予約。飛べなかった時は戻す（残りの予約で抜けられるように）
+	#evtBeforeRsv: {[key: string]: T_EVENT_RSV} | undefined;
+	restoreRsvEvt() {
+		if (this.#evtBeforeRsv) this.#hLocalEvt = this.#evtBeforeRsv;
+		this.#evtBeforeRsv = undefined;
 	}
 
 	// コールスタックへ1段積む（[call]・マクロ呼び出し・[button call=true]で共通）。
@@ -1216,9 +1318,12 @@ export class ScriptEngine {
 	#dbgPos() {return `${this.fn}:${String(this.lineNum)} (i:${String(this.#idx)} cs:${String(this.#aCallStk.length)})`}
 
 	// 次の[l][p][s]（またはスクリプト終端）まで進め、その間に生じた表示変化を返す
-	step(): T_ENGINE_ACTION[] {
-		const aAct: T_ENGINE_ACTION[] = [];
-		if (this.#clearOnResume) {	// 前回[p]で停止した後の再開なので、現在レイヤを先にクリア
+	//	aActは呼び出し側が渡すと、例外の時も途中までの分が残る
+	step(aAct: T_ENGINE_ACTION[] = []): T_ENGINE_ACTION[] {
+		this.#haltAt = undefined;
+		this.#evtBeforeRsv = undefined;	// 飛べた
+		// 停止位置へ戻って停止するだけの時は消さない（別ファイルから戻った場合はここを通る）
+		if (this.#clearOnResume && ! this.#haltOnReturn) {	// 前回[p]で停止した後の再開なので、現在レイヤを先にクリア
 			this.#clearOnResume = false;
 			this.#recPagebreak();	// 履歴の1ページ＝[p]区切り（本家も改ページ前に積む）
 			this.#hTxt[this.#curTxtLayer] = '';
@@ -1226,7 +1331,16 @@ export class ScriptEngine {
 		}
 		// トークン数は毎回読み直す。[char2macro]/[bracket2macro]は定義位置より後ろの
 		//	トークンをその場で置換する＝実行中にトークン数が増減しうるため、キャッシュできない
-		while (this.#idx < this.#script.len) {
+		while (this.#haltOnReturn || this.#idx < this.#script.len) {
+			// 停止位置から呼んだサブルーチンが戻った。[s]と同じ停止を返す
+			if (this.#haltOnReturn) {
+				this.#haltOnReturn = false;
+				this.halt();
+				this.cancelAutoSkip();	// [s]と同じく、オート・スキップを解除
+				aAct.push({t: 'stop', kind: 's', key: `${this.fn}:${String(this.#idx)}`, nm: this.#curTxtLayer});
+				return aAct;
+			}
+
 			this.#recordKidoku();	// 読む直前の位置で既読判定・記録する（本家 #nextToken_Proc() と同じ場所）
 			const token = this.#script.aToken[this.#idx++]!;
 			if (this.#dbg.token && token.trim() !== '') console.log(`🌱 トークン ${this.#dbgPos()} %c【${token}】`, 'background-color:#350;');
@@ -1238,14 +1352,40 @@ export class ScriptEngine {
 			if (uc === 9 || uc === 10) continue;	// \t タブ / \n 改行（連続分がまとめて1トークン）
 
 			if (uc === 91) {	// [ タグ開始
-				const rt = this.#resolveTag(token);
+				let rt: T_TAG_PARSED | undefined;
+				try {rt = this.#resolveTag(token)}
+				catch (e) {
+					// フロー系タグは、次のタグから続けると別の位置を実行するので停止する
+					//	分岐の終わりの[elsif]/[else]も同じ。続けると次の分岐の中身が出る。[s]は停止が効かない
+					const nm = ScriptEngine.parseTag(token).name;
+					if (this.#isFlowTag(nm) || ScriptEngine.#SET_HALT_ON_ERR.has(nm)) {--this.#idx; this.halt()}
+					throw e;
+				}
 				if (! rt) continue;	// cond属性が偽：このタグは実行しない（本家 タグ解析() と同じく丸ごと無視）
 				const {name, args} = rt;
 				if (this.#dbg.tag) console.log(`🌲 タグ解析 ${this.#dbgPos()} %c[${name} %o]`, 'background-color:#30B;', {...args});
 				// タグ処理は#execTag()へ分離した（switch内を全てcontinueで終端する書き方だと、
 				// 一部のlinter/tscの「フォールスルー」検知が誤検知しやすいため、
 				// 呼び出し元へreturn値で明示的に結果を伝える方式にした。挙動は従来と同じ）
-				if (this.#execTag(name, args, aAct) === 'stop') return aAct;
+				//	[if]は式の評価に失敗しても実行位置しか変わらないので、控えずに位置だけ戻す
+				//	（控えはmp:の複製を伴う。何度も通るタグなので避ける）
+				const idxTag = this.#idx -1;
+				this.#jumpFrom = name !== 'if' && this.#isFlowTag(name) ?{
+					scr			: this.#script,
+					idx			: idxTag,
+					aCallStk	: [...this.#aCallStk],
+					aIfStk		: [...this.#aIfStk],
+					hMp			: this.#val.cloneMp(),
+					hLocalEvt	: this.#hLocalEvt,
+				} :undefined;
+				try {
+					if (this.#execTag(name, args, aAct) === 'stop') return aAct;
+				} catch (e) {
+					//	[elsif]/[else]（対応する[if]が無い）も同じ。続けると分岐の中身が出る
+					if (ScriptEngine.#SET_HALT_ON_ERR.has(name)) {this.#idx = idxTag; this.halt()}
+					else this.abortJump();	// フロー系タグでなければ何もしない
+					throw e;
+				}
 				continue;
 			}
 
@@ -2176,6 +2316,8 @@ export class ScriptEngine {
 			//	壁(-1)より上＝今のサブルーチン／マクロ内で積んだ分だけを捨てる
 			while (this.#aIfStk.length > 0 && this.#aIfStk.at(-1) !== -1) this.#aIfStk.pop();
 			if (fn && fn !== this.fn) {	// 別ファイルへ：ロードはScriptMngの責務なのでここで一旦返る
+				// 枠は残すので、[return]すれば停止位置へ戻る（本家 #leaveHaltedCall()）
+				this.leaveHaltedCall();
 				aAct.push({t: 'loadScript', fn, label, idx: 0});
 				return 'stop';
 			}
@@ -2601,6 +2743,8 @@ export class ScriptEngine {
 			//	どこまで積まれていたか分からない状態から抜けるので、途中の[if]も無かったことにする
 			this.#aIfStk.length = 0;
 			this.#aIfStk.push(-1);
+			// 残った枠の深さも合わせる。大きいままだと、呼び先で開いた[if]が呼び元の分になる
+			this.#aCallStk.forEach((cs, i)=> {this.#aCallStk[i] = {...cs, lenIfStk: 1}});
 			this.#val.setMp({});
 			return 'skip';
 		}
@@ -2622,7 +2766,9 @@ export class ScriptEngine {
 		//	ここは再開位置を save: へ記録し、あとは意図をアクションに載せるだけ
 
 		case 'record_place':	// セーブポイント指定（本家 ScriptIterator.ts:1516 #record_place()）
+			if (this.isHalted) return 'skip';	// 停止中の位置は、読んでも進めないので記録しない
 			this.recordPlace();
+			this.#hasMark = true;
 			// **エンジン側の中身はここで写す**（本家 #record_place() もその場で写す）。アクションを
 			//	反映する頃にはstep()が停止点まで進んでいて、後の本文や変数まで入り、[load]で二重になる
 			aAct.push({t: 'recordPlace', part: this.nowMarkPart()});
@@ -2636,6 +2782,8 @@ export class ScriptEngine {
 			//	本家もタグ名とplaceだけ落として丸ごと持たせる
 			const json: {[k: string]: string} = {text: '', ...args};
 			delete json.place;
+			// 停止中は代わりの位置も無いので、覚えが無ければ保存しない（次の保存枠も進めない）
+			if (this.isInHalt && ! this.#hasMark) return 'skip';
 			// [record_place]を一度も通っていない時の代わり。**タグの時点**を写し、再開位置は
 			//	この[save]の直後にする。写しへ書くだけで、エンジンのsave:変数は動かさない
 			const part = this.nowMarkPart();
@@ -3150,7 +3298,17 @@ export class ScriptEngine {
 				else {
 					// 選ばれた分岐を実行後、次に出会うelsif/else/endif（このifチェーン由来のもの）で
 					// ここ（本当の[endif]の次）へ戻れるように記録してから、選ばれた分岐へジャンプする
-					this.#aIfStk.push(this.#idx + 1);
+					// 予約のjumpで[endif]を通らずに抜けた後、入り直した時は古い枠を捨てる（残すと増え続ける）
+					//	番号だけでは別ファイルの[if]と区別できないので、積んだスクリプトも比べる
+					const n = this.#idx + 1;
+					for (let k=this.#aIfStk.length -1; k >= 0 && this.#aIfStk[k] !== -1; --k) {
+						if (this.#aIfStk[k] !== n || this.#aIfScr[k] !== this.#script) continue;
+						this.#aIfStk.splice(k, 1);
+						this.#aIfScr.splice(k, 1);
+						break;
+					}
+					this.#aIfScr[this.#aIfStk.length] = this.#script;
+					this.#aIfStk.push(n);
 					this.#idx = idxGo;
 				}
 				return;
@@ -3162,12 +3320,17 @@ export class ScriptEngine {
 		throw '[if] に対応する [endif] が見つかりません（試作仕様）';
 	}
 
+	// ifスタックの各項目を積んだスクリプト（添字は#aIfStkと同じ。壁(-1)の位置の値は使わない）
+	readonly #aIfScr: (Script | undefined)[] = [];
+
 	// [elsif]/[else]/[endif] に、選ばれた分岐の実行が「通常のトークン処理として」辿り着いた場合の処理
 	#endif() {
-		const t = this.#aIfStk.pop();
+		// 取り出すのは確かめてから。先に取り出すと、停止後の実行し直しで呼び元のifへ抜ける
+		const t = this.#aIfStk.at(-1);
 		// undefined: スタックが空（対応する[if]がそもそもない）
 		// -1: [call]が積んだ壁（このサブルーチン内に対応する[if]がない。コール元のif枠を誤って終端させない）
 		if (t === undefined || t === -1) throw '[if] に対応していない [elsif]/[else]/[endif] です';
+		this.#aIfStk.pop();
 		this.#idx = t;
 	}
 
@@ -3201,12 +3364,16 @@ export class ScriptEngine {
 				aAct.push({t: 'loadScript', fn, label, idx: 0});
 				return 'stop';
 			}
-			const to = this.#script.label2idx(label, this.#idx, this.#isInMacro());
+			const to = label ? this.#script.label2idx(label, this.#idx, this.#isInMacro()) : 0;	// labelなしは先頭から（[jump]と同じ）
 			if (to === undefined) throw `[return] ラベル【${label}】がスクリプト【${this.fn}】に見つかりません`;
 			this.#idx = to;
 			return 'skip';
 		}
 
+		if (cs.halted) {
+			this.#haltOnReturn = true;
+			this.#clearOnResume = cs.halted.clearOnResume;
+		}
 		if (cs.fn !== this.fn) {	// 別ファイルから呼ばれていた：そのファイルを読み直して戻る
 			aAct.push({t: 'loadScript', fn: cs.fn, label: '', idx: cs.returnIdx});
 			return 'stop';

@@ -4430,13 +4430,13 @@ var t4 = class e {
 		}), this.#e = document.createElement("span"), this.#e.hidden = !0, this.#e.textContent = "", this.#e.style.cssText = `	z-index: ${String(2 ** 53 - 1)};
 			position: absolute; left: 0; top: 0;
 			color: black;
-			background-color: rgba(255, 255, 255, 0.7);`, document.body.appendChild(this.#e), this.#t.trace = (e) => this.#Vt(e), this.#t.log = (e) => this.#Ut(e, this.#r?.fn ?? "", this.#r?.lineNum ?? NaN);
+			background-color: rgba(255, 255, 255, 0.7);`, document.body.appendChild(this.#e), this.#t.trace = (e) => this.#Ut(e), this.#t.log = (e) => this.#Gt(e, this.#r?.fn ?? "", this.#r?.lineNum ?? NaN);
 	}
 	destroy() {
-		this.#L = !0, ++this.#Ct, this.#s.abort(), this.cancelAuto(), this.#S.destroy(), clearTimeout(this.#_e), clearTimeout(this.#Ce), clearTimeout(this.#Oe), this.#Je(() => !0);
-		for (let { tw: e } of Object.values(this.#je)) e.kill();
-		for (let { tw: e } of Object.values(this.#it)) e.kill();
-		this.#H.stopAll(), this.#oe = void 0, this.#e.remove(), this.#B.destroy(), g.clear(), this.#z.clearDomLsn();
+		this.#L = !0, ++this.#wt, this.#s.abort(), this.cancelAuto(), this.#S.destroy(), clearTimeout(this.#ve), clearTimeout(this.#we), clearTimeout(this.#ke), this.#Ye(() => !0);
+		for (let { tw: e } of Object.values(this.#Me)) e.kill();
+		for (let { tw: e } of Object.values(this.#at)) e.kill();
+		this.#H.stopAll(), this.#se = void 0, this.#e.remove(), this.#B.destroy(), g.clear(), this.#z.clearDomLsn();
 	}
 	attachTsx(e, t, n) {
 		this.$trgNext = e, this.$fncs = t, this.#t = n, this.#t.title = ({ text: e }) => {
@@ -4467,7 +4467,7 @@ var t4 = class e {
 				this.#H.setGlobalVol(Number(e)), this.#W();
 			}), e.defSetTriggerSoundVol((t, n) => {
 				let r = Number(e.getVal(`save:const.sn.sound.${t}.volume`) ?? 1);
-				this.#ot(t, r * Number(n));
+				this.#st(t, r * Number(n));
 			}), e.defSetTrigger("sys:sn.sound.movie_volume", () => this.#W()), e.defSetTrigger("save:sn.userFnTail", (e) => {
 				let t = String(e);
 				if (t.includes("@")) throw "この変数では文字「@」は禁止です";
@@ -4475,7 +4475,7 @@ var t4 = class e {
 			}), await this.#w(e), ue(this.sys.cfg);
 		}
 		this.go = () => {
-			this.#pt && this.#mt > 0 || this.#Z();
+			this.#mt && this.#ht > 0 || this.#Z();
 		}, this.$trgNext();
 	}
 	#s = new AbortController();
@@ -4490,7 +4490,7 @@ var t4 = class e {
 	#l = {};
 	#u = /* @__PURE__ */ new WeakMap();
 	#d(e) {
-		return clearTimeout(this.#l[e]), this.#L ? !1 : this.#J || this.#te || this.#R || this.#oe && !this.#oe.bypassOnCall ? (this.#l[e] = setTimeout(() => this.#d(e), 100), !1) : this.fireEvent(e);
+		return clearTimeout(this.#l[e]), this.#L ? !1 : this.#J || this.#ne || this.#R || this.#se && !this.#se.bypassOnCall ? (this.#l[e] = setTimeout(() => this.#d(e), 100), !1) : this.fireEvent(e);
 	}
 	#f(e) {
 		let t = this.sys.cfg.oCfg.save_ns, { tmp: n, game: r, sys: i, mp: a } = e.dumpVars(), { mark: o, kidoku: s } = this.#S.data;
@@ -4586,31 +4586,31 @@ ${i.replaceAll(/(<\/?ruby>)/g, "\n$1\n").replaceAll(/<(br|\/span)>/g, "<$1>\n")}
 		this.$fncs.setReadBack(this.#g.isPaging || this.#y), this.$fncs.setStyPaging(String(this.#r?.getVal("save:const.sn.styPaging") ?? "") || "color: yellow; text-shadow: 1px 1px 0 #000, -1px 1px 0 #000, 1px -1px 0 #000, -1px -1px 0 #000;");
 	}
 	page(e) {
-		this.#J || this.#te || (this.#$ = !0, this.#x(e).catch(this.#i));
+		this.#J || this.#ne || (this.#ee = !0, this.#x(e).catch(this.#i));
 	}
 	async #x(e) {
-		this.#ee = !0;
+		this.#te = !0;
 		let t = this.#r;
-		if (!t) this.#ae();
+		if (!t) this.#oe();
 		else {
 			try {
 				let n = this.#g.move(e);
 				if (!n) {
-					this.#b(), this.#ae();
+					this.#b(), this.#oe();
 					return;
 				}
 				this.#y = !0, this.#b();
-				let r = this.sys.crypto ? await this.#St(n.mark.sPages, "page", !0) : n.mark.sPages;
+				let r = this.sys.crypto ? await this.#Ct(n.mark.sPages, "page", !0) : n.mark.sPages;
 				if (this.#L) return;
 				t.restoreMarkPart({
 					...n.mark,
 					hLayCls: e4(r)
-				}), this.$fncs.setAutowc(t.nowAutowc()), t.clearOnResume = n.clearOnResume, this.#wt(r), this.#B.setPageState(this.$fncs.getForeIdx(), !1), this.#B.playback(n.mark.hPlgLay, []), this.#Q = !1, this.#_ = void 0, t.switchScript(await this.#P(n.fn), "", n.idx);
+				}), this.$fncs.setAutowc(t.nowAutowc()), t.clearOnResume = n.clearOnResume, this.#Tt(r), this.#B.setPageState(this.$fncs.getForeIdx(), !1), this.#B.playback(n.mark.hPlgLay, []), this.#Q = !1, this.#_ = void 0, t.switchScript(await this.#P(n.fn), "", n.idx);
 			} catch (e) {
-				this.#y = !1, this.#ae(), this.myTrace(`[page] ${String(e)}`, "ET");
+				this.#y = !1, this.#oe(), t.halt(), this.#$(), this.myTrace(`[page] ${String(e)}`, "ET");
 				return;
 			}
-			this.#ae(), this.#Z();
+			this.#oe(), this.#Z();
 		}
 	}
 	#S;
@@ -4659,8 +4659,8 @@ ${i.replaceAll(/(<\/?ruby>)/g, "\n$1\n").replaceAll(/<(br|\/span)>/g, "<$1>\n")}
 		return {
 			...t,
 			sPages: this.$fncs.getPagesJson(),
-			hPlgLay: this.#B.record(this.#ve ? {
-				aLayNm: this.#ye,
+			hPlgLay: this.#B.record(this.#ye ? {
+				aLayNm: this.#be,
 				oldForeIdx: this.$fncs.getForeIdx()
 			} : void 0),
 			json: e
@@ -4669,7 +4669,7 @@ ${i.replaceAll(/(<\/?ruby>)/g, "\n$1\n").replaceAll(/<(br|\/span)>/g, "<$1>\n")}
 	#N;
 	async #P(e) {
 		try {
-			return this.#n[e] ??= new nn(e, await this.#Bt(e), this.#I());
+			return this.#n[e] ??= new nn(e, await this.#Ht(e), this.#I());
 		} catch (e) {
 			throw this.#Q = !0, e;
 		}
@@ -4683,7 +4683,7 @@ ${i.replaceAll(/(<\/?ruby>)/g, "\n$1\n").replaceAll(/<(br|\/span)>/g, "<$1>\n")}
 	go() {}
 	#L = !1;
 	resumePlg() {
-		this.#L || (this.#$ = !1, this.#Z());
+		this.#L || (this.#ee = !1, this.#Z());
 	}
 	navigateTo(e) {
 		try {
@@ -4693,12 +4693,12 @@ ${i.replaceAll(/(<\/?ruby>)/g, "\n$1\n").replaceAll(/<(br|\/span)>/g, "<$1>\n")}
 		}
 	}
 	jumpToLabelAndGo(e, t, n = "", r) {
-		this.#ee || this.#te || this.#J || (this.#r?.setValNochk("tmp:sn.eventArg", r ?? ""), this.#r?.setValNochk("tmp:sn.eventLabel", e), this.#X(e, t, n).catch(this.#i));
+		this.#te || this.#ne || this.#J || (this.#r?.setValNochk("tmp:sn.eventArg", r ?? ""), this.#r?.setValNochk("tmp:sn.eventLabel", e), this.#X(e, t, n).catch(this.#i));
 	}
 	#R = !1;
 	hoverCall(e, t = "") {
 		let n = this.#r;
-		n && e && (this.#R || this.#pt || this.#$ || this.#te || this.#q || this.#oe && !this.#oe.bypassOnCall || (this.#R = !0, n.setValNochk("tmp:sn.eventArg", ""), n.setValNochk("tmp:sn.eventLabel", e), this.#X(e, !0, t).catch(this.#i).finally(() => {
+		n && e && (this.#R || this.#mt || this.#ee || this.#ne || this.#q || this.#se && !this.#se.bypassOnCall || (this.#R = !0, n.setValNochk("tmp:sn.eventArg", ""), n.setValNochk("tmp:sn.eventLabel", e), this.#X(e, !0, t).catch(this.#i).finally(() => {
 			this.#R = !1;
 		})));
 	}
@@ -4726,7 +4726,7 @@ ${i.replaceAll(/(<\/?ruby>)/g, "\n$1\n").replaceAll(/<(br|\/span)>/g, "<$1>\n")}
 	}
 	playButtonSe(e, t) {
 		if (!e) return;
-		let n = this.#Pt("button", e);
+		let n = this.#Ft("button", e);
 		if (!n) return;
 		let r = Number(this.#r?.getVal(`sys:const.sn.sound.${t}.volume`) ?? 1);
 		this.#H.play(t, n, {
@@ -4770,15 +4770,15 @@ ${i.replaceAll(/(<\/?ruby>)/g, "\n$1\n").replaceAll(/<(br|\/span)>/g, "<$1>\n")}
 		return !this.#K(e) && !!this.#r?.getEvent(e);
 	}
 	#K(e) {
-		return this.#g.isPaging && this.#v.length > 0 && !this.#v.includes(e);
+		return !this.#r?.isInHalt && this.#g.isPaging && this.#v.length > 0 && !this.#v.includes(e);
 	}
 	isUrlEvent(e) {
 		return this.hasEvent(e) && !!this.#r?.getEvent(e)?.url;
 	}
 	fireEvent(e) {
 		let t = this.#r;
-		if (this.#te) return !0;
-		if (!t || this.#ee || this.#K(e)) return !1;
+		if (this.#ne) return !0;
+		if (!t || this.#te || this.#K(e)) return !1;
 		let n = this.#J ? t.getEvent(e) : void 0;
 		if (n) return n.url && this.navigateTo(n.url), !0;
 		let r = t.beginEvent(e);
@@ -4786,13 +4786,13 @@ ${i.replaceAll(/(<\/?ruby>)/g, "\n$1\n").replaceAll(/<(br|\/span)>/g, "<$1>\n")}
 	}
 	#q = !1;
 	get #J() {
-		return this.#pt || this.#$ || this.#q || this.#oe !== void 0 && this.#oe === this.#Y;
+		return this.#mt || this.#ee || this.#q || this.#se !== void 0 && this.#se === this.#Y;
 	}
 	#Y;
 	async #X(e, t, n) {
 		let r = this.#r;
 		if (!r) return;
-		let i = this.#oe, a = !(i && !i.bypassOnCall && !i.canskip);
+		let i = this.#se, a = !(i && !i.bypassOnCall && !i.canskip);
 		try {
 			if (n && (n !== r.fn || !e)) {
 				this.#q = !0;
@@ -4802,148 +4802,155 @@ ${i.replaceAll(/(<\/?ruby>)/g, "\n$1\n").replaceAll(/<(br|\/span)>/g, "<$1>\n")}
 				} finally {
 					this.#q = !1;
 				}
-				t ? r.callToScript(i, e, a, a) : r.switchScript(i, e);
+				if (t) r.callToScript(i, e, a, a);
+				else {
+					let t = n !== r.fn;
+					r.switchScript(i, e), t && r.leaveHaltedCall();
+				}
 			} else t ? r.callToLabel(e, a, a) : r.jumpToLabel(e);
 		} catch (e) {
-			this.myTrace(`[button]/[event] ジャンプ先エラー fn:${n || r.fn} ${String(e)}`, "ET");
+			r.restoreRsvEvt(), r.halt(), this.#$(), this.myTrace(`[button]/[event] ジャンプ先エラー fn:${n || r.fn} ${String(e)}`, "ET");
 			return;
 		}
-		this.#Q = !1, this.#oe?.bypassOnCall ? this.#oe = void 0 : this.#oe && !this.#oe.canskip && (this.#Y = this.#oe), this.#Z(!0);
+		this.#Q = !1, this.#se?.bypassOnCall ? this.#se = void 0 : this.#se && !this.#se.canskip && (this.#Y = this.#se), this.#Z(!0);
 	}
 	#Z(e = !1) {
-		if (this.#te) {
-			this.#ne = this.#ne === !0 || e;
+		if (this.#ne) {
+			this.#re = this.#re === !0 || e;
 			return;
 		}
 		if (this.#q || this.#Q) return;
-		let t = this.#oe;
-		t && !(e && t.bypassOnCall) ? t.canskip && t.skip() : this.#$ || this.#_t().catch(this.#i);
+		let t = this.#se;
+		t && !(e && t.bypassOnCall) ? t.canskip && t.skip() : this.#ee || this.#vt().catch(this.#i);
 	}
 	#Q = !1;
-	#$ = !1;
+	#$() {
+		this.#Q = !0, this.#ht = 0, this.cancelAuto(), this.$fncs.setWait(null), this.#Nt = void 0, this.#k(), this.#_ = void 0, this.#Zt(!0);
+	}
 	#ee = !1;
 	#te = !1;
-	#ne;
-	async #re() {
-		for (this.#te = !0; (this.#pt || this.#$) && !this.#L;) await new Promise((e) => setTimeout(e, 20));
-	}
-	#ie() {
-		this.#te = !1;
-		let e = this.#ne;
-		this.#ne = void 0, e !== void 0 && this.#Z(e);
+	#ne = !1;
+	#re;
+	async #ie() {
+		for (this.#ne = !0; (this.#mt || this.#ee) && !this.#L;) await new Promise((e) => setTimeout(e, 20));
 	}
 	#ae() {
-		this.#$ = !1, this.#ee = !1;
+		this.#ne = !1;
+		let e = this.#re;
+		this.#re = void 0, e !== void 0 && this.#Z(e);
 	}
-	#oe;
-	#se(e) {
-		e ? (e.canskip || (this.#mt = 0), this.#oe = e, this.#Yt(!0)) : this.#le();
+	#oe() {
+		this.#ee = !1, this.#te = !1;
 	}
-	#ce = 0;
-	#le() {
-		let e = this.#Ct, t = this.#gt = this.#ht;
-		++this.#ce, setTimeout(() => {
-			--this.#ce, e === this.#Ct && t === this.#ht && this.#Z();
+	#se;
+	#ce(e) {
+		e ? (e.canskip || (this.#ht = 0), this.#se = e, this.#Zt(!0)) : this.#ue();
+	}
+	#le = 0;
+	#ue() {
+		let e = this.#wt, t = this.#_t = this.#gt;
+		++this.#le, setTimeout(() => {
+			--this.#le, e === this.#wt && t === this.#gt && this.#Z();
 		}, 0);
 	}
-	#ue(e, t, n) {
-		let r = this.#oe;
-		r?.kind === e && r.key === t && (this.#oe = void 0, n ? this.#le() : this.#Z());
+	#de(e, t, n) {
+		let r = this.#se;
+		r?.kind === e && r.key === t && (this.#se = void 0, n ? this.#ue() : this.#Z());
 	}
-	#de;
 	#fe;
+	#pe;
 	isKeyRepeat = !1;
-	#pe = !1;
-	get #me() {
-		return this.#pe || this.isKeyRepeat;
-	}
-	#he(e, t) {
-		clearTimeout(this.#de), this.#fe = void 0, this.#pe = e === "skip", this.$fncs.setSkipping(this.#pe), this.$fncs.isTyping() ? this.#fe = {
-			mode: e,
-			msec: t
-		} : this.#ge(e, t);
+	#me = !1;
+	get #he() {
+		return this.#me || this.isKeyRepeat;
 	}
 	#ge(e, t) {
-		this.#de = setTimeout(() => {
-			this.#de = void 0, e === "skip" && this.$fncs.requestSkip(), this.#Z();
+		clearTimeout(this.#fe), this.#pe = void 0, this.#me = e === "skip", this.$fncs.setSkipping(this.#me), this.$fncs.isTyping() ? this.#pe = {
+			mode: e,
+			msec: t
+		} : this.#_e(e, t);
+	}
+	#_e(e, t) {
+		this.#fe = setTimeout(() => {
+			this.#fe = void 0, e === "skip" && this.$fncs.requestSkip(), this.#Z();
 		}, t);
 	}
 	onTypingDone() {
-		if (!this.#fe) return;
-		let { mode: e, msec: t } = this.#fe;
-		this.#fe = void 0, this.#ge(e, t);
+		if (!this.#pe) return;
+		let { mode: e, msec: t } = this.#pe;
+		this.#pe = void 0, this.#_e(e, t);
 	}
 	get isAutoPending() {
-		return this.#fe !== void 0 || this.#de !== void 0;
+		return this.#pe !== void 0 || this.#fe !== void 0;
 	}
 	cancelAuto() {
-		clearTimeout(this.#de), this.#de = void 0, this.#fe = void 0, this.#pe = !1, this.$fncs?.setSkipping(!1), this.#r?.cancelAutoSkip();
+		clearTimeout(this.#fe), this.#fe = void 0, this.#pe = void 0, this.#me = !1, this.$fncs?.setSkipping(!1), this.#r?.cancelAutoSkip();
 	}
-	#_e;
-	#ve = !1;
-	#ye = null;
-	#be(e, t) {
-		clearTimeout(this.#_e), this.#ve = e > 0, this.#ye = t, this.#_e = this.#ve ? setTimeout(() => this.#xe(), e) : void 0, this.#ve && this.#B.setPageState(this.$fncs.getForeIdx(), !0);
+	#ve;
+	#ye = !1;
+	#be = null;
+	#xe(e, t) {
+		clearTimeout(this.#ve), this.#ye = e > 0, this.#be = t, this.#ve = this.#ye ? setTimeout(() => this.#Se(), e) : void 0, this.#ye && this.#B.setPageState(this.$fncs.getForeIdx(), !0);
 	}
-	#xe(e = !1) {
-		clearTimeout(this.#_e), this.#_e = void 0;
-		let t = this.#ve;
-		this.#ve = !1;
+	#Se(e = !1) {
+		clearTimeout(this.#ve), this.#ve = void 0;
+		let t = this.#ye;
+		this.#ye = !1;
 		let n = this.$fncs.getForeIdx();
-		this.$fncs.finishTrans(), t && (e || this.#r?.finishTransTxt(), this.#B.finishTrans(this.#ye, n, [])), this.#ue("trans", void 0, !1);
+		this.$fncs.finishTrans(), t && (e || this.#r?.finishTransTxt(), this.#B.finishTrans(this.#be, n, [])), this.#de("trans", void 0, !1);
 	}
-	#Se(e) {
-		this.#se(this.#ve ? {
+	#Ce(e) {
+		this.#ce(this.#ye ? {
 			kind: "trans",
 			key: void 0,
 			canskip: e,
 			bypassOnCall: !1,
 			skip: () => {
-				this.#xe(), this.$fncs.requestSkip();
+				this.#Se(), this.$fncs.requestSkip();
 			}
 		} : void 0);
 	}
-	#Ce;
-	#we = !1;
-	#Te(e) {
-		clearTimeout(this.#Ce), this.#we = !0, this.#Ce = setTimeout(() => this.#Ee(), e.msec), this.$fncs.startQuake({
+	#we;
+	#Te = !1;
+	#Ee(e) {
+		clearTimeout(this.#we), this.#Te = !0, this.#we = setTimeout(() => this.#De(), e.msec), this.$fncs.startQuake({
 			hmax: e.hmax,
 			vmax: e.vmax
 		});
 	}
-	#Ee() {
-		clearTimeout(this.#Ce), this.#Ce = void 0, this.#we = !1, this.$fncs.finishQuake(), this.#ue("quake", void 0, !1);
+	#De() {
+		clearTimeout(this.#we), this.#we = void 0, this.#Te = !1, this.$fncs.finishQuake(), this.#de("quake", void 0, !1);
 	}
-	#De(e) {
-		this.#se(this.#we ? {
+	#Oe(e) {
+		this.#ce(this.#Te ? {
 			kind: "quake",
 			key: void 0,
 			canskip: e,
 			bypassOnCall: !1,
-			skip: () => this.#Ee()
+			skip: () => this.#De()
 		} : void 0);
 	}
-	#Oe;
-	#ke(e, t) {
-		clearTimeout(this.#Oe), this.#Oe = setTimeout(() => this.#Ae(), Math.max(0, e)), this.#se({
+	#ke;
+	#Ae(e, t) {
+		clearTimeout(this.#ke), this.#ke = setTimeout(() => this.#je(), Math.max(0, e)), this.#ce({
 			kind: "wait",
 			key: void 0,
 			canskip: t,
 			bypassOnCall: !1,
-			skip: () => this.#Ae()
+			skip: () => this.#je()
 		});
 	}
-	#Ae() {
-		clearTimeout(this.#Oe), this.#Oe = void 0, this.#ue("wait", void 0, !1);
+	#je() {
+		clearTimeout(this.#ke), this.#ke = void 0, this.#de("wait", void 0, !1);
 	}
-	#je = Object.create(null);
-	#Me(t) {
-		let n = this.$fncs.getLaySty(t.nm, t.page), { from: r, aTo: i, aPrp: a } = e.#Pe(t, (e) => {
+	#Me = Object.create(null);
+	#Ne(t) {
+		let n = this.$fncs.getLaySty(t.nm, t.page), { from: r, aTo: i, aPrp: a } = e.#Fe(t, (e) => {
 			let t = n[e] ?? o[e];
 			if (t === void 0) throw `[tsy] ${e} は [lay ${e}=…] で寸法を明示したレイヤにしか使えません`;
 			return t;
 		}), s = [t.hTo, ...t.aPath ?? []], c = (e) => a.includes(e) && s.some((t) => t[e] && !t[e].rel), l = c("left"), u = c("top"), d = l ? u ? "xy" : "x" : u ? "y" : void 0;
-		this.#Fe(t, r, i, () => {
+		this.#Ie(t, r, i, () => {
 			let e = {};
 			for (let t of a) Object.assign(e, { [t]: r[t] });
 			this.$fncs.chgLay({
@@ -4963,15 +4970,15 @@ ${i.replaceAll(/(<\/?ruby>)/g, "\n$1\n").replaceAll(/<(br|\/span)>/g, "<$1>\n")}
 			});
 		} : void 0);
 	}
-	#Ne(t) {
-		let n = this.#z.getSty(t.id), { from: r, aTo: i, aPrp: a } = e.#Pe(t, (e) => n[e] ?? 0);
-		this.#Fe(t, r, i, () => {
+	#Pe(t) {
+		let n = this.#z.getSty(t.id), { from: r, aTo: i, aPrp: a } = e.#Fe(t, (e) => n[e] ?? 0);
+		this.#Ie(t, r, i, () => {
 			let e = {};
 			for (let t of a) Object.assign(e, { [t]: r[t] });
-			this.#kt(this.#z.frame(t.id, e));
+			this.#At(this.#z.frame(t.id, e));
 		});
 	}
-	static #Pe(e, t) {
+	static #Fe(e, t) {
 		let n = [e.hTo, ...e.aPath ?? []], r = [...new Set(n.flatMap((e) => Object.keys(e)))], i = {};
 		for (let e of r) i[e] = t(e);
 		return {
@@ -4984,29 +4991,29 @@ ${i.replaceAll(/(<\/?ruby>)/g, "\n$1\n").replaceAll(/<(br|\/span)>/g, "<$1>\n")}
 			aPrp: r
 		};
 	}
-	#Fe(e, t, n, r, i) {
+	#Ie(e, t, n, r, i) {
 		let a = e.t === "tsy" ? {
 			nm: e.nm,
 			page: e.page
 		} : {};
 		if (e.chain === e.tw_nm) throw `chain=${e.chain} に自分自身は指定できません`;
-		let o = this.#je[e.tw_nm];
-		o?.tw.kill(), delete this.#je[e.tw_nm];
+		let o = this.#Me[e.tw_nm];
+		o?.tw.kill(), delete this.#Me[e.tw_nm];
 		let s = o?.aNext ? { aNext: o.aNext } : {}, l = {};
 		for (let e of n) Object.assign(l, e);
 		let u = () => {
 			Object.assign(t, l), r(), i?.();
 		};
 		if (e.msec <= 0 && e.delay <= 0) {
-			u(), this.#Ie(e.tw_nm);
+			u(), this.#Le(e.tw_nm);
 			for (let e of o?.aNext ?? []) e.tw.start();
 			return;
 		}
 		let d = c(e.ease), f = n.map((n) => {
 			let i = new p2(t).to(n, e.msec).delay(e.delay).easing(d).repeat(e.repeat).yoyo(e.yoyo).onUpdate(r);
 			return i.onStart(() => {
-				let t = this.#je[e.tw_nm]?.aNext;
-				this.#je[e.tw_nm] = {
+				let t = this.#Me[e.tw_nm]?.aNext;
+				this.#Me[e.tw_nm] = {
 					end: u,
 					tw: i,
 					...a,
@@ -5020,8 +5027,8 @@ ${i.replaceAll(/(<\/?ruby>)/g, "\n$1\n").replaceAll(/<(br|\/span)>/g, "<$1>\n")}
 		}
 		let p = f[0];
 		if (f[f.length - 1].onComplete(() => {
-			u(), this.#Ie(e.tw_nm);
-		}), this.#je[e.tw_nm] = {
+			u(), this.#Le(e.tw_nm);
+		}), this.#Me[e.tw_nm] = {
 			end: u,
 			tw: p,
 			...a,
@@ -5030,51 +5037,51 @@ ${i.replaceAll(/(<\/?ruby>)/g, "\n$1\n").replaceAll(/<(br|\/span)>/g, "<$1>\n")}
 			p.start();
 			return;
 		}
-		let m = this.#je[e.chain];
+		let m = this.#Me[e.chain];
 		if (!m) throw `${e.chain}は存在しない・または終了したトゥイーンです`;
 		(m.aNext ??= []).push({
 			tw_nm: e.tw_nm,
 			tw: p
 		});
 	}
-	#Ie(e) {
-		let { aNext: t } = this.#je[e] ?? {};
-		delete this.#je[e];
-		for (let e of t ?? []) e.tw.start();
-		this.#ue("tsy", e, !0);
-	}
 	#Le(e) {
-		let t = this.#je[e];
-		t && (t.tw.kill(), t.end()), this.#Ie(e);
+		let { aNext: t } = this.#Me[e] ?? {};
+		delete this.#Me[e];
+		for (let e of t ?? []) e.tw.start();
+		this.#de("tsy", e, !0);
 	}
-	#Re(e, t) {
-		for (let [n, r] of Object.entries(this.#je)) r.nm === void 0 || e && !e.includes(r.nm) || t !== "both" && r.page !== t || this.#Be(n);
+	#Re(e) {
+		let t = this.#Me[e];
+		t && (t.tw.kill(), t.end()), this.#Le(e);
 	}
-	#ze() {
-		for (let [e, t] of Object.entries(this.#je)) t.nm === void 0 && this.#Be(e);
+	#ze(e, t) {
+		for (let [n, r] of Object.entries(this.#Me)) r.nm === void 0 || e && !e.includes(r.nm) || t !== "both" && r.page !== t || this.#Ve(n);
 	}
-	#Be(e) {
-		let t = this.#je[e];
+	#Be() {
+		for (let [e, t] of Object.entries(this.#Me)) t.nm === void 0 && this.#Ve(e);
+	}
+	#Ve(e) {
+		let t = this.#Me[e];
 		if (t) {
-			t.tw.kill(), delete this.#je[e];
-			for (let e of t.aNext ?? []) this.#je[e.tw_nm]?.tw === e.tw && this.#Be(e.tw_nm);
+			t.tw.kill(), delete this.#Me[e];
+			for (let e of t.aNext ?? []) this.#Me[e.tw_nm]?.tw === e.tw && this.#Ve(e.tw_nm);
 		}
 	}
-	#Ve(e, t) {
-		this.#se(this.#je[e] ? {
+	#He(e, t) {
+		this.#ce(this.#Me[e] ? {
 			kind: "tsy",
 			key: e,
 			canskip: t,
 			bypassOnCall: !0,
-			skip: () => this.#Le(e)
+			skip: () => this.#Re(e)
 		} : void 0);
 	}
-	#He = [];
-	#Ue = 0;
-	#We(e) {
+	#Ue = [];
+	#We = 0;
+	#Ge(e) {
 		if (e.fx.time <= 0) return;
-		let t = ++this.#Ue, n = setTimeout(() => this.#Ke(t), e.fx.time);
-		this.#He.push({
+		let t = ++this.#We, n = setTimeout(() => this.#qe(t), e.fx.time);
+		this.#Ue.push({
 			id: t,
 			timer: n,
 			endAt: Date.now() + e.fx.time,
@@ -5084,29 +5091,29 @@ ${i.replaceAll(/(<\/?ruby>)/g, "\n$1\n").replaceAll(/<(br|\/span)>/g, "<$1>\n")}
 			name: e.fx.name
 		});
 	}
-	#Ge(e, t) {
+	#Ke(e, t) {
 		let n = Date.now();
-		for (let r of this.#He) if (e(r)) {
+		for (let r of this.#Ue) if (e(r)) {
 			if (t) {
 				if (r.paused) continue;
 				clearTimeout(r.timer), r.paused = { remainMs: Math.max(0, r.endAt - n) };
 			} else {
 				if (!r.paused) continue;
 				let { remainMs: e } = r.paused;
-				r.paused = null, r.endAt = n + e, r.timer = setTimeout(() => this.#Ke(r.id), e);
+				r.paused = null, r.endAt = n + e, r.timer = setTimeout(() => this.#qe(r.id), e);
 			}
 		}
 	}
-	#Ke(e) {
-		let t = this.#He.findIndex((t) => t.id === e);
-		if (t >= 0) {
-			let e = this.#He[t];
-			clearTimeout(e.timer), this.#He.splice(t, 1), this.#qe(e);
-		}
-		let n = this.#oe, r = n?.kind === "fx" ? n.key : void 0;
-		r && (r.delete(e), r.size > 0 || this.#ue("fx", r, !0));
-	}
 	#qe(e) {
+		let t = this.#Ue.findIndex((t) => t.id === e);
+		if (t >= 0) {
+			let e = this.#Ue[t];
+			clearTimeout(e.timer), this.#Ue.splice(t, 1), this.#Je(e);
+		}
+		let n = this.#se, r = n?.kind === "fx" ? n.key : void 0;
+		r && (r.delete(e), r.size > 0 || this.#de("fx", r, !0));
+	}
+	#Je(e) {
 		this.$fncs.chgFx({
 			aLayNm: e.aLayNm ? [...e.aLayNm] : null,
 			page: e.page,
@@ -5114,56 +5121,56 @@ ${i.replaceAll(/(<\/?ruby>)/g, "\n$1\n").replaceAll(/<(br|\/span)>/g, "<$1>\n")}
 			names: e.name ? [e.name] : null
 		});
 	}
-	#Je(e) {
-		for (let t = this.#He.length; --t >= 0;) {
-			let n = this.#He[t];
-			e(n) && (clearTimeout(n.timer), this.#He.splice(t, 1));
+	#Ye(e) {
+		for (let t = this.#Ue.length; --t >= 0;) {
+			let n = this.#Ue[t];
+			e(n) && (clearTimeout(n.timer), this.#Ue.splice(t, 1));
 		}
 	}
-	#Ye(t, n, r) {
-		let i = this.#He.filter((r) => e.#Xe(r, t, n));
-		this.#se(i.length === 0 ? void 0 : {
+	#Xe(t, n, r) {
+		let i = this.#Ue.filter((r) => e.#Ze(r, t, n));
+		this.#ce(i.length === 0 ? void 0 : {
 			kind: "fx",
 			key: new Set(i.map((e) => e.id)),
 			canskip: r,
 			bypassOnCall: !0,
-			skip: () => this.#Ze()
+			skip: () => this.#Qe()
 		});
 	}
-	static #Xe(e, t, n) {
+	static #Ze(e, t, n) {
 		return !(n && (!e.name || !n.includes(e.name)) || t && e.aLayNm && !e.aLayNm.some((e) => t.includes(e)));
 	}
-	#Ze() {
-		let e = this.#oe, t = e?.kind === "fx" ? e.key : void 0;
+	#Qe() {
+		let e = this.#se, t = e?.kind === "fx" ? e.key : void 0;
 		if (t) {
 			for (let e of t) {
-				let t = this.#He.findIndex((t) => t.id === e);
+				let t = this.#Ue.findIndex((t) => t.id === e);
 				if (t >= 0) {
-					let e = this.#He[t];
-					clearTimeout(e.timer), this.#He.splice(t, 1), this.#qe(e);
+					let e = this.#Ue[t];
+					clearTimeout(e.timer), this.#Ue.splice(t, 1), this.#Je(e);
 				}
 			}
-			this.#ue("fx", t, !1);
+			this.#de("fx", t, !1);
 		}
 	}
-	async #Qe(e) {
-		let t = e.buf === "BGM" ? "playbgm" : "playse", n = this.#Pt(t, e.fn);
+	async #$e(e) {
+		let t = e.buf === "BGM" ? "playbgm" : "playse", n = this.#Ft(t, e.fn);
 		if (!n) return;
-		e.buf === "VOICE" && (this.#$e = !0);
+		e.buf === "VOICE" && (this.#et = !0);
 		let r = this.#H.play(e.buf, n, e, (e) => {
-			this.#r?.setValNochk(`tmp:const.sn.sound.${e}.playing`, !1), e === "VOICE" && !this.#$e && this.#et();
+			this.#r?.setValNochk(`tmp:const.sn.sound.${e}.playing`, !1), e === "VOICE" && !this.#et && this.#tt();
 		});
-		this.#$e = !1, this.#r?.setValNochk(`tmp:const.sn.sound.${e.buf}.playing`, !0), await r;
+		this.#et = !1, this.#r?.setValNochk(`tmp:const.sn.sound.${e.buf}.playing`, !0), await r;
 	}
-	#$e = !1;
-	#et() {
+	#et = !1;
+	#tt() {
 		let e = this.#r;
 		if (!e?.isDuckingBgm) return;
 		e.resetVolMulTalking();
 		let t = "const.sn.sound.BGM.", n = Number(e.getVal(`save:${t}volume`) ?? 1), r = Number(e.getVal(`sys:${t}volume`) ?? 1);
 		this.#H.setVol("BGM", n * r);
 	}
-	#tt(e) {
+	#nt(e) {
 		let t;
 		try {
 			t = JSON.parse(String(e.getVal("save:const.sn.loopPlaying") ?? "{}"));
@@ -5174,7 +5181,7 @@ ${i.replaceAll(/(<\/?ruby>)/g, "\n$1\n").replaceAll(/<(br|\/span)>/g, "<$1>\n")}
 		for (let [n, r] of Object.entries(t)) {
 			if (!r) continue;
 			let t = `const.sn.sound.${n}.`, i = Number(e.getVal(`save:${t}volume`) ?? 1), a = Number(e.getVal(`sys:${t}volume`) ?? 1);
-			this.#Qe({
+			this.#$e({
 				t: "playSnd",
 				buf: n,
 				fn: r,
@@ -5190,48 +5197,48 @@ ${i.replaceAll(/(<\/?ruby>)/g, "\n$1\n").replaceAll(/<(br|\/span)>/g, "<$1>\n")}
 			}).catch(this.#i);
 		}
 	}
-	async #nt(e) {
+	async #rt(e) {
 		try {
-			await this.#Qe(e);
+			await this.#$e(e);
 		} catch (t) {
-			this.#$ = !1, this.myTrace(`[playse] エラー fn:${e.fn} ${String(t)}`, "E");
+			this.#ee = !1, this.myTrace(`[playse] エラー fn:${e.fn} ${String(t)}`, "E");
 			return;
 		}
-		this.#$ = !1, this.#Z();
+		this.#ee = !1, this.#Z();
 	}
-	#rt(e, t, n) {
-		this.#H.waitEnd(e, () => this.#ue("snd", e, !1)) ? this.#se({
+	#it(e, t, n) {
+		this.#H.waitEnd(e, () => this.#de("snd", e, !1)) ? this.#ce({
 			kind: "snd",
 			key: e,
 			canskip: t,
 			bypassOnCall: !1,
 			skip: () => {
-				this.#oe = void 0, this.#H.cancelWaitEnd(e), n && this.#H.stop(e), this.#Z();
+				this.#se = void 0, this.#H.cancelWaitEnd(e), n && this.#H.stop(e), this.#Z();
 			}
-		}) : this.#se(void 0);
+		}) : this.#ce(void 0);
 	}
-	#it = Object.create(null);
-	#at(e) {
-		this.#it[e.buf]?.tw.kill(), delete this.#it[e.buf];
+	#at = Object.create(null);
+	#ot(e) {
+		this.#at[e.buf]?.tw.kill(), delete this.#at[e.buf];
 		let t = this.#H.gainNode(e.buf), n = () => {
 			this.#H.gainNode(e.buf) === t && (this.#H.setVol(e.buf, e.volume), e.stop && this.#H.stop(e.buf));
 		};
 		if (!t || e.msec <= 0 && e.delay <= 0) {
-			n(), this.#st(e.buf);
+			n(), this.#ct(e.buf);
 			return;
 		}
 		let r = new p2(t.gain).to({ value: e.volume }, e.msec).delay(e.delay).onComplete(() => {
-			n(), this.#st(e.buf);
+			n(), this.#ct(e.buf);
 		}).start();
-		this.#it[e.buf] = {
+		this.#at[e.buf] = {
 			tw: r,
 			end: n,
 			act: e,
 			t0: performance.now()
 		};
 	}
-	#ot(e, t) {
-		let n = this.#it[e];
+	#st(e, t) {
+		let n = this.#at[e];
 		if (!n) {
 			this.#H.setVol(e, t);
 			return;
@@ -5239,36 +5246,36 @@ ${i.replaceAll(/(<\/?ruby>)/g, "\n$1\n").replaceAll(/<(br|\/span)>/g, "<$1>\n")}
 		let { act: r } = n;
 		if (r.stop) return;
 		let i = performance.now() - n.t0;
-		this.#at({
+		this.#ot({
 			...r,
 			volume: t,
 			delay: Math.max(0, r.delay - i),
 			msec: Math.max(0, r.msec - Math.max(0, i - r.delay))
 		});
 	}
-	#st(e) {
-		delete this.#it[e], this.#ue("fade", e, !0);
+	#ct(e) {
+		delete this.#at[e], this.#de("fade", e, !0);
 	}
-	#ct(e, t) {
-		this.#se(this.#it[e] ? {
+	#lt(e, t) {
+		this.#ce(this.#at[e] ? {
 			kind: "fade",
 			key: e,
 			canskip: t,
 			bypassOnCall: !1,
-			skip: () => this.#lt(e)
+			skip: () => this.#ut(e)
 		} : void 0);
 	}
-	#lt(e) {
-		let t = this.#it[e];
-		t && (t.tw.kill(), t.end()), this.#st(e);
-	}
 	#ut(e) {
+		let t = this.#at[e];
+		t && (t.tw.kill(), t.end()), this.#ct(e);
+	}
+	#dt(e) {
 		return this.#U?.querySelector(`video[data-fn="${CSS.escape(e)}"]`) ?? void 0;
 	}
-	#dt(e, t, n) {
-		let r = this.#ut(e);
+	#ft(e, t, n) {
+		let r = this.#dt(e);
 		if (r && (r.loop || r.ended)) {
-			r.ended && n && this.#ft(r), this.#Z();
+			r.ended && n && this.#pt(r), this.#Z();
 			return;
 		}
 		r?.paused && r.play().catch(() => {});
@@ -5278,22 +5285,22 @@ ${i.replaceAll(/(<\/?ruby>)/g, "\n$1\n").replaceAll(/<(br|\/span)>/g, "<$1>\n")}
 			canskip: t,
 			bypassOnCall: !1,
 			skip: () => {
-				if (this.#oe = void 0, n) {
-					let t = this.#ut(e);
-					t && this.#ft(t);
+				if (this.#se = void 0, n) {
+					let t = this.#dt(e);
+					t && this.#pt(t);
 				}
 				this.#Z();
 			}
 		};
-		this.#se(i);
+		this.#ce(i);
 		let a = !!r, o = 30, s = () => {
-			if (this.#oe !== i) return;
-			let t = this.#ut(e);
-			!t && !a && o > 0 ? (--o, requestAnimationFrame(s)) : !t || t.loop || t.ended || t.error ? (t?.ended && n && this.#ft(t), this.#ue("video", e, !1)) : (a = !0, t.paused && t.play().catch(() => {}), requestAnimationFrame(s));
+			if (this.#se !== i) return;
+			let t = this.#dt(e);
+			!t && !a && o > 0 ? (--o, requestAnimationFrame(s)) : !t || t.loop || t.ended || t.error ? (t?.ended && n && this.#pt(t), this.#de("video", e, !1)) : (a = !0, t.paused && t.play().catch(() => {}), requestAnimationFrame(s));
 		};
 		requestAnimationFrame(s);
 	}
-	#ft(e) {
+	#pt(e) {
 		if (e.pause(), Number.isFinite(e.duration)) {
 			e.currentTime = e.duration;
 			return;
@@ -5303,194 +5310,199 @@ ${i.replaceAll(/(<\/?ruby>)/g, "\n$1\n").replaceAll(/<(br|\/span)>/g, "<$1>\n")}
 			e.src === t && Number.isFinite(e.duration) && (e.currentTime = e.duration);
 		}, { once: !0 });
 	}
-	#pt = !1;
-	#mt = 0;
+	#mt = !1;
 	#ht = 0;
 	#gt = 0;
+	#_t = 0;
 	get isBusy() {
-		return this.#pt || this.#te;
+		return this.#mt || this.#ne;
 	}
-	async #_t() {
+	async #vt() {
 		let e = this.#r;
 		if (!(!e || this.#L)) {
-			if (this.#pt) ++this.#mt;
+			if (this.#mt) ++this.#ht;
 			else {
-				++this.#ht, this.#pt = !0, this.#Yt(!1), this.#_ ??= {
+				++this.#gt, this.#mt = !0, this.#Zt(!1), e.isInHalt || (this.#_ ??= {
 					...e.nowScrIdx(),
 					mark: this.#M(),
 					clearOnResume: e.clearOnResume
-				};
+				});
 				try {
 					for (;;) {
-						this.$fncs.setWait(null), this.#Mt = void 0;
-						let t;
+						this.$fncs.setWait(null), this.#Nt = void 0;
+						let t = [];
 						try {
-							t = e.step();
-						} catch (t) {
-							this.myTrace(`シナリオ解析エラー fn:${e.fn} ${String(t)}`, "ET");
+							e.step(t);
+						} catch (n) {
+							this.#Bt(t), e.isHalted && this.#$(), this.myTrace(`シナリオ解析エラー fn:${e.fn} ${String(n)}`, "ET");
 							return;
 						}
-						for (let e of t) this.#zt(e);
+						this.#Bt(t);
 						let n = t.at(-1);
 						if (n?.t === "waitTrans") {
-							this.#Se(n.canskip);
+							this.#Ce(n.canskip);
 							return;
 						}
 						if (n?.t === "wait") {
-							this.#ke(n.msec, n.canskip);
+							this.#Ae(n.msec, n.canskip);
 							return;
 						}
 						if (n?.t === "waitTsy") {
-							this.#Ve(n.tw_nm, n.canskip);
+							this.#He(n.tw_nm, n.canskip);
 							return;
 						}
 						if (n?.t === "waitFx") {
-							this.#Ye(n.aLayNm, n.names, n.canskip);
+							this.#Xe(n.aLayNm, n.names, n.canskip);
 							return;
 						}
 						if (n?.t === "waitQuake") {
-							this.#De(n.canskip);
+							this.#Oe(n.canskip);
 							return;
 						}
 						if (n?.t === "waitSnd") {
-							this.#rt(n.buf, n.canskip, n.stop);
+							this.#it(n.buf, n.canskip, n.stop);
 							return;
 						}
 						if (n?.t === "waitFade") {
-							this.#ct(n.buf, n.canskip);
+							this.#lt(n.buf, n.canskip);
 							return;
 						}
 						if (n?.t === "waitVideo") {
-							this.#dt(n.fn, n.canskip, n.stop);
+							this.#ft(n.fn, n.canskip, n.stop);
 							return;
 						}
 						if (n?.t === "playSnd" && n.join) {
-							this.#$ = !0, this.#nt(n).catch(this.#i);
+							this.#ee = !0, this.#rt(n).catch(this.#i);
 							return;
 						}
 						if (n?.t === "addFrame" || n?.t === "letFrame") {
-							this.#$ = !0, this.#bt(n).catch(this.#i);
+							this.#ee = !0, this.#xt(n).catch(this.#i);
 							return;
 						}
 						if (n?.t === "loadPlugin" || n?.t === "snapshot") {
-							this.#$ = !0, this.#Tt(n).catch(this.#i);
+							this.#ee = !0, this.#Et(n).catch(this.#i);
 							return;
 						}
 						if (n?.t === "load" || n?.t === "reloadScript") {
-							this.#$ = !0, this.#xt(n).catch(this.#i);
+							this.#ee = !0, this.#St(n).catch(this.#i);
 							return;
 						}
 						if (n?.t === "pageTo") {
-							this.#$ = !0, this.#x(n.to).catch(this.#i);
+							this.#ee = !0, this.#x(n.to).catch(this.#i);
 							return;
 						}
 						if (n?.t === "pageToPlace") {
-							this.#$ = !0, this.#x({ placeKey: n.placeKey }).catch(this.#i);
+							this.#ee = !0, this.#x({ placeKey: n.placeKey }).catch(this.#i);
 							return;
 						}
 						if (n?.t === "plgTag") {
-							this.#vt(n);
+							this.#yt(n);
 							return;
 						}
 						if (t.some((e) => e.t === "layPlg")) {
-							this.#yt(t);
+							this.#bt(t);
 							return;
 						}
 						if (n?.t !== "loadScript") {
-							this.sys.isApp && this.sys.cfg.oCfg.debug.dumpHtm && this.#m(e.fn, e.lineNum), e.atEnd ? this.myTrace(`スクリプト終端です fn:${e.fn}`, "I") : this.#Rt();
+							this.sys.isApp && this.sys.cfg.oCfg.debug.dumpHtm && this.#m(e.fn, e.lineNum), e.atEnd ? this.myTrace(`スクリプト終端です fn:${e.fn}`, "I") : this.#zt();
 							return;
 						}
 						try {
 							let t = await this.#P(n.fn);
 							e.switchScript(t, n.label, n.macro ? e.macroPos(n.macro, t) : n.idx);
-						} catch (e) {
-							this.myTrace(`[jump系] スクリプト切替エラー fn:${n.fn} ${String(e)}`, "ET");
+						} catch (t) {
+							e.abortJump(), this.#$(), this.myTrace(`[jump系] スクリプト切替エラー fn:${n.fn} ${String(t)}`, "ET");
 							return;
 						}
 					}
 				} finally {
-					this.#pt = !1, this.#mt > 0 && this.#gt !== this.#ht && (--this.#mt, this.#Z());
+					this.#mt = !1, this.#ht > 0 && this.#_t !== this.#gt && (--this.#ht, this.#Z());
 				}
 			}
 		}
 	}
-	#vt(e) {
+	#yt(e) {
 		let t = a(e.name), n;
 		if (!t) this.#Z();
 		else {
-			this.#$ = !0;
+			this.#ee = !0;
 			try {
 				n = t(e.hArg);
 			} catch (t) {
-				this.#$ = !1, this.myTrace(`[${e.name}] エラー ${String(t)}`, "ET");
+				this.#ee = !1, this.myTrace(`[${e.name}] エラー ${String(t)}`, "ET");
 				return;
 			}
-			n || (this.#$ = !1, this.#Z());
+			n || (this.#ee = !1, this.#Z());
 		}
 	}
-	#yt(e) {
-		this.#$ = !0;
+	#bt(e) {
+		this.#ee = !0;
 		let t = !1;
 		try {
 			for (let n of e) n.t === "layPlg" && (t = this.#B.lay(n.nm, this.#V(n.page), n.hArg) || t);
 		} catch (e) {
-			this.#$ = !1, this.myTrace(`[lay] エラー ${String(e)}`, "ET");
+			this.#ee = !1, this.myTrace(`[lay] エラー ${String(e)}`, "ET");
 			return;
 		}
-		t || (this.#$ = !1, this.#Z());
-	}
-	async #bt(e) {
-		try {
-			e.t === "addFrame" ? this.#kt(await this.#z.add(e.id, e.src, e.sty)) : this.#kt({ [`const.sn.frm.${e.id}.${e.var_name}`]: this.#z.get(e.id, e.var_name, e.fnc) });
-		} catch (t) {
-			this.#$ = !1, this.myTrace(`[${e.t === "addFrame" ? "add_frame" : "let_frame"}] エラー id:${e.id} ${String(t)}`, "ET");
-			return;
-		}
-		this.#$ = !1, this.#Z();
+		t || (this.#ee = !1, this.#Z());
 	}
 	async #xt(e) {
-		this.#ee = !0;
+		try {
+			e.t === "addFrame" ? this.#At(await this.#z.add(e.id, e.src, e.sty)) : this.#At({ [`const.sn.frm.${e.id}.${e.var_name}`]: this.#z.get(e.id, e.var_name, e.fnc) });
+		} catch (t) {
+			this.#ee = !1, this.myTrace(`[${e.t === "addFrame" ? "add_frame" : "let_frame"}] エラー id:${e.id} ${String(t)}`, "ET");
+			return;
+		}
+		this.#ee = !1, this.#Z();
+	}
+	async #St(e) {
+		this.#te = !0;
 		let t = this.#r;
-		if (!t) this.#ae();
+		if (!t) this.#oe();
 		else {
 			try {
 				let n = e.t === "reloadScript" ? this.#N : this.#S.getMark(e.place);
-				if (!n) throw e.t === "reloadScript" ? "[record_place]がまだ実行されていません" : `place=${String(e.place)} は存在しません`;
-				if (se(n)) {
-					this.myTrace(`[load] place=${String(e.t === "load" ? e.place : 0)} ${ce}`, "W"), this.#ae(), this.#Z();
+				if (!n) {
+					if (e.t === "load") throw `place=${String(e.place)} は存在しません`;
+					this.myTrace("[reload_script] [record_place]がまだ実行されていません", "W"), this.#oe(), this.#Z();
 					return;
 				}
-				let r = this.sys.crypto ? await this.#St(n.sPages, "load") : n.sPages;
+				if (se(n)) {
+					this.myTrace(`[load] place=${String(e.t === "load" ? e.place : 0)} ${ce}`, "W"), this.#oe(), this.#Z();
+					return;
+				}
+				let r = this.sys.crypto ? await this.#Ct(n.sPages, "load") : n.sPages;
 				if (this.#L) return;
 				if (t.restoreMarkPart({
 					...n,
 					hLayCls: e4(r)
-				}), this.$fncs.setAutowc(t.nowAutowc()), this.#tt(t), this.#wt(r), this.#B.setPageState(this.$fncs.getForeIdx(), !1), this.#B.playback(n.hPlgLay, []), this.#g.clear(), this.#_ = void 0, this.#Q = !1, e.t === "load" && e.doRec !== !1 && (this.#N = {
+				}), this.$fncs.setAutowc(t.nowAutowc()), this.#nt(t), this.#Tt(r), this.#B.setPageState(this.$fncs.getForeIdx(), !1), this.#B.playback(n.hPlgLay, []), this.#g.clear(), this.#_ = void 0, this.#Q = !1, e.t === "load" && e.doRec !== !1 && (this.#N = {
 					...n,
 					sPages: r
-				}), e.t === "load" && e.index !== void 0) {
+				}, t.noteMark()), e.t === "load" && e.index !== void 0) {
 					let n = await this.#P(e.fn || t.fn);
-					t.switchScript(n, "", e.index), this.#ae(), this.#Z();
+					t.switchScript(n, "", e.index), this.#oe(), this.#Z();
 					return;
 				}
 				let i = String(t.getVal("save:const.sn.scriptFn") ?? ""), a = Number(t.getVal("save:const.sn.scriptIdx") ?? 0);
 				if (!i) throw "再開位置（save:const.sn.scriptFn）が空です";
 				for (let t of e.t === "reloadScript" ? Object.keys(this.#n) : [i]) delete this.#n[t];
 				let o = await this.#P(i);
-				if (e.t === "load" && e.label) {
+				for (let t of e.t === "reloadScript" ? Object.keys(this.#Yt) : [i]) delete this.#Yt[t];
+				if (this.#Jt = "", e.t === "load" && e.label) {
 					t.switchScript(o, "", a);
 					let n = e.fn && e.fn !== i ? await this.#P(e.fn) : o;
-					t.callToScript(n, e.label, !1);
+					t.callToScript(n, e.label, !1, !1);
 				} else t.switchScript(o, "", a);
-			} catch (t) {
-				this.#ae(), this.myTrace(`[${e.t === "reloadScript" ? "reload_script" : "load"}] ${String(t)}`, "ET");
+			} catch (n) {
+				this.#oe(), t.halt(), this.#$(), this.myTrace(`[${e.t === "reloadScript" ? "reload_script" : "load"}] ${String(n)}`, "ET");
 				return;
 			}
-			this.#ae(), this.#Z();
+			this.#oe(), this.#Z();
 		}
 	}
-	async #St(e, t, n = !1) {
-		let r = JSON.parse(e), i = [], a = (e, n, r) => i.push(this.#Lt(t, n, this.#It(this.#Nt(e, n))).then(r));
+	async #Ct(e, t, n = !1) {
+		let r = JSON.parse(e), i = [], a = (e, n, r) => i.push(this.#Rt(t, n, this.#Lt(this.#Pt(e, n))).then(r));
 		for (let e of r.aPage.flat()) if (T(e)) {
 			e.fn && !(n && e.src) && a("lay", e.fn, (t) => {
 				e.src = t;
@@ -5521,32 +5533,32 @@ ${i.replaceAll(/(<\/?ruby>)/g, "\n$1\n").replaceAll(/<(br|\/span)>/g, "<$1>\n")}
 		}
 		return JSON.stringify(r);
 	}
-	#Ct = 0;
-	#wt(e) {
-		++this.#Ct, this.#oe?.kind === "snd" && this.#H.cancelWaitEnd(String(this.#oe.key)), this.#oe = void 0, clearTimeout(this.#Oe), clearTimeout(this.#_e), this.#_e = void 0, this.#ve = !1, clearTimeout(this.#Ce), this.#Ce = void 0, this.#we = !1, this.#Re(null, "both"), this.#ze(), this.#Je(() => !0), this.$fncs.replace(e);
+	#wt = 0;
+	#Tt(e) {
+		++this.#wt, this.#se?.kind === "snd" && this.#H.cancelWaitEnd(String(this.#se.key)), this.#se = void 0, clearTimeout(this.#ke), clearTimeout(this.#ve), this.#ve = void 0, this.#ye = !1, clearTimeout(this.#we), this.#we = void 0, this.#Te = !1, this.#ze(null, "both"), this.#Be(), this.#Ye(() => !0), this.$fncs.replace(e);
 	}
-	async #Tt(e) {
+	async #Et(e) {
 		try {
-			e.t === "loadPlugin" ? await this.#Et(e.fn) : await this.#Dt(e);
+			e.t === "loadPlugin" ? await this.#Dt(e.fn) : await this.#Ot(e);
 		} catch (t) {
 			this.myTrace(`[${e.t === "loadPlugin" ? "loadplugin" : "snapshot"}] ${String(t)}`, "E");
 		}
-		this.#$ = !1, this.#Z();
+		this.#ee = !1, this.#Z();
 	}
-	async #Et(e) {
+	async #Dt(e) {
 		let t = await this.sys.fetch(e);
 		if (!t.ok) throw `cssが取得できません fn:${e}`;
 		let n = document.createElement("style");
 		n.textContent = await t.text(), document.head.appendChild(n);
 	}
-	async #Dt(e) {
+	async #Ot(e) {
 		let t = this.#U;
 		if (!t) throw "ステージがまだ表示されていません";
 		let n = e.fn.startsWith(d), r = n ? e.fn : C(e.fn || "snapshot"), i = x(r), { stageW: a, stageH: o } = u, s = e.width || a, c = e.height || o, l = "";
 		if (e.aLayNm === null && e.page === "fore" && e.b_color === void 0) {
 			this.#z.hideAll();
 			try {
-				l = await this.sys.capturePage(this.#Ot(t), s, c, i);
+				l = await this.sys.capturePage(this.#kt(t), s, c, i);
 			} finally {
 				this.#z.restoreAll();
 			}
@@ -5565,7 +5577,7 @@ ${i.replaceAll(/(<\/?ruby>)/g, "\n$1\n").replaceAll(/<(br|\/span)>/g, "<$1>\n")}
 		});
 		n ? this.#S.putFile(r, f) : await this.sys.savePic(r, f) || b(r, f);
 	}
-	#Ot(e) {
+	#kt(e) {
 		let t = e.getBoundingClientRect();
 		return {
 			x: Math.round(t.x),
@@ -5574,16 +5586,16 @@ ${i.replaceAll(/(<\/?ruby>)/g, "\n$1\n").replaceAll(/<(br|\/span)>/g, "<$1>\n")}
 			height: Math.round(t.height)
 		};
 	}
-	#kt(e) {
+	#At(e) {
 		for (let [t, n] of Object.entries(e)) this.#r?.setValNochk(t, n);
 	}
-	#At = Object.create(null);
-	#jt(e) {
+	#jt = Object.create(null);
+	#Mt(e) {
 		let t = e === "l" ? "breakline" : "breakpage";
-		return this.#At[e] ??= this.sys.cfg.matchPath(`^${t}$`, f.SP_GSM).length > 0 ? this.sys.cfg.searchPath(t, f.SP_GSM) : "";
+		return this.#jt[e] ??= this.sys.cfg.matchPath(`^${t}$`, f.SP_GSM).length > 0 ? this.sys.cfg.searchPath(t, f.SP_GSM) : "";
 	}
-	#Mt;
-	#Nt(e, t) {
+	#Nt;
+	#Pt(e, t) {
 		if (!t) return "";
 		if (t.startsWith("userdata:/")) return this.#S.getFile(t) || (this.myTrace(`[${e}] 保存された画像がありません fn:${t}`, "E"), "");
 		try {
@@ -5592,7 +5604,7 @@ ${i.replaceAll(/(<\/?ruby>)/g, "\n$1\n").replaceAll(/<(br|\/span)>/g, "<$1>\n")}
 			return this.myTrace(`[${e}] 画像が見つかりません fn:${t} ${String(n)}`, "E"), "";
 		}
 	}
-	#Pt(e, t) {
+	#Ft(e, t) {
 		if (!t) return "";
 		try {
 			return this.sys.cfg.searchPath(t, f.SOUND);
@@ -5600,19 +5612,19 @@ ${i.replaceAll(/(<\/?ruby>)/g, "\n$1\n").replaceAll(/<(br|\/span)>/g, "<$1>\n")}
 			return this.myTrace(`[${e}] 音声ファイルが見つかりません fn:${t} ${String(n)}`, "E"), "";
 		}
 	}
-	#Ft = /* @__PURE__ */ new Map();
-	#It(e) {
+	#It = /* @__PURE__ */ new Map();
+	#Lt(e) {
 		if (e.startsWith("data:") || e.startsWith("blob:")) return Promise.resolve(e);
-		let t = this.#Ft.get(e);
-		return t || (t = h(e, this.sys.crypto, this.sys.fetch, (e) => this.sys.decAB(e)), this.#Ft.set(e, t), t.catch(() => this.#Ft.delete(e))), t;
+		let t = this.#It.get(e);
+		return t || (t = h(e, this.sys.crypto, this.sys.fetch, (e) => this.sys.decAB(e)), this.#It.set(e, t), t.catch(() => this.#It.delete(e))), t;
 	}
-	#Lt(e, t, n) {
+	#Rt(e, t, n) {
 		return n.catch((n) => (this.myTrace(`[${e}] 画像を復号できません fn:${t} ${String(n)}`, "E"), ""));
 	}
 	resolveRuleSrc(e) {
-		return this.#It(e);
+		return this.#Lt(e);
 	}
-	#Rt() {
+	#zt() {
 		let e = this.#r;
 		if (e) for (let t of new Set(e.peekUpcomingPicFn())) {
 			let e;
@@ -5621,10 +5633,17 @@ ${i.replaceAll(/(<\/?ruby>)/g, "\n$1\n").replaceAll(/<(br|\/span)>/g, "<$1>\n")}
 			} catch {
 				continue;
 			}
-			this.sys.crypto ? this.#It(e).catch(() => {}) : new Image().src = e;
+			this.sys.crypto ? this.#Lt(e).catch(() => {}) : new Image().src = e;
 		}
 	}
-	#zt(t) {
+	#Bt(e) {
+		for (let t of e) try {
+			this.#Vt(t);
+		} catch (e) {
+			this.#i(e);
+		}
+	}
+	#Vt(t) {
 		switch (t.t) {
 			case "addLay":
 				switch (t.cls) {
@@ -5658,8 +5677,8 @@ ${i.replaceAll(/(<\/?ruby>)/g, "\n$1\n").replaceAll(/<(br|\/span)>/g, "<$1>\n")}
 				}
 				break;
 			case "chgPic": {
-				let e = this.#Nt("lay", t.fn), { isSheet: n, isMovie: r } = _2(e), i = t.aFace?.map((e) => {
-					let t = this.#Nt("add_face", e.fn);
+				let e = this.#Pt("lay", t.fn), { isSheet: n, isMovie: r } = _2(e), i = t.aFace?.map((e) => {
+					let t = this.#Pt("add_face", e.fn);
 					return {
 						...e,
 						src: t,
@@ -5690,9 +5709,9 @@ ${i.replaceAll(/(<\/?ruby>)/g, "\n$1\n").replaceAll(/<(br|\/span)>/g, "<$1>\n")}
 						src: ""
 					})) }
 				});
-				let a = (e, t) => this.#Lt("lay", e, this.#It(t)), o = this.#Ct;
+				let a = (e, t) => this.#Rt("lay", e, this.#Lt(t)), o = this.#wt;
 				Promise.all([a(t.fn, e), ...i?.map((e) => a(e.fn, e.src)) ?? []]).then(([e, ...n]) => {
-					o === this.#Ct && this.$fncs.fillPic({
+					o === this.#wt && this.$fncs.fillPic({
 						nm: t.nm,
 						fn: t.fn,
 						src: e,
@@ -5722,7 +5741,7 @@ ${i.replaceAll(/(<\/?ruby>)/g, "\n$1\n").replaceAll(/<(br|\/span)>/g, "<$1>\n")}
 					});
 					break;
 				}
-				let e = this.#Nt("lay b_pic", t.fn);
+				let e = this.#Pt("lay b_pic", t.fn);
 				if (!this.sys.crypto) {
 					this.$fncs.chgBPic({
 						nm: t.nm,
@@ -5738,9 +5757,9 @@ ${i.replaceAll(/(<\/?ruby>)/g, "\n$1\n").replaceAll(/<(br|\/span)>/g, "<$1>\n")}
 					fn: t.fn,
 					src: ""
 				});
-				let n = this.#Ct;
-				this.#Lt("lay b_pic", t.fn, this.#It(e)).then((e) => {
-					n === this.#Ct && this.$fncs.fillBPic({
+				let n = this.#wt;
+				this.#Rt("lay b_pic", t.fn, this.#Lt(e)).then((e) => {
+					n === this.#wt && this.$fncs.fillBPic({
 						nm: t.nm,
 						fn: t.fn,
 						src: e
@@ -5755,24 +5774,24 @@ ${i.replaceAll(/(<\/?ruby>)/g, "\n$1\n").replaceAll(/<(br|\/span)>/g, "<$1>\n")}
 				});
 				break;
 			case "finishTrans":
-				this.#xe(!0);
+				this.#Se(!0);
 				break;
 			case "trans": {
-				this.#xe(!0);
+				this.#Se(!0);
 				let e = this.$fncs.getForeIdx();
 				this.$fncs.startTrans({
 					aLayNm: t.aLayNm,
 					time: t.time,
-					...t.rule ? { ruleSrc: this.#Nt("trans", t.rule) } : {},
+					...t.rule ? { ruleSrc: this.#Pt("trans", t.rule) } : {},
 					...t.vague === void 0 ? {} : { vague: t.vague },
 					...t.glsl === void 0 ? {} : { glslSrc: t.glsl }
-				}), t.time <= 0 && this.#B.finishTrans(t.aLayNm, e, []), this.#be(t.time, t.aLayNm);
+				}), t.time <= 0 && this.#B.finishTrans(t.aLayNm, e, []), this.#xe(t.time, t.aLayNm);
 				break;
 			}
 			case "chgStr":
 				{
 					let e = en(t.str);
-					for (let t of e) t.pic && (t.src = this.#Nt("graph", t.pic));
+					for (let t of e) t.pic && (t.src = this.#Pt("graph", t.pic));
 					this.$fncs.chgStr({
 						nm: t.nm,
 						page: t.page,
@@ -5783,7 +5802,7 @@ ${i.replaceAll(/(<\/?ruby>)/g, "\n$1\n").replaceAll(/<(br|\/span)>/g, "<$1>\n")}
 				}
 				break;
 			case "addBtn": {
-				let e = t.sty?.pic ? this.#Nt("button pic", t.sty.pic) : void 0, n = t.sty?.b_pic ? this.#Nt("button b_pic", t.sty.b_pic) : void 0, r = this.sys.crypto && (e ?? n) !== void 0, i = t.sty && {
+				let e = t.sty?.pic ? this.#Pt("button pic", t.sty.pic) : void 0, n = t.sty?.b_pic ? this.#Pt("button b_pic", t.sty.b_pic) : void 0, r = this.sys.crypto && (e ?? n) !== void 0, i = t.sty && {
 					...t.sty,
 					...e === void 0 ? {} : { src: r ? "" : e },
 					...n === void 0 ? {} : { b_src: r ? "" : n }
@@ -5800,9 +5819,9 @@ ${i.replaceAll(/(<\/?ruby>)/g, "\n$1\n").replaceAll(/<(br|\/span)>/g, "<$1>\n")}
 					...i === void 0 ? {} : { sty: i }
 				});
 				if (r) {
-					let r = this.#Ct;
-					Promise.all([e === void 0 ? void 0 : this.#Lt("button pic", t.sty?.pic ?? "", this.#It(e)), n === void 0 ? void 0 : this.#Lt("button b_pic", t.sty?.b_pic ?? "", this.#It(n))]).then(([e, n]) => {
-						r === this.#Ct && this.$fncs.fillBtnPic({
+					let r = this.#wt;
+					Promise.all([e === void 0 ? void 0 : this.#Rt("button pic", t.sty?.pic ?? "", this.#Lt(e)), n === void 0 ? void 0 : this.#Rt("button b_pic", t.sty?.b_pic ?? "", this.#Lt(n))]).then(([e, n]) => {
+						r === this.#wt && this.$fncs.fillBtnPic({
 							layerNm: t.layerNm,
 							nm: a,
 							...t.sty?.pic !== void 0 && e !== void 0 ? {
@@ -5840,13 +5859,13 @@ ${i.replaceAll(/(<\/?ruby>)/g, "\n$1\n").replaceAll(/<(br|\/span)>/g, "<$1>\n")}
 				});
 				break;
 			case "clearLay":
-				this.#Re(t.aLayNm, t.page), this.#Je((n) => (t.page === "both" || n.page === "both" || n.page === t.page) && e.#Xe(n, t.aLayNm, null)), this.$fncs.clearLay({
+				this.#ze(t.aLayNm, t.page), this.#Ye((n) => (t.page === "both" || n.page === "both" || n.page === t.page) && e.#Ze(n, t.aLayNm, null)), this.$fncs.clearLay({
 					aLayNm: t.aLayNm,
 					page: t.page
 				}), this.#B.clearLay(t.aLayNm, t.page, this.$fncs.getForeIdx());
 				break;
 			case "clearTxtLay":
-				this.#Re([t.nm], t.page), this.$fncs.clearTxtLay({
+				this.#ze([t.nm], t.page), this.$fncs.clearTxtLay({
 					nm: t.nm,
 					page: t.page,
 					clearFilter: t.clearFilter
@@ -5886,10 +5905,10 @@ ${i.replaceAll(/(<\/?ruby>)/g, "\n$1\n").replaceAll(/<(br|\/span)>/g, "<$1>\n")}
 						page: t.page,
 						mode: "add",
 						fx: t.fx
-					}), this.#We(t);
+					}), this.#Ge(t);
 					break;
 				}
-				let e = this.#Nt("add_fx", t.fx.tex);
+				let e = this.#Pt("add_fx", t.fx.tex);
 				if (!this.sys.crypto) {
 					this.$fncs.chgFx({
 						aLayNm: t.aLayNm,
@@ -5899,7 +5918,7 @@ ${i.replaceAll(/(<\/?ruby>)/g, "\n$1\n").replaceAll(/<(br|\/span)>/g, "<$1>\n")}
 							...t.fx,
 							texSrc: e
 						}
-					}), this.#We(t);
+					}), this.#Ge(t);
 					break;
 				}
 				this.$fncs.chgFx({
@@ -5907,9 +5926,9 @@ ${i.replaceAll(/(<\/?ruby>)/g, "\n$1\n").replaceAll(/<(br|\/span)>/g, "<$1>\n")}
 					page: t.page,
 					mode: "add",
 					fx: t.fx
-				}), this.#We(t);
+				}), this.#Ge(t);
 				let { tex: n } = t.fx;
-				this.#Lt("add_fx", n, this.#It(e)).then((e) => this.$fncs.fillFxTex(n, e));
+				this.#Rt("add_fx", n, this.#Lt(e)).then((e) => this.$fncs.fillFxTex(n, e));
 				break;
 			}
 			case "clearFx":
@@ -5918,7 +5937,7 @@ ${i.replaceAll(/(<\/?ruby>)/g, "\n$1\n").replaceAll(/<(br|\/span)>/g, "<$1>\n")}
 					page: t.page,
 					mode: "clear",
 					names: t.names
-				}), this.#Je((n) => (t.page === "both" || n.page === "both" || n.page === t.page) && e.#Xe(n, t.aLayNm, t.names));
+				}), this.#Ye((n) => (t.page === "both" || n.page === "both" || n.page === t.page) && e.#Ze(n, t.aLayNm, t.names));
 				break;
 			case "enableFx":
 				this.$fncs.chgFx({
@@ -5928,7 +5947,7 @@ ${i.replaceAll(/(<\/?ruby>)/g, "\n$1\n").replaceAll(/<(br|\/span)>/g, "<$1>\n")}
 					names: t.names,
 					...t.index === null ? {} : { index: t.index },
 					enabled: t.enabled
-				}), this.#Ge((n) => e.#Xe(n, t.aLayNm, t.names), !t.enabled);
+				}), this.#Ke((n) => e.#Ze(n, t.aLayNm, t.names), !t.enabled);
 				break;
 			case "moveLay":
 				this.$fncs.moveLay({
@@ -5945,27 +5964,27 @@ ${i.replaceAll(/(<\/?ruby>)/g, "\n$1\n").replaceAll(/<(br|\/span)>/g, "<$1>\n")}
 				});
 				break;
 			case "tsy":
-				this.#Me(t);
-				break;
-			case "tsyFrame":
 				this.#Ne(t);
 				break;
+			case "tsyFrame":
+				this.#Pe(t);
+				break;
 			case "quake":
-				this.#Te(t);
+				this.#Ee(t);
 				break;
 			case "stopQuake":
-				this.#Ee();
+				this.#De();
 				break;
 			case "stopTsy":
-				this.#Le(t.tw_nm);
+				this.#Re(t.tw_nm);
 				break;
 			case "pauseTsy": {
-				let e = this.#je[t.tw_nm]?.tw;
+				let e = this.#Me[t.tw_nm]?.tw;
 				t.paused ? e?.pause() : e?.resume();
 				break;
 			}
 			case "playSnd":
-				t.join || this.#Qe(t).catch(this.#i);
+				t.join || this.#$e(t).catch(this.#i);
 				break;
 			case "stopSnd":
 				this.#H.stop(t.buf);
@@ -5974,16 +5993,16 @@ ${i.replaceAll(/(<\/?ruby>)/g, "\n$1\n").replaceAll(/<(br|\/span)>/g, "<$1>\n")}
 				this.#H.stopAll();
 				break;
 			case "xchgBufSnd":
-				this.#lt(t.buf), this.#lt(t.buf2), this.#H.xchgBuf(t.buf, t.buf2);
+				this.#ut(t.buf), this.#ut(t.buf2), this.#H.xchgBuf(t.buf, t.buf2);
 				break;
 			case "duckBgm":
 				this.#H.setVol("BGM", t.volume);
 				break;
 			case "volumeSnd":
-				this.#ot(t.buf, t.volume);
+				this.#st(t.buf, t.volume);
 				break;
 			case "fadeSnd":
-				this.#at(t);
+				this.#ot(t);
 				break;
 			case "title":
 				this.$fncs.addTitle(t.text);
@@ -5995,7 +6014,7 @@ ${i.replaceAll(/(<\/?ruby>)/g, "\n$1\n").replaceAll(/<(br|\/span)>/g, "<$1>\n")}
 				this.navigateTo(t.url);
 				break;
 			case "loadPlugin":
-				t.join || this.#Et(t.fn).catch(this.#i);
+				t.join || this.#Dt(t.fn).catch(this.#i);
 				break;
 			case "recordPlace":
 				this.#N = this.#M({}, t.part);
@@ -6004,7 +6023,7 @@ ${i.replaceAll(/(<\/?ruby>)/g, "\n$1\n").replaceAll(/<(br|\/span)>/g, "<$1>\n")}
 				this.#A(), this.#S.setMark(t.place, {
 					...this.#N ?? this.#M({}, t.part),
 					json: t.json
-				}, !this.#me);
+				}, !this.#he);
 				break;
 			case "copyBookmark":
 				{
@@ -6014,7 +6033,7 @@ ${i.replaceAll(/(<\/?ruby>)/g, "\n$1\n").replaceAll(/<(br|\/span)>/g, "<$1>\n")}
 						break;
 					}
 					try {
-						this.#S.copyMark(t.from, t.to, !this.#me);
+						this.#S.copyMark(t.from, t.to, !this.#he);
 					} catch (e) {
 						this.myTrace(`[copybookmark] ${String(e)}`, "ET");
 					}
@@ -6029,7 +6048,7 @@ ${i.replaceAll(/(<\/?ruby>)/g, "\n$1\n").replaceAll(/<(br|\/span)>/g, "<$1>\n")}
 				}).catch((e) => this.myTrace(`[export] ${String(e)}`, "E"));
 				break;
 			case "importData":
-				this.#S.import(() => this.#re()).then((e) => {
+				this.#S.import(() => this.#ie()).then((e) => {
 					let t = this.#r;
 					if (!t) return;
 					let n = [
@@ -6040,10 +6059,10 @@ ${i.replaceAll(/(<\/?ruby>)/g, "\n$1\n").replaceAll(/<(br|\/span)>/g, "<$1>\n")}
 					].map((e) => `sys:const.sn.nativeWindow.${e}`).map((e) => [e, t.getVal(e)]);
 					t.setSys(e.sys), t.setKidoku(e.kidoku);
 					for (let [e, r] of n) typeof r == "number" && t.setValNochk(e, r);
-					this.#O(t), this.#k(), this.#T(t), this.#te = !1;
+					this.#O(t), this.#k(), this.#T(t), this.#ne = !1;
 					let r = t.getEvent("sn:imported");
-					this.#d("sn:imported") && !r?.url && (this.#ne = void 0);
-				}).catch((e) => this.myTrace(`[import] ${String(e)}`, "E")).finally(() => this.#ie());
+					this.#d("sn:imported") && !r?.url && (this.#re = void 0);
+				}).catch((e) => this.myTrace(`[import] ${String(e)}`, "E")).finally(() => this.#ae());
 				break;
 			case "fullScrKey":
 				this.#G.add(t.key);
@@ -6057,7 +6076,7 @@ ${i.replaceAll(/(<\/?ruby>)/g, "\n$1\n").replaceAll(/<(br|\/span)>/g, "<$1>\n")}
 				break;
 			}
 			case "frame":
-				this.#kt(this.#z.frame(t.id, t.sty, t.order, t.disabled));
+				this.#At(this.#z.frame(t.id, t.sty, t.order, t.disabled));
 				break;
 			case "setFrame":
 				this.#z.set(t.id, t.var_name, t.text);
@@ -6073,13 +6092,13 @@ ${i.replaceAll(/(<\/?ruby>)/g, "\n$1\n").replaceAll(/<(br|\/span)>/g, "<$1>\n")}
 						"text",
 						"textarea"
 					].includes(a);
-					if (s && clearTimeout(i[t.key]), s && (this.#J || this.#te || this.#ce > 0 || this.#oe && !this.hasEvent(t.key))) {
-						let a = this.#Ct;
+					if (s && clearTimeout(i[t.key]), s && (this.#J || this.#ne || this.#le > 0 || this.#se && !this.hasEvent(t.key))) {
+						let a = this.#wt;
 						i[t.key] = setTimeout(() => {
-							a === this.#Ct && !r.disabled && e(n, r);
+							a === this.#wt && !r.disabled && e(n, r);
 						}, 100);
 					} else if (a !== "radio" || o) {
-						if (!this.#J && !this.#te && this.hasEvent(t.key)) for (let [e, t] of Object.entries(n.dataset)) this.#r?.setValNochk(`sn.event.domdata.${e}`, t ?? "");
+						if (!this.#J && !this.#ne && this.hasEvent(t.key)) for (let [e, t] of Object.entries(n.dataset)) this.#r?.setValNochk(`sn.event.domdata.${e}`, t ?? "");
 						this.fireEvent(t.key);
 					}
 				}, n = this.#z.resvDom(t.rawKey, t.key, t.del, t.needErr, (n, r, i) => {
@@ -6126,24 +6145,24 @@ ${i.replaceAll(/(<\/?ruby>)/g, "\n$1\n").replaceAll(/<(br|\/span)>/g, "<$1>\n")}
 				this.#v = t.aKey;
 				break;
 			case "trace":
-				this.#Vt({ text: t.text });
+				this.#Ut({ text: t.text });
 				break;
 			case "log":
-				this.#Ut({ text: t.text }, t.fn, t.lineNum);
+				this.#Gt({ text: t.text }, t.fn, t.lineNum);
 				break;
 			case "dumpScript":
-				this.#Jt(t.setFnc, t.breakFnc, t.needErr);
+				this.#Xt(t.setFnc, t.breakFnc, t.needErr);
 				break;
 			case "stop": {
 				let e = this.#_;
-				if (this.#_ = void 0, e && (this.#g.push(e.fn, e.idx, e.mark, e.clearOnResume), this.#r?.setPageLogKey(`${String(e.idx)}:${e.fn}`)), this.#y = !1, this.#b(), t.kind === "waitclick") this.$fncs.setWait({
+				if (this.#_ = void 0, e && !this.#r?.isInHalt && (this.#g.push(e.fn, e.idx, e.mark, e.clearOnResume), this.#r?.setPageLogKey(`${String(e.idx)}:${e.fn}`)), this.#y = !1, this.#b(), t.kind === "waitclick") this.$fncs.setWait({
 					nm: t.nm,
 					kind: t.kind,
 					...t.mark,
 					...t.noMark ? { noMark: !0 } : {}
 				});
 				else if (t.kind === "l" || t.kind === "p") {
-					let e = t.kind, n = this.#jt(e);
+					let e = t.kind, n = this.#Mt(e);
 					!n || !this.sys.crypto ? this.$fncs.setWait({
 						nm: t.nm,
 						kind: e,
@@ -6155,8 +6174,8 @@ ${i.replaceAll(/(<\/?ruby>)/g, "\n$1\n").replaceAll(/<(br|\/span)>/g, "<$1>\n")}
 						kind: e,
 						...t.mark,
 						...t.noMark ? { noMark: !0 } : {}
-					}), this.#Mt = t.nm, this.#Lt(e, n, this.#It(n)).then((n) => {
-						this.#Mt === t.nm && this.$fncs.setWait({
+					}), this.#Nt = t.nm, this.#Rt(e, n, this.#Lt(n)).then((n) => {
+						this.#Nt === t.nm && this.$fncs.setWait({
 							nm: t.nm,
 							kind: e,
 							src: n,
@@ -6165,11 +6184,11 @@ ${i.replaceAll(/(<\/?ruby>)/g, "\n$1\n").replaceAll(/<(br|\/span)>/g, "<$1>\n")}
 						});
 					}));
 				}
-				this.#Q = t.kind === "s", this.#Q && (this.#mt = 0), t.resume ? this.#he(t.resume.mode, t.resume.msec) : (this.#pe = !1, this.$fncs.setSkipping(!1)), this.#k(), this.$fncs.setBackAlpha(Number(this.#r?.getVal("sys:TextLayer.Back.Alpha") ?? 1)), this.$fncs.setNextChHint(this.#r?.peekNextDisplayChar()), this.$fncs.setBtnFont(String(this.#r?.getVal("tmp:sn.button.fontFamily") ?? "") || "'Hiragino Sans', 'Hiragino Kaku Gothic ProN', '游ゴシック Medium', meiryo, sans-serif"), this.#r && this.$fncs.setChWait(this.#r.chWait), this.#Yt(!0);
+				this.#Q = t.kind === "s", this.#Q && (this.#ht = 0), t.resume ? this.#ge(t.resume.mode, t.resume.msec) : (this.#me = !1, this.$fncs.setSkipping(!1)), this.#k(), this.$fncs.setBackAlpha(Number(this.#r?.getVal("sys:TextLayer.Back.Alpha") ?? 1)), this.$fncs.setNextChHint(this.#r?.peekNextDisplayChar()), this.$fncs.setBtnFont(String(this.#r?.getVal("tmp:sn.button.fontFamily") ?? "") || "'Hiragino Sans', 'Hiragino Kaku Gothic ProN', '游ゴシック Medium', meiryo, sans-serif"), this.#r && this.$fncs.setChWait(this.#r.chWait), this.#Zt(!0);
 			}
 		}
 	}
-	async #Bt(e) {
+	async #Ht(e) {
 		try {
 			let t = this.sys.cfg.searchPath(e, f.SCRIPT), n = "";
 			try {
@@ -6190,41 +6209,41 @@ ${i.replaceAll(/(<\/?ruby>)/g, "\n$1\n").replaceAll(/<(br|\/span)>/g, "<$1>\n")}
 			throw this.myTrace(`[load] スクリプト読込に失敗しました fn:${e} ${String(t)}`, "ET"), t;
 		}
 	}
-	#Vt(e) {
+	#Ut(e) {
 		return this.myTrace(e.text || `(text is ${String(e.text)})`, "I"), !1;
 	}
-	#Ht = !0;
-	#Ut(e, t, n) {
+	#Wt = !0;
+	#Gt(e, t, n) {
 		let r = "";
-		this.#Ht && (this.#Ht = !1, r = `== ${u.plat_desc} ==
+		this.#Wt && (this.#Wt = !1, r = `== ${u.plat_desc} ==
 `);
 		let i = e.text || `(text is ${String(e.text)})`;
 		return this.sys.appendFile(this.sys.path_downloads + "log.txt", `${r}--- ${l("-", "_", "")} [fn:${t} line:${String(n)}] prj:${this.sys.arg.cur}
 ${i}
 `), !1;
 	}
-	#Wt;
-	#Gt;
-	#Kt = "";
-	#qt = Object.create(null);
-	#Jt(e, t, n) {
+	#Kt;
+	#qt;
+	#Jt = "";
+	#Yt = Object.create(null);
+	#Xt(e, t, n) {
 		let r = globalThis, i = r[e];
 		if (typeof i != "function") n && this.myTrace(`[dump_script] globalThis に関数 ${e} が見つかりません`, "ET");
 		else {
-			if (this.#Wt = i, t) {
+			if (this.#Kt = i, t) {
 				let e = r[t];
-				typeof e == "function" ? this.#Gt = e : n && this.myTrace(`[dump_script] globalThis に関数 ${t} が見つかりません`, "ET");
+				typeof e == "function" ? this.#qt = e : n && this.myTrace(`[dump_script] globalThis に関数 ${t} が見つかりません`, "ET");
 			}
-			this.#Yt(!0);
+			this.#Zt(!0);
 		}
 	}
-	#Yt(e) {
+	#Zt(e) {
 		let t = this.#r;
-		if (!this.#Wt || !t) return;
+		if (!this.#Kt || !t) return;
 		let n = t.lineNum;
 		if (!Number.isFinite(n)) return;
 		let r = t.fn;
-		r !== this.#Kt && (this.#Kt = r, this.#Wt(this.#qt[r] ??= this.#n[r]?.aToken.join("") ?? "")), this.#Gt?.(n, t.colNum, e);
+		r !== this.#Jt && (this.#Jt = r, this.#Kt(this.#Yt[r] ??= this.#n[r]?.aToken.join("") ?? "")), this.#qt?.(n, t.colNum, e);
 	}
 	myTrace = (e, t = "E") => {
 		let n;

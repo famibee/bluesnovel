@@ -10242,7 +10242,7 @@ function _3({ text: e, label: t, call: n, fn: r, arg: i, url: a, sty: o, enabled
 		tabIndex: f ? 0 : -1,
 		onClick: N,
 		onKeyDown: (e) => {
-			(e.key === "Enter" || e.key === " ") && (e.stopPropagation(), e.preventDefault(), !f || e.repeat && a || (f3.hide(), g.current = !1, j("clickse", "clicksebuf"), M()));
+			e.key !== "Enter" && e.key !== " " || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || (e.stopPropagation(), e.preventDefault(), !f || e.repeat && a || (f3.hide(), g.current = !1, j("clickse", "clicksebuf"), M()));
 		},
 		onAuxClick: (e) => e.stopPropagation(),
 		onMouseEnter: () => {
@@ -10510,7 +10510,7 @@ function t6({ cmn: { styChild: e, isDesignMode: t }, sty: n, nm: r, isFore: i, s
 		};
 	}, [gn]);
 	let ir = (e) => {
-		(e.key === "Enter" || e.key === " ") && (e.stopPropagation(), e.preventDefault(), nr.current?.dispatchEvent(new MouseEvent("click", { bubbles: !0 })));
+		e.key !== "Enter" && e.key !== " " || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || (e.stopPropagation(), e.preventDefault(), nr.current?.dispatchEvent(new MouseEvent("click", { bubbles: !0 })));
 	}, ar = {
 		...he?.width === void 0 ? {} : { width: `${String(he.width)}px` },
 		...he?.height === void 0 ? {} : { height: `${String(he.height)}px` },

@@ -70,9 +70,9 @@ const dumpBreak: {ln: number; col: number; goto: boolean}[] = [];
 globalThis.set_ed = (txt: string)=> {dumpSet.push(txt)};
 globalThis.break_ed = (ln: number, col: number, goto: boolean)=> {dumpBreak.push({ln, col, goto})};
 
-// ?prj=plg だけ本家互換プラグイン機構（SysBase.#initPlg()/addLayCls）の疎通確認用ダミープラグインを注入
+// ?prj=plg と ?prj=halt だけ本家互換プラグイン機構（SysBase.#initPlg()/addLayCls）の疎通確認用ダミープラグインを注入
 const hPlg = isCrypto ? {snsys_pre: await import('./snsys_pre')}
-	: prj === 'plg' ? {dmyPlg: await import('./dmyPlg')}
+	: prj === 'plg' || prj === 'halt' ? {dmyPlg: await import('./dmyPlg')}
 	: {};
 const sys = new SysWeb(hPlg, {cur: `/test/e2e/app/prj_${prj}/`, crypto: isCrypto, dip: ''});
 

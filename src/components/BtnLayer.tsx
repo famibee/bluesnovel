@@ -400,7 +400,8 @@ export default function BtnLayer({text, label, call, fn, arg, url, sty, enabled,
 	// フォーカス中のEnter／Spaceで押下扱い（キーボードだけで操作できるように）。
 	//	マウスクリックと同じ「押された」動作なのでclickseも鳴らす
 	const onKeyDown = (e: KeyboardEvent)=> {
-		if (e.key !== 'Enter' && e.key !== ' ') return;
+		// 修飾キー付き（alt+enter等）は[event]の予約へ届ける（本家 Reading.fire() の key === 'enter'）
+		if (e.key !== 'Enter' && e.key !== ' ' || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
 
 		e.stopPropagation();
 		e.preventDefault();

@@ -10,6 +10,7 @@
 
 [toggle_full_screen key=w]
 [event key=alt+enter label=*modkey]
+[event key=b label=*btn]
 
 [title text=さいしょ]
 はじめ[l]
@@ -21,3 +22,12 @@
 
 *modkey
 [er]しゅうしょくキー[s]
+
+*btn
+[er]
+[button page=fore text=BTN label=*pushed left=0 top=200]
+[event key=alt+enter label=*modkey]
+ボタン[s]
+
+*pushed
+[er]押された[s]

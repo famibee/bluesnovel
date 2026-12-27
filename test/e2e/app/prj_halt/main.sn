@@ -1,0 +1,120 @@
+; ***** 飛び先の誤りで停止することの検査用シナリオ（halt.e2e.ts が使用）*****
+[add_lay layer=base class=grp]
+[add_lay layer=mes class=txt]
+[current layer=mes]
+[event key=q label=*same global=true]
+[event key=w label=*other global=true]
+[event key=e label=*load global=true]
+[event key=c label=*sub call=true global=true]
+[event key=r label=*nothing global=true]
+[event key=b label=*btn global=true]
+[event key=t label=*local global=true]
+[event key=y label=*apply global=true]
+[event key=h label=*hist global=true]
+[event key=k label=*histsub call=true global=true]
+[event key=o label=*hist2 global=true]
+[event key=g label=*pg global=true]
+[event key=p label=*pgk global=true]
+[event key=a label=*loadret global=true]
+[event key=s label=*dump global=true]
+[event key=z label=*norec global=true]
+開始。[s]
+
+*same
+まつ。[p]
+[jump label=*nothing]
+NG。[s]
+
+*other
+まつ。[p]
+[call fn=other label=*nothing]
+NG。[s]
+
+*load
+まつ。[p]
+[load place=9]
+NG。[s]
+
+*sub
+SUB。[return]
+
+*btn
+まつ。[p]
+[button page=fore text=もどる label=*sub left=0 top=0]
+[jump label=*nothing]
+NG。[s]
+
+*local
+[event key=a label=*nothing]
+[event key=s label=*ok]
+まつ。[p]
+NG。[s]
+
+*ok
+べつの場面。[s]
+
+; 画面への反映（存在しないしおりの複写）が失敗しても、後ろの[jump]は処理される
+*apply
+まつ。[p]
+[copybookmark from=9 to=0][jump fn=other label=*start]
+NG。[s]
+
+; 停止した位置は、読み戻りの履歴に積まない
+*hist
+いち。[p]
+に。[p]
+[jump label=*nothing]
+NG。[s]
+
+*histsub
+よびさき。[l][return]
+
+*hist2
+[er]
+べつ。[p]
+おわり。[s]
+
+; [page]の演じ直しに失敗する（dmyPlg.ts の fail_playback）
+*pg
+[add_lay layer=x class=dmy]
+[lay layer=x fail_playback=true]
+ぜろ。[p]
+まえ。[p]
+なか。[p]
+NG。[s]
+
+; [page key=…]で予約を絞っている時の、[page]の演じ直し失敗
+*pgk
+[page key=pageup style="color: yellow;"]
+[jump label=*pg]
+
+; [load label=]の後の[return]で、保存位置の直前のタグを実行し直さない
+*loadret
+[macro name=recm]
+&tmp:n = tmp:n + 1
+[record_place]
+[endmacro]
+&tmp:n = 0
+[recm]
+[if exp='tmp:done != 1']
+	&tmp:done = 1
+	[save place=2]
+	[load place=2 fn=main label=*retonly]
+[endif]
+[ch text=かいすう][ch text=&tmp:n][s]
+*retonly
+[return]
+
+; 読み直したら[dump_script]の全文も送り直す
+*dump
+[dump_script set_fnc=__dump]
+[record_place]
+[if exp='tmp:reloaded != 1']
+	&tmp:reloaded = 1
+	[reload_script]
+[endif]
+よみなおし。[s]
+
+*norec
+[reload_script]
+つづき。[s]

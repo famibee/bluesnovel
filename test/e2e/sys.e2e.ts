@@ -57,6 +57,7 @@ test('修飾キー無しのEnterでは[event key=alt+enter]は引けず、読み
 });
 
 test('alt+enterは[event]の予約を発火する', async ({page})=> {
+	await waitIdle(page);
 	await page.keyboard.press('Alt+Enter');
 	await waitIdle(page);
 	expect(await mesStr(page)).toBe('しゅうしょくキー');
@@ -114,4 +115,40 @@ test('ウインドウ移動・リサイズ通知（sn_win_inf）がsys:const.sn.
 	expect(sys['const.sn.nativeWindow.y']).toBe(34);
 	expect(sys['const.sn.nativeWindow.w']).toBe(800);
 	expect(sys['const.sn.nativeWindow.h']).toBe(600);
+});
+
+test('[button]にフォーカスがあっても、alt+enterは[event]の予約を発火する', async ({page})=> {
+	await page.keyboard.press('b');
+	await expect.poll(async ()=> mesStr(page)).toBe('ボタン');
+	await waitIdle(page);
+	await page.getByRole('button', {name: 'BTN'}).focus();
+	await page.keyboard.press('Alt+Enter');
+	await expect.poll(async ()=> mesStr(page)).toBe('しゅうしょくキー');
+});
+
+test('[button]にフォーカスがある時、予約の無い修飾キー付きEnterでは何もしない', async ({page})=> {
+	await page.keyboard.press('b');
+	await expect.poll(async ()=> mesStr(page)).toBe('ボタン');
+	await waitIdle(page);
+	await page.getByRole('button', {name: 'BTN'}).focus();
+	await page.keyboard.press('Shift+Enter');
+	// 何も起きないことの確認なので、固定時間待つ
+	await page.waitForTimeout(500);
+	expect(await mesStr(page)).toBe('ボタン');
+});
+
+// フレーム内のキーは、FrameMngが document へ投げ直す
+test('document へ中継された修飾キー付きEnterで、例外が出ない', async ({page})=> {
+	const aErr: string[] = [];
+	page.on('pageerror', e=> {aErr.push(String(e))});
+	await page.evaluate(()=> {document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter', code: 'Enter', shiftKey: true, bubbles: true}))});
+	await expect.poll(async ()=> mesStr(page)).toBe('はじめかえた');
+	expect(aErr).toEqual([]);
+});
+
+test('テンキーのEnterでも読み進む', async ({page})=> {
+	await waitIdle(page);
+	await page.keyboard.press('NumpadEnter');
+	await waitIdle(page);
+	expect(await mesStr(page)).toBe('はじめかえた');
 });

@@ -1291,10 +1291,12 @@ function to({ arg: e, inited: t }) {
 		else if (o.fireEvent(t)) e.stopPropagation(), e.preventDefault();
 		else switch (e.code) {
 			case "Enter":
+			case "NumpadEnter":
 			case "Space":
 			case "ArrowDown":
 			case "PageDown":
-				e.stopPropagation(), e.preventDefault(), e.repeat && o.isBusy || m();
+				if (e.stopPropagation(), e.preventDefault(), (e.key === "Enter" || e.key === " ") && (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) && e.target instanceof Element && e.target.matches(":focus")) break;
+				e.repeat && o.isBusy || m();
 				break;
 			case "PageUp": e.stopPropagation(), e.preventDefault(), h();
 		}

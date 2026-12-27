@@ -518,6 +518,11 @@ export declare class ScriptEngine {
     get atEnd(): boolean;
     peekUpcomingPicFn(): string[];
     peekNextDisplayChar(): string | undefined;
+    get isHalted(): boolean;
+    get isInHalt(): boolean;
+    halt(): void;
+    abortJump(): boolean;
+    leaveHaltedCall(): void;
     jumpToLabel(label: string): void;
     callToLabel(label: string, freezeClearOnResume?: boolean, isRerun?: boolean): void;
     callToScript(scr: Script, label?: string, freezeClearOnResume?: boolean, isRerun?: boolean): void;
@@ -525,6 +530,7 @@ export declare class ScriptEngine {
         fn: string;
         idx: number;
     };
+    noteMark(): void;
     recordPlace(): void;
     nowMarkPart(): T_MARK_PART;
     restoreMarkPart(o: {
@@ -568,6 +574,7 @@ export declare class ScriptEngine {
     getEvent(key: string): T_EVENT_RSV | undefined;
     clearEvent(global?: boolean): void;
     beginEvent(key: string): T_EVENT_RSV | undefined;
+    restoreRsvEvt(): void;
     setCfgInit({ tagch_msecwait, auto_msecpagewait }: {
         tagch_msecwait: number;
         auto_msecpagewait: number;
@@ -582,5 +589,5 @@ export declare class ScriptEngine {
             [key: string]: T_VAL_D;
         };
     };
-    step(): T_ENGINE_ACTION[];
+    step(aAct?: T_ENGINE_ACTION[]): T_ENGINE_ACTION[];
 }

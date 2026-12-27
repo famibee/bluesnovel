@@ -29,6 +29,7 @@ export declare class SysApp extends SysBase {
         import: () => Promise<import("./ts/SaveMng").T_PLAY_DATA | undefined>;
     };
     protected loaded(...[hPlg, arg]: T_SysBaseLoadedParams): Promise<void>;
+    protected titleSub(txt: string): void;
     readonly appendFile: (path: string, data: string) => Promise<void>;
     readonly outputFile: (path: string, data: string) => Promise<void>;
     close(): void;

@@ -2128,7 +2128,7 @@ Sinusoidal.In、Sinusoidal.InOut、Sinusoidal.Out<br/>
 </table></div>
 <h3 class="tag" id="reload_script"><a class="hash" href="#reload_script" tabindex="-1" aria-hidden="true">#</a><span class="tn">[reload_script]</span> <span class="td">スクリプト再読込</span></h3>
 <p class="lead">現在処理中のスクリプトをリロードする。</p>
-<p>属性無し。<br/> <br/> 現在処理中のスクリプトをリロードする。<br/> 実行位置は<a href="tag.html#record_place" target="_blank" rel="noopener">[record_place]</a>によるセーブポイントまで戻って再開する。<br/> テンプレの <code>ext_lang.sn</code> が「表示言語を変えたら本文を読み直す」のに使っている。<br/> ※スクリプトを大幅に変えた後だと、正常に再開できない場合があります。<br/> <br/> <b>bluesnovel</b>：再開位置のスクリプトファイルは無条件でキャッシュを捨てて読み直すため、 派生ファイル（<code>fn@</code>）だけを狙い撃ちして捨てる本家の専用処理は不要（結果は同じ）。</p>
+<p>属性無し。<br/> <br/> 現在処理中のスクリプトをリロードする。<br/> 実行位置は<a href="tag.html#record_place" target="_blank" rel="noopener">[record_place]</a>によるセーブポイントまで戻って再開する。<br/> テンプレの <code>ext_lang.sn</code> が「表示言語を変えたら本文を読み直す」のに使っている。<br/> ※スクリプトを大幅に変えた後だと、正常に再開できない場合があります。<br/> <br/> <b>bluesnovel</b>：読み込み済みのスクリプトはすべて捨てて読み直す（表示言語を変えた時に、派生ファイル（<code>fn@</code>）の差し替えが効くように）。 [record_place]の前なら何もしない。</p>
 <h3 class="tag" id="save"><a class="hash" href="#save" tabindex="-1" aria-hidden="true">#</a><span class="tn">[save]</span> <span class="td">しおりの保存</span></h3>
 <p class="lead">しおりデータを保存する。</p>
 <p>しおりデータを保存する。<br/> 読み込み時に再開するスクリプトの位置は最後に<a href="tag.html#record_place" target="_blank" rel="noopener">[record_place]</a>をコールした位置。<br/> 指定した place が sys:const.sn.save.place と同じ場合、const.sn.save.place を +1 する<br/>。 <br/> <a href="tag.html#record_place" target="_blank" rel="noopener">[record_place]</a>がゲーム状態（レイヤ状態など）をバッファに退避し、<br/> <a href="tag.html#save" target="_blank" rel="noopener">[save]</a>は指定しおりに書き出す機能。</p>

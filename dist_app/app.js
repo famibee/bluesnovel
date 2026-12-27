@@ -438,10 +438,13 @@ b = class extends o {
 	async loaded(...[e, r]) {
 		await _();
 		let i = this.#n = await this.#e.invoke("getInfo");
-		this.$path_downloads = i.downloads.replaceAll("\\", "/") + "/", t.isPackaged = i.isPackaged, t.isDbg = !!i.env.SKYNOVEL_DBG && !i.isPackaged, this.$path_userdata = t.isDbg ? i.getAppPath.replaceAll("\\", "/").replace(/\/doc\/?$/, "") + "/.vscode/" : i.userData.replaceAll("\\", "/") + "/", this.#t.on("log", (e, t) => console.info("main: %o", t)), this.#t.on("fire", (e, t) => document.dispatchEvent(new KeyboardEvent("keydown", {
+		if (this.$path_downloads = i.downloads.replaceAll("\\", "/") + "/", t.isPackaged = i.isPackaged, t.isDbg = !!i.env.SKYNOVEL_DBG && !i.isPackaged, this.$path_userdata = t.isDbg ? i.getAppPath.replaceAll("\\", "/").replace(/\/doc\/?$/, "") + "/.vscode/" : i.userData.replaceAll("\\", "/") + "/", this.#t.on("log", (e, t) => console.info("main: %o", t)), this.#t.on("fire", (e, t) => document.dispatchEvent(new KeyboardEvent("keydown", {
 			key: t,
 			bubbles: !0
-		}))), this.#t.on("save_win_inf", (e, t) => document.dispatchEvent(new CustomEvent("sn_win_inf", { detail: t }))), await super.loaded(e, r);
+		}))), this.#t.on("save_win_inf", (e, t) => document.dispatchEvent(new CustomEvent("sn_win_inf", { detail: t }))), await super.loaded(e, r), !this.cfg) {
+			await this.#i();
+			return;
+		}
 		let { width: a, height: o } = this.cfg.oCfg.window, s = {
 			c: !0,
 			x: 0,
@@ -460,6 +463,26 @@ b = class extends o {
 			});
 		} catch {}
 		await this.#e.invoke("inited", this.cfg.oCfg, s);
+	}
+	#r = "";
+	titleSub(e) {
+		this.#r = document.title = e;
+	}
+	async #i() {
+		let e = document.createElement("div");
+		e.id = "sn_load_err", e.textContent = this.#r, e.style.cssText = "position:fixed;inset:0;z-index:2147483647;overflow:auto;padding:1em;background:#000;color:#fff;font:16px/1.6 sans-serif;white-space:pre-wrap;user-select:text", document.body.appendChild(e), await this.#e.invoke("inited", {
+			window: {
+				width: 640,
+				height: 480
+			},
+			debug: { devtool: !1 }
+		}, {
+			c: !0,
+			x: 0,
+			y: 0,
+			w: 640,
+			h: 480
+		});
 	}
 	appendFile = (e, t) => this.#e.invoke("appendFile", e, t);
 	outputFile = (e, t) => this.#e.invoke("outputFile", e, t);

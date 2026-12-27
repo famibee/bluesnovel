@@ -20,6 +20,7 @@ export type {TArg};
 import {urlKind} from './urlKind';
 import {SysBase} from './sn/SysBase';
 import {CmnLib} from './sn/CmnLib';
+import type {T_CFG} from './sn/ConfigBase';
 import type {TAG_WINDOW, T_CAPTURE_RECT, T_IpcEvents, T_IpcRendererEvent} from './preload';
 import type {T_HINFO} from './appMain_cmn';
 import {decTransportField, type T_DATA4VARI, type T_DATA4VARI_TRANSPORT} from './ts/SaveMng';
@@ -118,6 +119,8 @@ export class SysApp extends SysBase {
 			new CustomEvent('sn_win_inf', {detail: inf})));
 
 		await super.loaded(hPlg, arg);	// Config生成・React初期表示（cfg.oCfgはこの後で使える）
+		// eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- 読み込みに失敗すると設定されない
+		if (! this.cfg) {await this.#showLoadErr(); return}
 
 		// **ここでウインドウが出る**。位置・大きさは前回終了時のsys:（無ければ prj.json の
 		//	window＝ステージ実寸で中央）。ScriptMng（SaveMng）はまだ通していないので、
@@ -136,6 +139,21 @@ export class SysApp extends SysBase {
 				tagW = {c: false, x, y, w, h};
 		} catch { /* 読めなければ既定（中央）のまま */ }
 		await this.#em.invoke('inited', this.cfg.oCfg, tagW);
+	}
+
+	// 読み込みの失敗（改竄・prj.jsonの誤りなど）。ブラウザ版はタブ名に出るが、アプリ版は画面にも
+	//	出さないと理由が分からない。`inited`を送らないとウインドウが出ない
+	#errLoad = '';
+	protected override titleSub(txt: string) {this.#errLoad = document.title = txt}
+	async #showLoadErr() {
+		const el = document.createElement('div');
+		el.id = 'sn_load_err';
+		el.textContent = this.#errLoad;
+		el.style.cssText = 'position:fixed;inset:0;z-index:2147483647;overflow:auto;padding:1em;'
+			+'background:#000;color:#fff;font:16px/1.6 sans-serif;white-space:pre-wrap;user-select:text';
+		document.body.appendChild(el);
+		const w = 640, h = 480;
+		await this.#em.invoke('inited', <T_CFG><unknown>{window: {width: w, height: h}, debug: {devtool: false}}, {c: true, x: 0, y: 0, w, h});
 	}
 
 	// ===== アプリ版だけが持つ振る舞い（SysBaseの既定＝no-opを上書き）=====

@@ -73,6 +73,8 @@ class DmyLayer extends Layer {
 		return {...super.record(), mark: this.ctn.textContent};
 	}
 	override playback(hLay: T_RecordPlayBack_lay, aPrm: Promise<void>[]): void {
+		// fail_playback=true：復元の失敗を起こす（halt.e2e.ts の[page]の演じ直し用）
+		if ((<string | undefined>hLay.mark)?.includes('fail_playback')) throw new Error('fail_playback');
 		super.playback(hLay, aPrm);
 		this.ctn.textContent = (<string | undefined>hLay.mark) ?? '';
 	}

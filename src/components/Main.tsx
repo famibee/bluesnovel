@@ -199,10 +199,15 @@ export function Main({arg, inited}: {arg: T_ARG, inited: ()=> void}) {
 			//	新しい経路は持たないため、ここに拾い口が無いと「何にもフォーカスしていない間は
 			//	OKボタンで読み進められない」状態になる（実機報告：クリック待ち画面から進めない）
 			case 'Enter':
+			case 'NumpadEnter':
 			case 'Space':
 			case 'ArrowDown':
 			case 'PageDown':
 				e.stopPropagation(); e.preventDefault();
+				// フォーカス中の部品から抜けてきた修飾キー付きのEnter/Spaceは、予約が無ければ何もしない
+				//	（本家はこの時、素の'enter'だけを部品へ届け、他は予約が無ければ無視する）
+				if ((e.key === 'Enter' || e.key === ' ') && (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey)
+				&& e.target instanceof Element && e.target.matches(':focus')) break;	// フレームからの中継は document
 				// 押しっぱなしの繰り返しは、読み込み中なら捨てる。進行要求は予約に数えられるので、
 				//	貯まるとキーを離した後も読み進み続ける
 				if (! (e.repeat && scrMng.isBusy)) next();

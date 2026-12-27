@@ -12,15 +12,15 @@
 ; 読み戻り中の本文の見た目。既定（黄色＋黒フチ）から変えられることを見る
 [page style="color: rgb(0, 128, 0);"]
 
-[event key=pageup   label=*page arg=prev   global=true]
-[event key=pagedown label=*page arg=next   global=true]
-[event key=home     label=*page arg=oldest global=true]
-[event key=end      label=*page arg=exit   global=true]
-[event key=enter    label=*page arg=load   global=true]
+[event key=pageup   label=*page arg=prev   call=true global=true]
+[event key=pagedown label=*page arg=next   call=true global=true]
+[event key=home     label=*page arg=oldest call=true global=true]
+[event key=end      label=*page arg=exit   call=true global=true]
+[event key=enter    label=*page arg=load   call=true global=true]
 
 ; escape → [page place=1]（バックログの2行目＝「に」の場面へジャンプ。
 ;	frames/_log.htm の行番号ボタンと同じ形。N は const.sn.log.json の並び）
-[event key=escape label=*place global=true]
+[event key=escape label=*place call=true global=true]
 
 ; 飛ばせない待ちの最中に読み戻る（page.e2e.ts）。組み込みのPageUpを使うので予約は外す
 [event key=w label=*wt global=true]

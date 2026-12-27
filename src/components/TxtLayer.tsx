@@ -623,7 +623,8 @@ export default function TxtLayer({cmn: {styChild, isDesignMode}, sty, nm, isFore
 	//	clickイベントを合成発火して[link]と同じ経路（Stage.tsxルートdivのonClick）へ委譲することで、
 	//	読み進めロジック自体は本文クリックのものをそのまま再利用する
 	const onWaitKeyDown = (e: KeyboardEvent<HTMLSpanElement>)=> {
-		if (e.key !== 'Enter' && e.key !== ' ') return;
+		// 修飾キー付き（alt+enter等）は[event]の予約へ届ける（本家 Reading.fire() の key === 'enter'）
+		if (e.key !== 'Enter' && e.key !== ' ' || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
 
 		e.stopPropagation();
 		e.preventDefault();
