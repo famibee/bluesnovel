@@ -58,63 +58,60 @@ var e = [
 	"p3",
 	"p4"
 ];
-function a(e) {
-	let t = e.trim();
-	if (t.includes(",")) {
-		let n = t.split(",").map((e) => Number(e.trim()));
-		if (n.length === 3 && n.every((e) => Number.isFinite(e))) return [
-			n[0],
-			n[1],
-			n[2]
-		].map((e) => Math.min(1, Math.max(0, e)));
-		throw `[add_fx] color= の値が不正です：${e}`;
-	}
-	let n = t.startsWith("#") ? t.slice(1) : t.startsWith("0x") ? t.slice(2) : t, r = parseInt(n, 16);
-	if (n.length !== 6 || !Number.isFinite(r)) throw `[add_fx] color= の値が不正です：${e}`;
-	return [
-		(r >> 16 & 255) / 255,
-		(r >> 8 & 255) / 255,
-		(r & 255) / 255
-	];
-}
-function o(e) {
-	return typeof e == "number" ? { duration: e } : e ?? {};
-}
-function s(e, t, n) {
+function a(e, t, n) {
 	let r = e[t];
 	if (r === void 0) return n;
 	let i = Number(r);
 	if (!Number.isFinite(i)) throw `[add_fx] ${t} の値が不正です：${r}`;
 	return i;
 }
-function c(c, l) {
-	let u = c.fx ?? "";
-	if (!u) throw "[add_fx] fx=（プリセット名）が必要です";
-	if (!e.includes(u) && !(l && u in l)) throw `[add_fx] fx【${u}】は未対応です（組み込み：${e.join(" / ")}／または [def_fx] で定義した名前）`;
-	let d = o(l?.[u]), f = { ...t[u] };
-	for (let e of i) c[e] !== void 0 && (f[e] = s(c, e, 0));
-	let p = (c.loop ?? "true") !== "false", m = s(c, "time", 0);
-	if (!p && m <= 0) {
-		let e = n[u] ?? d.duration;
-		if (!e) throw `[add_fx] loop=false を使うには [def_fx name=${u} duration=…]（ms）の宣言が必要です`;
-		m = e;
+function o(o, s) {
+	var c;
+	let l = o.fx ?? "";
+	if (!l) throw "[add_fx] fx=（プリセット名）が必要です";
+	if (!e.includes(l) && !(s && l in s)) throw `[add_fx] fx【${l}】は未対応です（組み込み：${e.join(" / ")}／または [def_fx] で定義した名前）`;
+	let u = typeof (c = s?.[l]) == "number" ? { duration: c } : c ?? {}, d = { ...t[l] };
+	for (let e of i) o[e] !== void 0 && (d[e] = a(o, e, 0));
+	let f = (o.loop ?? "true") !== "false", p = a(o, "time", 0);
+	if (!f && p <= 0) {
+		let e = n[l] ?? u.duration;
+		if (!e) throw `[add_fx] loop=false を使うには [def_fx name=${l} duration=…]（ms）の宣言が必要です`;
+		p = e;
 	}
-	let h = (c.reverse ?? "false") !== "false", g = (c.keep ?? String(r[u] ?? d.keep ?? !1)) !== "false";
+	let m = (o.reverse ?? "false") !== "false", h = (o.keep ?? String(r[l] ?? u.keep ?? !1)) !== "false";
 	return {
-		name: c.name ?? "",
-		fx: u,
-		time: m,
-		speed: s(c, "speed", 1),
-		enabled: (c.enabled ?? "true") !== "false",
-		params: f,
-		...c.color === void 0 ? {} : { color: a(c.color) },
-		...c.tex === void 0 ? {} : { tex: c.tex },
-		...d.pad ? { pad: d.pad } : {},
-		...d.padB ? { padB: d.padB } : {},
-		...h ? { reverse: !0 } : {},
-		...g ? { keep: !0 } : {}
+		name: o.name ?? "",
+		fx: l,
+		time: p,
+		speed: a(o, "speed", 1),
+		enabled: (o.enabled ?? "true") !== "false",
+		params: d,
+		...o.color === void 0 ? {} : { color: function(e) {
+			let t = e.trim();
+			if (t.includes(",")) {
+				let n = t.split(",").map((e) => Number(e.trim()));
+				if (n.length === 3 && n.every((e) => Number.isFinite(e))) return [
+					n[0],
+					n[1],
+					n[2]
+				].map((e) => Math.min(1, Math.max(0, e)));
+				throw `[add_fx] color= の値が不正です：${e}`;
+			}
+			let n = t.startsWith("#") ? t.slice(1) : t.startsWith("0x") ? t.slice(2) : t, r = parseInt(n, 16);
+			if (n.length !== 6 || !Number.isFinite(r)) throw `[add_fx] color= の値が不正です：${e}`;
+			return [
+				(r >> 16 & 255) / 255,
+				(r >> 8 & 255) / 255,
+				(r & 255) / 255
+			];
+		}(o.color) },
+		...o.tex === void 0 ? {} : { tex: o.tex },
+		...u.pad ? { pad: u.pad } : {},
+		...u.padB ? { padB: u.padB } : {},
+		...m ? { reverse: !0 } : {},
+		...h ? { keep: !0 } : {}
 	};
 }
-export { e as n, c as r, i as t };
+export { e as n, o as r, i as t };
 
 //# sourceMappingURL=Fx.js.map

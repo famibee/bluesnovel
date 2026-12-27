@@ -25,16 +25,16 @@ async function o(e, t, n, a) {
 }
 // src/ts/Sprite.ts
 var s = /* @__PURE__ */ e({
-	aniSpriteClass: () => O,
-	aniSpriteCss: () => k,
-	getNatSize: () => T,
+	aniSpriteClass: () => D,
+	aniSpriteCss: () => O,
+	getNatSize: () => w,
 	loadSheet: () => v,
 	parseSheet: () => c,
 	setDecFncs: () => m,
 	setFetch: () => p,
-	setNatSize: () => w,
+	setNatSize: () => C,
 	setSearchPath: () => g,
-	sheetImgSrc: () => S,
+	sheetImgSrc: () => x,
 	withPicUrl: () => b
 });
 function c(e, t) {
@@ -74,8 +74,11 @@ var _ = Object.create(null);
 function v(e) {
 	return _[e] ??= l(e).then(async (e) => {
 		if (!e.ok) throw `${String(e.status)} ${e.statusText}`;
-		return u("json", x(await e.arrayBuffer()));
-	}).then((e) => JSON.parse(e)).then(async (t) => c(t, await o(S(e, t), f, l, d))).catch(() => void 0);
+		return u("json", function(e) {
+			let t = new Uint8Array(e);
+			return t[0] === 255 && t[1] === 254 ? new TextDecoder("utf-16le").decode(e.slice(2)) : t[0] === 254 && t[1] === 255 ? new TextDecoder("utf-16be").decode(e.slice(2)) : new TextDecoder("utf-8").decode(e);
+		}(await e.arrayBuffer()));
+	}).then((e) => JSON.parse(e)).then(async (t) => c(t, await o(x(e, t), f, l, d))).catch(() => void 0);
 }
 var y = Object.create(null);
 function b(e, t) {
@@ -83,38 +86,34 @@ function b(e, t) {
 		delete y[e], console.error(`画像を読めません src:${e}`, t);
 	}) : t(e);
 }
-function x(e) {
-	let t = new Uint8Array(e);
-	return t[0] === 255 && t[1] === 254 ? new TextDecoder("utf-16le").decode(e.slice(2)) : t[0] === 254 && t[1] === 255 ? new TextDecoder("utf-16be").decode(e.slice(2)) : new TextDecoder("utf-8").decode(e);
-}
-function S(e, r) {
+function x(e, r) {
 	let i = r.meta.image ?? "";
 	if (h) try {
 		return h(t(i), n.SP_GSM);
 	} catch {}
 	return e.replace(/[^/]*$/, "") + i;
 }
-var C = Object.create(null);
-function w(e, t, n) {
-	C[e] = {
+var S = Object.create(null);
+function C(e, t, n) {
+	S[e] = {
 		w: t,
 		h: n
 	};
 }
-function T(e) {
-	return C[e];
+function w(e) {
+	return S[e];
 }
-var E = Object.create(null), D = 0;
-function O(e, t = document) {
-	let n = E[e.img];
+var T = Object.create(null), E = 0;
+function D(e, t = document) {
+	let n = T[e.img];
 	if (n) return n;
-	let r = E[e.img] = `sn_ani${String(++D)}`, i = t.createElement("style");
-	return i.dataset.sn = "sprite", i.textContent = k(e, r), t.head.appendChild(i), r;
+	let r = T[e.img] = `sn_ani${String(++E)}`, i = t.createElement("style");
+	return i.dataset.sn = "sprite", i.textContent = O(e, r), t.head.appendChild(i), r;
 }
-function k({ img: e, boxW: t, boxH: n, frames: r, cnt: i, sec: a }, o) {
+function O({ img: e, boxW: t, boxH: n, frames: r, cnt: i, sec: a }, o) {
 	let s = ({ x: e, y: r, w: i, h: a, ox: o, oy: s }) => `background-position: ${String(-e + o)}px ${String(-r + s)}px; clip-path: inset(${String(s)}px ${String(t - o - i)}px ${String(n - s - a)}px ${String(o)}px);`;
 	return `@keyframes ${o}_f {
-${r.map((e, t) => `\t${String(Math.round(t / i * 1e6) / 1e4)}% {${s(e)} animation-timing-function: step-end;}`).join("\n")}
+${r.map((e, t) => `	${String(Math.round(t / i * 1e6) / 1e4)}% {${s(e)} animation-timing-function: step-end;}`).join("\n")}
 	100% {${s(r[0])}}
 }
 .${o} {
@@ -131,6 +130,6 @@ ${r.map((e, t) => `\t${String(Math.round(t / i * 1e6) / 1e4)}% {${s(e)} animatio
 	animation-play-state: var(--sn-ani-play, running);
 }`;
 }
-export { w as a, a as c, v as i, O as n, b as o, T as r, o as s, s as t };
+export { C as a, a as c, v as i, D as n, b as o, w as r, o as s, s as t };
 
 //# sourceMappingURL=Sprite.js.map

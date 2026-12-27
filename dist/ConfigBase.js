@@ -2,9 +2,9 @@ import { s as e } from "./CmnLib.js";
 // src/sn/ConfigBase.ts
 var t = /* @__PURE__ */ function(e) {
 	return e.DEFAULT = "", e.SP_GSM = "png|jpg|jpeg|json|svg|webp|mp4|webm", e.SCRIPT = "sn|ssn", e.FONT = "woff2|woff|otf|ttf", e.SOUND = "mp3|m4a|ogg|aac|flac|wav", e.HTML = "htm|html", e.CSS = "css", e.SN = "sn", e.TST_PNGPNG_ = "png|png_", e.TST_HH = "hh", e.TST_EEE = "eee", e.TST_GGG = "ggg", e.TST_PNGXML = "png|xml", e;
-}({});
-function n() {
-	return {
+}({}), n = class {
+	sys;
+	oCfg = {
 		save_ns: "",
 		window: {
 			width: 300,
@@ -40,10 +40,6 @@ function n() {
 		code: {},
 		debuger_token: ""
 	};
-}
-var r = class {
-	sys;
-	oCfg = n();
 	userFnTail = "";
 	hPathFn2Exts = {};
 	constructor(e) {
@@ -145,6 +141,6 @@ var r = class {
 		this.hPathFn2Exts[e] = n;
 	}
 };
-export { t as n, r as t };
+export { t as n, n as t };
 
 //# sourceMappingURL=ConfigBase.js.map

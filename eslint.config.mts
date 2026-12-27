@@ -2,7 +2,12 @@ import {defineConfig, globalIgnores} from 'eslint/config'
 import js from '@eslint/js'
 import {configs, parser, plugin} from 'typescript-eslint'
 import globals from 'globals'
-import plgImport from 'eslint-plugin-import'
+import {importX} from 'eslint-plugin-import-x'
+import plgRedos from 'eslint-plugin-redos'
+
+// recheck は JS 版で動かす（ダウンロードされる実行ファイルは使わない）
+process.env['RECHECK_SYNC_BACKEND'] ??= 'synckit';
+process.env['RECHECK_BACKEND'] ??= 'pure';
 
 // typescript-eslint は TypeScript 7 に未対応（TS 7.1対応待ち。
 //	https://github.com/typescript-eslint/typescript-eslint/issues/10940 ）なので、package.json で
@@ -45,8 +50,8 @@ export default defineConfig([
 		},
 		extends: [],
 	},
-	plgImport.flatConfigs.recommended,
-	plgImport.flatConfigs.typescript,
+	importX.flatConfigs.recommended,
+	importX.flatConfigs.typescript,
 	{
 		name: 'ほぼすべての ts / tsx',
 		files: ['{src,test}/**/*.{ts,tsx}'],
@@ -79,7 +84,7 @@ export default defineConfig([
 			'@typescript-eslint/no-unused-private-class-members': 'error',
 			'@typescript-eslint/no-useless-default-assignment': 'error',
 
-			'import/no-unresolved': 'off',
+			'import-x/no-unresolved': 'off',
 
 			// ESLintのエラールール。日本語ざっくり解説[可能性があるエラー編] https://qiita.com/M-ISO/items/f9097a75b362206c2a99
 			'no-control-regex': 'error',
@@ -124,6 +129,11 @@ export default defineConfig([
 		},
 	},
 	{
+		// fs-extra は CommonJS で、名前付き import だと起動できないので default import している
+		files: ['src/appMain_cmn.ts'],
+		rules: {'import-x/no-named-as-default-member': 'off'},
+	},
+	{
 		// JSXと紛れるので、.tsxは<T>x の書き方ができない（本家には.tsxが無い）
 		name: 'tsx',
 		files: ['{src,test}/**/*.tsx'],
@@ -132,6 +142,17 @@ export default defineConfig([
 				assertionStyle: 'as',
 				objectLiteralTypeAssertions: 'allow',
 			}],
+		},
+	},
+	{
+		name: 'ReDoS（指数関数的に遅くなる正規表現）',
+		files: ['{src,test}/**/*.{ts,tsx}'],
+		plugins: {redos: plgRedos},
+		rules: {
+			// 解析に数秒かかるので、普段の bun run lint では切っている（lint:eslint だけで動く）
+		// 2乗どまりは許す。リテラルと、文字列定数の new RegExp() だけが対象で、
+			//	文字列を組み立てる正規表現（Grammar の字句解析など）は見ない
+			'redos/no-vulnerable': ['error', {permittableComplexities: ['polynomial'], cache: true}],
 		},
 	},
 ]);

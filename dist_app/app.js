@@ -2,26 +2,13 @@ import { r as e } from "./rolldown-runtime.js";
 import { t } from "./CmnLib.js";
 import { r as n } from "./SaveMng.js";
 import { n as r } from "./Config.js";
-// src/urlKind.ts
-function i(e) {
-	let t = e.replaceAll(/[\t\n\r]/g, "").trim();
-	if (t.startsWith("//")) return "os";
-	let n = /^([a-z][\d+.a-z-]*):/i.exec(t)?.[1]?.toLowerCase();
-	return n === void 0 ? "page" : [
-		"http",
-		"https",
-		"mailto"
-	].includes(n) ? "os" : "deny";
-}
 // src/sn/localStore.ts
-var a = {
+var i = {
 	get(e) {
 		let t = localStorage.getItem(e);
 		if (t !== null) try {
 			return JSON.parse(t);
-		} catch {
-			return;
-		}
+		} catch {}
 	},
 	set(e, t) {
 		localStorage.setItem(e, JSON.stringify(t));
@@ -34,7 +21,7 @@ var a = {
 try {
 	Object.assign(window, { __REACT_DEVTOOLS_GLOBAL_HOOK__: { isDisabled: !0 } });
 } catch {}
-var o = "skynovel", s = class {
+var a = "skynovel", o = class {
 	hPlg;
 	arg;
 	constructor(e = {}, t) {
@@ -79,7 +66,7 @@ var o = "skynovel", s = class {
 	#e;
 	#t;
 	async run() {
-		let [{ createRoot: n }, { initMain: r }, { Config: i }, { ScriptMng: a }, { setFetch: s, setDecFncs: c, setSearchPath: l }, { resetStore: u }] = await Promise.all([
+		let [{ createRoot: n }, { initMain: r }, { Config: i }, { ScriptMng: o }, { setFetch: s, setDecFncs: c, setSearchPath: l }, { resetStore: u }] = await Promise.all([
 			import("./client.js").then((t) => /* @__PURE__ */ e(t.default, 1)),
 			import("./Main.js").then((e) => e.t),
 			import("./Config.js").then((e) => e.t),
@@ -96,15 +83,15 @@ var o = "skynovel", s = class {
 			return;
 		}
 		this.setMain(d), l((e, t) => d.searchPath(e, t));
-		let f = document.getElementById(o), p = this.#t ??= f instanceof HTMLCanvasElement ? (() => {
+		let f = document.getElementById(a), p = this.#t ??= f instanceof HTMLCanvasElement ? (() => {
 			let e = document.createElement("div");
-			return e.id = o, e.className = f.className, f.replaceWith(e), e;
+			return e.id = a, e.className = f.className, f.replaceWith(e), e;
 		})() : f ?? (() => {
 			let e = document.createElement("div");
-			return e.id = o, document.body.appendChild(e), e;
+			return e.id = a, document.body.appendChild(e), e;
 		})();
 		p.parentElement === document.body && (document.body.style.backgroundColor = t.bgColor);
-		let m = new a(this);
+		let m = new o(this);
 		this.scrMng = m, await this.#r(), this.#e = n(p), r(this.#e, {
 			heStage: p,
 			sys: this,
@@ -171,31 +158,31 @@ var o = "skynovel", s = class {
 			"mark",
 			"kidoku",
 			"storage"
-		].filter((e) => localStorage.getItem(t(e)) !== null && a.get(t(e)) === void 0);
+		].filter((e) => localStorage.getItem(t(e)) !== null && i.get(t(e)) === void 0);
 		n.length > 0 && (await this.storeBackup(e, n), this.storeNotice = `保存データ（${n.join("、")}）が壊れているので控えを残し、読めない分は初期状態にします`);
-		let r = a.get(t("sys")) ?? (n.includes("sys") ? {} : void 0);
+		let r = i.get(t("sys")) ?? (n.includes("sys") ? {} : void 0);
 		if (r !== void 0) {
 			if (localStorage.getItem(t("storage")) === null) for (let e of [
 				"sys",
 				"mark",
 				"kidoku"
 			]) {
-				let n = a.get(t(e)), r = `${t(e)}.honke`;
-				if (n === void 0 || a.get(r) !== void 0) continue;
-				let i = "本家のデータの控えを作れません（localStorageの空きが足りない可能性があります）";
+				let n = i.get(t(e)), r = `${t(e)}.honke`;
+				if (n === void 0 || i.get(r) !== void 0) continue;
+				let a = "本家のデータの控えを作れません（localStorageの空きが足りない可能性があります）";
 				try {
-					a.set(r, n);
+					i.set(r, n);
 				} catch (e) {
-					throw Error(`${i} ${String(e)}`, { cause: e });
+					throw Error(`${a} ${String(e)}`, { cause: e });
 				}
-				if (a.get(r) === void 0) throw Error(i);
+				if (i.get(r) === void 0) throw Error(a);
 			}
 			return {
 				...n.includes("sys") ? { noSys: !0 } : {},
 				sys: r,
-				mark: a.get(t("mark")) ?? {},
-				kidoku: a.get(t("kidoku")) ?? {},
-				storage: a.get(t("storage")) ?? {}
+				mark: i.get(t("mark")) ?? {},
+				kidoku: i.get(t("kidoku")) ?? {},
+				storage: i.get(t("storage")) ?? {}
 			};
 		}
 	}
@@ -218,7 +205,7 @@ var o = "skynovel", s = class {
 	}
 	storeFlush(e, t, n) {
 		let r = (t) => `skynovel.${e} - ${t}${this.arg.crypto ? "_enc" : ""}`;
-		return a.set(r("sys"), t.sys), a.set(r("mark"), t.mark), a.set(r("kidoku"), t.kidoku), a.set(r("storage"), t.storage), Promise.resolve();
+		return i.set(r("sys"), t.sys), i.set(r("mark"), t.mark), i.set(r("kidoku"), t.kidoku), i.set(r("storage"), t.storage), Promise.resolve();
 	}
 	isApp = !1;
 	isDebugger = !1;
@@ -231,37 +218,42 @@ var o = "skynovel", s = class {
 	async savePic(e, t) {
 		return !1;
 	}
-}, c = "upd_url.json";
-async function l(e, t, n) {
+}, 
+// src/UpdateCheck.ts
+s = "upd_url.json";
+async function c(e, t, n) {
 	let r = t.trim().replace(/^(['"])(.*)\1$/, "$2"), i = await crypto.subtle.digest("SHA-512", e), a = "";
 	for (let e of new Uint8Array(i)) a += String.fromCharCode(e);
 	if (btoa(a) !== r) throw `[update_check] ダウンロードしたファイルが壊れているか、配布元の指定と一致しません（sha512） file=${n}`;
 }
-async function u(e, t) {
-	let n = await f(e, t), r = {
+async function l(e, t) {
+	let n = await d(e, t), r = {
 		title: "アプリ更新",
 		icon: t.iconPath,
 		buttons: ["OK", "Cancel"],
 		defaultId: 0,
 		cancelId: 1,
-		message: `アプリ【${t.bookTitle}】に更新があります。\nダウンロードしますか？`
+		message: `アプリ【${t.bookTitle}】に更新があります。
+ダウンロードしますか？`
 	}, i;
 	try {
 		i = await t.fetchText(n + "_index.json");
 	} catch (e) {
-		await d(r, t, e);
+		await u(r, t, e);
 		return;
 	}
-	i.ok ? await p(i.txt, n, r, t) : await m(n, r, t);
+	i.ok ? await f(i.txt, n, r, t) : await p(n, r, t);
 }
-async function d(e, t, n) {
+async function u(e, t, n) {
 	if (console.error(`[update_check] ${String(n)}`), await t.showMessageBox({
 		...e,
 		buttons: ["OK"],
 		defaultId: 0,
 		cancelId: 0,
-		message: `アプリ【${t.bookTitle}】の更新確認に失敗しました。\n更新サーバーに接続できません。`,
-		detail: "配布元がアップデート機能の提供を終了している可能性があります。" + (t.homepage ? `\n配布元にお問い合わせください: ${t.homepage}` : "")
+		message: `アプリ【${t.bookTitle}】の更新確認に失敗しました。
+更新サーバーに接続できません。`,
+		detail: "配布元がアップデート機能の提供を終了している可能性があります。" + (t.homepage ? `
+配布元にお問い合わせください: ${t.homepage}` : "")
 	}), !t.pubUrl) return;
 	let { response: r } = await t.showMessageBox({
 		...e,
@@ -273,38 +265,39 @@ async function d(e, t, n) {
 	});
 	r > 0 || t.navigateTo(t.pubUrl);
 }
-async function f(e, t) {
-	let n = t.userDataDir + c;
+async function d(e, t) {
+	let n = t.userDataDir + s;
 	try {
 		if (!await t.existsSync(n)) return e;
 		let r = await t.readFile(n), { url: i } = JSON.parse(await t.dec("json", r));
-		if (!i?.endsWith("/")) throw `${c} の url が不正です（末尾/が必要）`;
-		return t.debugLog && console.info(`[update_check] ${c} でURLを上書きしました url=${i}`), i;
+		if (!i?.endsWith("/")) throw `${s} の url が不正です（末尾/が必要）`;
+		return t.debugLog && console.info(`[update_check] ${s} でURLを上書きしました url=${i}`), i;
 	} catch (t) {
-		return console.error(`[update_check] ${c} 読込失敗、既定URLにフォールバック ${String(t)}`), e;
+		return console.error(`[update_check] ${s} 読込失敗、既定URLにフォールバック ${String(t)}`), e;
 	}
 }
-async function p(e, t, n, r) {
+async function f(e, t, n, r) {
 	let i = JSON.parse(e);
-	if (!await h(i.version, n, r)) return;
+	if (!await m(i.version, n, r)) return;
 	let a = r.platform + "_" + r.arch, o = i[a];
 	if (o && typeof o == "object") {
 		let { cn: e, path: i, sha512: s } = o;
-		await g(t, a + "-" + e, i, r, s), await _(n, r);
+		await h(t, a + "-" + e, i, r, s), await g(n, r);
 		return;
 	}
 	let s = "", c = RegExp("^" + r.platform + "_"), l = Object.entries(i).flatMap(([e, t]) => typeof t != "object" || !c.test(e) ? [] : (s += "\n- " + t.path, [{
 		nm: e,
 		...t
 	}]));
-	n.message = `CPU = ${r.arch}\nに対応するファイルが見つかりません。同じOSのファイルをすべてダウンロードしますか？`, n.detail = `${String(l.length)} 個ファイルがあります` + s;
+	n.message = `CPU = ${r.arch}
+に対応するファイルが見つかりません。同じOSのファイルをすべてダウンロードしますか？`, n.detail = `${String(l.length)} 個ファイルがあります` + s;
 	let { response: u } = await r.showMessageBox(n);
 	if (u > 0) return;
-	let d = (await Promise.allSettled(l.map(({ nm: e, cn: n, path: i, sha512: a }) => g(t, e + "-" + n, i, r, a)))).find((e) => e.status === "rejected");
+	let d = (await Promise.allSettled(l.map(({ nm: e, cn: n, path: i, sha512: a }) => h(t, e + "-" + n, i, r, a)))).find((e) => e.status === "rejected");
 	if (d) throw d.reason;
-	await _(n, r);
+	await g(n, r);
 }
-async function m(e, t, n) {
+async function p(e, t, n) {
 	let r = await n.fetchText(e + `latest${n.isMac ? "-mac" : ""}.yml`);
 	if (!r.ok) {
 		if (n.debugLog) throw "[update_check] .ymlが見つかりません";
@@ -312,7 +305,7 @@ async function m(e, t, n) {
 	}
 	let i = r.txt, a = /version: (.+)/.exec(i)?.[1];
 	if (!a) throw "[update_check] .yml に version が見つかりません";
-	if (!await h(a, t, n)) return;
+	if (!await m(a, t, n)) return;
 	let o = /path: (.+)/.exec(i);
 	if (!o) throw "[update_check] path が見つかりません";
 	let [, s] = o;
@@ -324,24 +317,26 @@ async function m(e, t, n) {
 		"",
 		""
 	];
-	await g(e, l + "-" + n.arch + u, s, n, c), await _(t, n);
+	await h(e, l + "-" + n.arch + u, s, n, c), await g(t, n);
 }
-async function h(e, t, n) {
+async function m(e, t, n) {
 	if (e === n.appVersion) return !1;
-	t.detail = `現在 NOW ver ${n.appVersion}\n新規 NEW ver ${e}`;
+	t.detail = `現在 NOW ver ${n.appVersion}
+新規 NEW ver ${e}`;
 	let { response: r } = await n.showMessageBox(t);
 	return r === 0;
 }
-async function g(e, t, n, r, i) {
+async function h(e, t, n, r, i) {
 	let a = await r.fetchAb(e + t);
 	if (!a.ok) throw `[update_check] アプリファイルが見つかりません url=${e + t}`;
-	i ? await l(a.ab, i, n) : console.warn(`[update_check] 配布元にsha512の指定が無く、照合できません file=${n}`), await r.writeFile(r.downloadsDir + "/" + n, new DataView(a.ab));
+	i ? await c(a.ab, i, n) : console.warn(`[update_check] 配布元にsha512の指定が無く、照合できません file=${n}`), await r.writeFile(r.downloadsDir + "/" + n, new DataView(a.ab));
 }
-async function _(e, t) {
-	e.buttons.pop(), e.message = `アプリ【${t.bookTitle}】の更新パッケージを\nダウンロードしました`, await t.showMessageBox(e);
+async function g(e, t) {
+	e.buttons.pop(), e.message = `アプリ【${t.bookTitle}】の更新パッケージを
+ダウンロードしました`, await t.showMessageBox(e);
 }
 // src/IpcRenderer.ts
-async function v(e = 3e3) {
+async function _(e = 3e3) {
 	if (window.electron?.ipcRenderer) return;
 	let t = performance.now();
 	for (; !window.electron?.ipcRenderer;) {
@@ -352,21 +347,23 @@ async function v(e = 3e3) {
 		await new Promise((e) => setTimeout(e, 16));
 	}
 }
-var y = class {
+var v = class {
 	send(e, ...t) {
 		window.electron.ipcRenderer.send(e, ...t);
 	}
 	invoke(e, ...t) {
 		return window.electron.ipcRenderer.invoke(e, ...t);
 	}
-}, b = class {
+}, y = class {
 	on(e, t) {
 		return window.electron.ipcRenderer.on(e, t);
 	}
 	once(e, t) {
 		return window.electron.ipcRenderer.once(e, t);
 	}
-}, x = class extends s {
+}, 
+// src/app.ts
+b = class extends o {
 	constructor(...[e = {}, t = {
 		cur: "prj/",
 		crypto: !1,
@@ -377,15 +374,26 @@ var y = class {
 	isApp = !0;
 	isDebugger = !1;
 	openURL(e) {
-		let t = i(e);
+		let t = (
+		// src/urlKind.ts
+		function(e) {
+			let t = e.replaceAll(/[\t\n\r]/g, "").trim();
+			if (t.startsWith("//")) return "os";
+			let n = /^([a-z][\d+.a-z-]*):/i.exec(t)?.[1]?.toLowerCase();
+			return n === void 0 ? "page" : [
+				"http",
+				"https",
+				"mailto"
+			].includes(n) ? "os" : "deny";
+		})(e);
 		if (t === "page") super.openURL(e);
 		else if (t === "os") {
 			let t = e.trim();
 			this.#e.invoke("navigate_to", t.startsWith("//") ? "https:" + t : t).catch((e) => console.error(`[navigate_to] ${String(e)}`));
 		} else throw `開けるのは http・https・mailto と相対指定だけです url:${e}`;
 	}
-	#e = new y();
-	#t = new b();
+	#e = new v();
+	#t = new y();
 	userFiles = {
 		load: async () => {
 			let e = await this.#e.invoke("userFiles_load");
@@ -428,7 +436,7 @@ var y = class {
 		arch: ""
 	};
 	async loaded(...[e, r]) {
-		await v();
+		await _();
 		let i = this.#n = await this.#e.invoke("getInfo");
 		this.$path_downloads = i.downloads.replaceAll("\\", "/") + "/", t.isPackaged = i.isPackaged, t.isDbg = !!i.env.SKYNOVEL_DBG && !i.isPackaged, this.$path_userdata = t.isDbg ? i.getAppPath.replaceAll("\\", "/").replace(/\/doc\/?$/, "") + "/.vscode/" : i.userData.replaceAll("\\", "/") + "/", this.#t.on("log", (e, t) => console.info("main: %o", t)), this.#t.on("fire", (e, t) => document.dispatchEvent(new KeyboardEvent("keydown", {
 			key: t,
@@ -468,7 +476,7 @@ var y = class {
 		return await this.#e.invoke("savePic", e, t), !0;
 	}
 	updateCheck(e) {
-		u(e, {
+		l(e, {
 			fetchText: (e) => this.#e.invoke("fetch", e),
 			fetchAb: (e) => this.#e.invoke("fetchAb", e),
 			writeFile: (e, t) => this.#e.invoke("writeFile", e, t),
@@ -514,6 +522,6 @@ var y = class {
 		await this.#e.invoke("flush", t, n);
 	}
 };
-export { x as SysApp };
+export { b as SysApp };
 
 //# sourceMappingURL=app.js.map

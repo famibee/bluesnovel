@@ -161,7 +161,10 @@ var c = (e) => Object.fromEntries(Object.entries(e).map(([e, t]) => [s(e), t])),
 		})));
 	}
 	async export() {
-		let { crypto: e, enc: t, playData: r } = this.sys, i = `${e ? "" : "no_crypto_"}${this.ns}${u()}`;
+		let { crypto: e, enc: t, playData: r } = this.sys, i = `${e ? "" : "no_crypto_"}${this.ns}${function() {
+			let e = /* @__PURE__ */ new Date(), t = (e) => String(e).padStart(2, "0");
+			return `${String(e.getFullYear())}-${t(e.getMonth() + 1)}-${t(e.getDate())}_${t(e.getHours())}-${t(e.getMinutes())}-${t(e.getSeconds())}`;
+		}()}`;
 		if (r) {
 			let e;
 			if (this.#t && !this.#s) {
@@ -239,10 +242,6 @@ var c = (e) => Object.fromEntries(Object.entries(e).map(([e, t]) => [s(e), t])),
 		return this.#e = e, this.#l(!0), e;
 	}
 };
-function u() {
-	let e = /* @__PURE__ */ new Date(), t = (e) => String(e).padStart(2, "0");
-	return `${String(e.getFullYear())}-${t(e.getMonth() + 1)}-${t(e.getDate())}_${t(e.getHours())}-${t(e.getMinutes())}-${t(e.getSeconds())}`;
-}
 export { i, l as n, r, a as t };
 
 //# sourceMappingURL=SaveMng.js.map

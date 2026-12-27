@@ -1,35 +1,35 @@
-import { n as e } from "./rolldown-runtime.js";
-import { r as t, t as n } from "./CmnLib.js";
-import { n as r, t as i } from "./ConfigBase.js";
+import { n } from "./rolldown-runtime.js";
+import { r, t } from "./CmnLib.js";
+import { n as e, t as i } from "./ConfigBase.js";
 // src/sn/Config.ts
-var a = /* @__PURE__ */ e({
+var a = /* @__PURE__ */ n({
 	Config: () => c,
 	PROTOCOL_DL: () => s,
 	PROTOCOL_USERDATA: () => o
-}), o = "userdata:/", s = "downloads:/", c = class e extends i {
+}), o = "userdata:/", s = "downloads:/", c = class n extends i {
 	sys;
-	static async generate(t) {
-		let n = new e(t), r = t.arg.cur + "prj.json", i = await t.fetch(r);
-		if (!i.ok) throw Error(`プロジェクトが見つかりません: ${r} (${String(i.status)} ${i.statusText})`);
-		let a = await t.dec(r, await i.text()), o;
+	static async generate(r) {
+		let t = new n(r), e = r.arg.cur + "prj.json", i = await r.fetch(e);
+		if (!i.ok) throw Error(`プロジェクトが見つかりません: ${e} (${String(i.status)} ${i.statusText})`);
+		let a = await r.dec(e, await i.text()), o;
 		try {
 			o = JSON.parse(a);
 		} catch {
-			throw Error(`プロジェクトが見つかりません（JSONとして解析できませんでした）: ${r}`);
+			throw Error(`プロジェクトが見つかりません（JSONとして解析できませんでした）: ${e}`);
 		}
-		return await n.load(o), n;
+		return await t.load(o), t;
 	}
-	constructor(e) {
-		super(e), this.sys = e;
+	constructor(n) {
+		super(n), this.sys = n;
 	}
-	async load(e) {
-		e.window ??= {
+	async load(n) {
+		n.window ??= {
 			width: 300,
 			height: 300
-		}, n.stageW = e.window.width, n.stageH = e.window.height, n.debugLog = e.debug.debugLog, n.masume = e.debug.masume, n.init(), await super.load(e), n.bgColor = t(this.oCfg.init.bg_color);
+		}, t.stageW = n.window.width, t.stageH = n.window.height, t.debugLog = n.debug.debugLog, t.masume = n.debug.masume, t.init(), await super.load(n), t.bgColor = r(this.oCfg.init.bg_color);
 	}
-	searchPath(e, t = r.DEFAULT) {
-		return e.startsWith("downloads:/") ? this.sys.path_downloads + e.slice(11) : e.startsWith("userdata:/") ? this.sys.path_userdata + "storage/" + e.slice(10) : super.searchPath(e, t);
+	searchPath(n, r = e.DEFAULT) {
+		return n.startsWith("downloads:/") ? this.sys.path_downloads + n.slice(11) : n.startsWith("userdata:/") ? this.sys.path_userdata + "storage/" + n.slice(10) : super.searchPath(n, r);
 	}
 };
 export { o as n, a as t };

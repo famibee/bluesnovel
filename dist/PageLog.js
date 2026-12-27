@@ -463,16 +463,8 @@ function g(e) {
 function _(e) {
 	return e.filter((e) => e.enabled && e.noise).map((e) => e.noise);
 }
-function v(e) {
-	let t;
-	for (let n of e) n.enabled && n.blendmode !== void 0 && (t = n.blendmode);
-	return t;
-}
-function y(e) {
-	return e.filter((e) => e.enabled).map((e) => e.css).join(" ");
-}
 // src/components/Lay.ts
-var b = [
+var v = [
 	"visible",
 	"alpha",
 	"left",
@@ -492,30 +484,36 @@ var b = [
 	"aFlt",
 	"aFx"
 ];
-function x(e, t) {
+function y(e, t) {
 	(e.rotation !== void 0 || e.scale_x !== void 0 || e.scale_y !== void 0 || e.pivot_x !== void 0 || e.pivot_y !== void 0) && (t.transform = `rotate(${String(e.rotation ?? 0)}deg) scale(${String(e.scale_x ?? 1)}, ${String(e.scale_y ?? 1)})`, t.transformOrigin = `${String(e.pivot_x ?? 0)}px ${String(e.pivot_y ?? 0)}px`);
 }
-function S(e) {
+function b(e) {
 	let t = {};
-	e.s_right === void 0 ? e.left !== void 0 && (t.left = `${String(e.left - (e.pivot_x ?? 0))}px`) : (t.right = `${String(e.s_right)}px`, t.left = "auto"), e.s_bottom === void 0 ? e.top !== void 0 && (t.top = `${String(e.top - (e.pivot_y ?? 0))}px`) : (t.bottom = `${String(e.s_bottom)}px`, t.top = "auto"), (e.align_x !== void 0 || e.align_y !== void 0) && (t.translate = `${e.align_x === "center" ? "-50%" : e.align_x === "right" ? "-100%" : "0"} ${e.align_y === "middle" ? "-50%" : e.align_y === "bottom" ? "-100%" : "0"}`), e.alpha !== void 0 && (t.opacity = e.alpha), e.width !== void 0 && (t.width = `${String(e.width)}px`), e.height !== void 0 && (t.height = `${String(e.height)}px`), x(e, t);
-	let n = e.blendmode ?? (e.aFlt === void 0 ? void 0 : v(e.aFlt));
+	e.s_right === void 0 ? e.left !== void 0 && (t.left = `${String(e.left - (e.pivot_x ?? 0))}px`) : (t.right = `${String(e.s_right)}px`, t.left = "auto"), e.s_bottom === void 0 ? e.top !== void 0 && (t.top = `${String(e.top - (e.pivot_y ?? 0))}px`) : (t.bottom = `${String(e.s_bottom)}px`, t.top = "auto"), (e.align_x !== void 0 || e.align_y !== void 0) && (t.translate = `${e.align_x === "center" ? "-50%" : e.align_x === "right" ? "-100%" : "0"} ${e.align_y === "middle" ? "-50%" : e.align_y === "bottom" ? "-100%" : "0"}`), e.alpha !== void 0 && (t.opacity = e.alpha), e.width !== void 0 && (t.width = `${String(e.width)}px`), e.height !== void 0 && (t.height = `${String(e.height)}px`), y(e, t);
+	let n = e.blendmode ?? (e.aFlt === void 0 ? void 0 : function(e) {
+		let t;
+		for (let n of e) n.enabled && n.blendmode !== void 0 && (t = n.blendmode);
+		return t;
+	}(e.aFlt));
 	if (n !== void 0 && (t.mixBlendMode = n), e.aFlt !== void 0) {
-		let n = y(e.aFlt);
+		let n = e.aFlt.filter((e) => e.enabled).map((e) => e.css).join(" ");
 		n && (t.filter = n);
 	}
 	return e.visible === !1 && (t.display = "none"), t;
 }
-function C(e) {
+function x(e) {
 	return e.cls === "grp";
 }
-function w(e) {
+function S(e) {
 	return e.cls === "txt";
 }
-var T = !1, E = () => {
-	T = !0;
-}, D = () => {
-	T = !1;
-}, O = () => T, k = "default", A = {
+var C = !1, w = () => {
+	C = !0;
+}, T = () => {
+	C = !1;
+}, E = () => C, 
+// src/ts/ChStyle.ts
+D = "default", O = {
 	wait: 500,
 	alpha: 0,
 	x: "=0.3",
@@ -525,7 +523,7 @@ var T = !1, E = () => {
 	rotate: 0,
 	join: !0,
 	ease: "ease-out"
-}, j = {
+}, k = {
 	wait: 0,
 	alpha: 0,
 	x: "=0",
@@ -535,76 +533,76 @@ var T = !1, E = () => {
 	rotate: 0,
 	join: !1,
 	ease: "ease-out"
-}, M = /[{\s.,*]/, N = (e, t, n, r) => {
+}, A = /[{\s.,*]/, j = (e, t, n, r) => {
 	if (n === void 0) return r;
 	let i = Number(n);
 	if (!Number.isFinite(i)) throw `[${e}] ${t}【${n}】は数値ではありません`;
 	return i;
 };
-function P(e, t, n) {
+function M(e, t, n) {
 	let r = t.name ?? "";
 	if (!r) throw `[${e}] nameは必須です`;
-	if (M.test(r)) throw `[${e}] name【${r}】に使えない文字が含まれます`;
+	if (A.test(r)) throw `[${e}] name【${r}】に使えない文字が含まれます`;
 	return {
 		name: r,
 		sty: {
-			wait: N(e, "wait", t.wait, 500),
-			alpha: N(e, "alpha", t.alpha, 0),
+			wait: j(e, "wait", t.wait, 500),
+			alpha: j(e, "alpha", t.alpha, 0),
 			x: t.x ?? "=0",
 			y: t.y ?? "=0",
-			scale_x: N(e, "scale_x", t.scale_x, 1),
-			scale_y: N(e, "scale_y", t.scale_y, 1),
-			rotate: N(e, "rotate", t.rotate, 0),
+			scale_x: j(e, "scale_x", t.scale_x, 1),
+			scale_y: j(e, "scale_y", t.scale_y, 1),
+			rotate: j(e, "rotate", t.rotate, 0),
 			join: (t.join ?? String(n)) !== "false",
 			ease: t.ease ?? "ease-out"
 		}
 	};
 }
-function F(e) {
+function N(e) {
 	let t = e.startsWith("="), n = parseFloat(t ? e.slice(1) : e);
 	return Number.isFinite(n) ? t ? `${String(n)}em` : `${String(n)}px` : "0px";
 }
-var I = /^(?:linear|ease|ease-in|ease-out|ease-in-out|cubic-bezier\([^()]+\)|steps\([^()]+\))$/;
-function L(e) {
+var P = /^(?:linear|ease|ease-in|ease-out|ease-in-out|cubic-bezier\([^()]+\)|steps\([^()]+\))$/;
+function F(e) {
 	let t = e.trim();
-	return I.test(t) ? t : "ease-out";
+	return P.test(t) ? t : "ease-out";
 }
-var R = (e) => ({
+var I = (e) => ({
 	opacity: e.alpha,
-	transform: `translate(${F(e.x)}, ${F(e.y)}) scale(${String(e.scale_x)}, ${String(e.scale_y)}) rotate(${String(e.rotate)}deg)`
-}), z = {
+	transform: `translate(${N(e.x)}, ${N(e.y)}) scale(${String(e.scale_x)}, ${String(e.scale_y)}) rotate(${String(e.rotate)}deg)`
+}), L = {
 	opacity: 1,
 	transform: "none"
 };
-function B(e) {
+function R(e) {
 	return {
-		keyframes: [R(e), z],
+		keyframes: [I(e), L],
 		options: {
 			duration: e.wait,
-			easing: L(e.ease),
+			easing: F(e.ease),
 			fill: "backwards"
 		}
 	};
 }
-function V(e) {
+function z(e) {
 	return {
-		keyframes: [z, R(e)],
+		keyframes: [L, I(e)],
 		options: {
 			duration: e.wait,
-			easing: L(e.ease),
+			easing: F(e.ease),
 			fill: "forwards"
 		}
 	};
 }
 // src/ts/PageLog.ts
-var H = [
+var B = [
 	"oldest",
 	"prev",
 	"next",
 	"newest",
 	"exit",
 	"load"
-], U = "color: yellow; text-shadow: 1px 1px 0 #000, -1px 1px 0 #000, 1px -1px 0 #000, -1px -1px 0 #000;", W = class {
+], V = "color: yellow; text-shadow: 1px 1px 0 #000, -1px 1px 0 #000, 1px -1px 0 #000, -1px -1px 0 #000;", H = class {
 	maxLen;
 	constructor(e) {
 		this.maxLen = e;
@@ -670,6 +668,6 @@ var H = [
 		})));
 	}
 };
-export { u as C, r as D, _ as E, l as S, p as T, S as _, A as a, f as b, V as c, x as d, D as f, E as g, w as h, k as i, P as l, C as m, U as n, j as o, O as p, W as r, B as s, H as t, b as u, m as v, h as w, g as x, d as y };
+export { u as C, r as D, _ as E, l as S, p as T, b as _, O as a, f as b, z as c, y as d, T as f, w as g, S as h, D as i, M as l, x as m, V as n, k as o, E as p, H as r, R as s, B as t, v as u, m as v, h as w, g as x, d as y };
 
 //# sourceMappingURL=PageLog.js.map

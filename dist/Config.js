@@ -1,12 +1,12 @@
-import { i as e, t } from "./CmnLib.js";
+import { i, t } from "./CmnLib.js";
 import { n, t as r } from "./ConfigBase.js";
 // src/sn/Config.ts
-var i = "userdata:/", a = "downloads:/", o = class i extends r {
+var e = "userdata:/", a = "downloads:/", o = class e extends r {
 	sys;
-	static async generate(e) {
-		let t = new i(e), n = e.arg.cur + "prj.json", r = await e.fetch(n);
+	static async generate(i) {
+		let t = new e(i), n = i.arg.cur + "prj.json", r = await i.fetch(n);
 		if (!r.ok) throw Error(`プロジェクトが見つかりません: ${n} (${String(r.status)} ${r.statusText})`);
-		let a = await e.dec(n, await r.text()), o;
+		let a = await i.dec(n, await r.text()), o;
 		try {
 			o = JSON.parse(a);
 		} catch {
@@ -14,19 +14,19 @@ var i = "userdata:/", a = "downloads:/", o = class i extends r {
 		}
 		return await t.load(o), t;
 	}
-	constructor(e) {
-		super(e), this.sys = e;
+	constructor(i) {
+		super(i), this.sys = i;
 	}
 	async load(n) {
 		n.window ??= {
 			width: 300,
 			height: 300
-		}, t.stageW = n.window.width, t.stageH = n.window.height, t.debugLog = n.debug.debugLog, t.masume = n.debug.masume, t.init(), await super.load(n), t.bgColor = e(this.oCfg.init.bg_color);
+		}, t.stageW = n.window.width, t.stageH = n.window.height, t.debugLog = n.debug.debugLog, t.masume = n.debug.masume, t.init(), await super.load(n), t.bgColor = i(this.oCfg.init.bg_color);
 	}
-	searchPath(e, t = n.DEFAULT) {
-		return e.startsWith("downloads:/") ? this.sys.path_downloads + e.slice(11) : e.startsWith("userdata:/") ? this.sys.path_userdata + "storage/" + e.slice(10) : super.searchPath(e, t);
+	searchPath(i, t = n.DEFAULT) {
+		return i.startsWith("downloads:/") ? this.sys.path_downloads + i.slice(11) : i.startsWith("userdata:/") ? this.sys.path_userdata + "storage/" + i.slice(10) : super.searchPath(i, t);
 	}
 };
-export { o as Config, a as PROTOCOL_DL, i as PROTOCOL_USERDATA };
+export { o as Config, a as PROTOCOL_DL, e as PROTOCOL_USERDATA };
 
 //# sourceMappingURL=Config.js.map

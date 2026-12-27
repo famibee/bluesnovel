@@ -23,10 +23,6 @@ TS 7.1 対応待ち）。そのため `package.json` で `typescript` を TS 6 �
 - 直し方は本家に合わせる。ルールは緩めない。テストの `!` は `test/must.ts` の `must()`、
   E2E が覗く `globalThis` の値の型は `test/e2e/app/globals.d.ts`。直せない所だけ理由を書いて無効化
 - `src` の `||` と、型の上では不要な実行時の条件は、動きが変わるので書き換えずに無効化している
-- `eslint-plugin-import`（2.32.0 のまま更新停止、ESLint 10 対応 PR が未マージ）は
-  `eslint-plugin-import-x` へ切替の候補。peerDependency が ESLint 10 を公式サポート済みで移行も軽微
-  （`import/no-unresolved: 'off'` の1行だけ `import-x/` にプレフィックスを変える程度）。
-  本家 `skynovel_esm` も同じ構成なので同時に対応する
 
 ## フレーム内幅 960 vs 1024（不具合ではない）
 

@@ -317,21 +317,13 @@ function s(e, t, n) {
 	return r;
 }
 function c(e, t, n) {
-	let r = s(e, e.FRAGMENT_SHADER, n), i = e.createProgram();
-	if (e.attachShader(i, t), e.attachShader(i, r), e.bindAttribLocation(i, 0, "aPos"), e.linkProgram(i), e.detachShader(i, r), e.deleteShader(r), !e.getProgramParameter(i, e.LINK_STATUS)) {
-		let t = e.getProgramInfoLog(i);
-		throw e.deleteProgram(i), Error(`シェーダのリンクに失敗: ${t ?? ""}`);
-	}
-	return i;
-}
-function l(e, t, n) {
 	e.bindTexture(e.TEXTURE_2D, t), e.pixelStorei(e.UNPACK_FLIP_Y_WEBGL, !0), e.texImage2D(e.TEXTURE_2D, 0, e.RGBA, e.RGBA, e.UNSIGNED_BYTE, n), e.pixelStorei(e.UNPACK_FLIP_Y_WEBGL, !1);
 }
-function u(e, t, n, r) {
+function l(e, t, n, r) {
 	let i = e.createTexture();
-	return e.bindTexture(e.TEXTURE_2D, i), e.texParameteri(e.TEXTURE_2D, e.TEXTURE_WRAP_S, e.CLAMP_TO_EDGE), e.texParameteri(e.TEXTURE_2D, e.TEXTURE_WRAP_T, e.CLAMP_TO_EDGE), e.texParameteri(e.TEXTURE_2D, e.TEXTURE_MIN_FILTER, e.LINEAR), e.texParameteri(e.TEXTURE_2D, e.TEXTURE_MAG_FILTER, e.LINEAR), t ? l(e, i, t) : e.texImage2D(e.TEXTURE_2D, 0, e.RGBA, n, r, 0, e.RGBA, e.UNSIGNED_BYTE, null), i;
+	return e.bindTexture(e.TEXTURE_2D, i), e.texParameteri(e.TEXTURE_2D, e.TEXTURE_WRAP_S, e.CLAMP_TO_EDGE), e.texParameteri(e.TEXTURE_2D, e.TEXTURE_WRAP_T, e.CLAMP_TO_EDGE), e.texParameteri(e.TEXTURE_2D, e.TEXTURE_MIN_FILTER, e.LINEAR), e.texParameteri(e.TEXTURE_2D, e.TEXTURE_MAG_FILTER, e.LINEAR), t ? c(e, i, t) : e.texImage2D(e.TEXTURE_2D, 0, e.RGBA, n, r, 0, e.RGBA, e.UNSIGNED_BYTE, null), i;
 }
-async function d(e) {
+async function u(e) {
 	let t = e.source, n;
 	n = typeof t == "function" ? t() : typeof t == "string" ? await o(t) : t;
 	let r = typeof t == "function" ? t : null, i = Math.max(1, n instanceof HTMLImageElement ? n.naturalWidth : n.width), a = Math.max(1, n instanceof HTMLImageElement ? n.naturalHeight : n.height), s = e.canvas;
@@ -343,50 +335,58 @@ async function d(e) {
 	});
 	if (!c) throw Error("WebGLコンテキストが取得できません");
 	try {
-		return f(c, s, e.aFx, n, i, a, e.active, r);
+		return d(c, s, e.aFx, n, i, a, e.active, r);
 	} catch (e) {
 		throw c.getExtension("WEBGL_lose_context")?.loseContext(), e;
 	}
 }
-function f(d, f, p, m, h, g, _, v) {
-	let y = s(d, d.VERTEX_SHADER, n), b = (t, n) => {
-		let r = c(d, y, t);
+function d(u, d, f, p, m, h, g, _) {
+	let v = s(u, u.VERTEX_SHADER, n), y = (t, n) => {
+		let r = function(e, t, n) {
+			let r = s(e, e.FRAGMENT_SHADER, n), i = e.createProgram();
+			if (e.attachShader(i, t), e.attachShader(i, r), e.bindAttribLocation(i, 0, "aPos"), e.linkProgram(i), e.detachShader(i, r), e.deleteShader(r), !e.getProgramParameter(i, e.LINK_STATUS)) {
+				let t = e.getProgramInfoLog(i);
+				throw e.deleteProgram(i), Error(`シェーダのリンクに失敗: ${t ?? ""}`);
+			}
+			return i;
+		}(u, v, t);
 		return {
 			pg: r,
 			fx: n,
 			tex2: null,
 			pausedAccMs: 0,
 			pausedAt: 0,
-			uSampler: d.getUniformLocation(r, "uSampler"),
-			uTick: d.getUniformLocation(r, "tick"),
-			uRes: d.getUniformLocation(r, "resolution"),
-			uProg: d.getUniformLocation(r, "progress"),
-			uParam: Object.fromEntries(e.map((e) => [e, d.getUniformLocation(r, e)])),
-			uColor: d.getUniformLocation(r, "color"),
-			uTex2: d.getUniformLocation(r, "uTex2")
+			uSampler: u.getUniformLocation(r, "uSampler"),
+			uTick: u.getUniformLocation(r, "tick"),
+			uRes: u.getUniformLocation(r, "resolution"),
+			uProg: u.getUniformLocation(r, "progress"),
+			uParam: Object.fromEntries(e.map((e) => [e, u.getUniformLocation(r, e)])),
+			uColor: u.getUniformLocation(r, "color"),
+			uTex2: u.getUniformLocation(r, "uTex2")
 		};
+	}, b = (e) => {
+		e.tex2 &&= (u.deleteTexture(e.tex2.tx), null);
 	}, x = (e) => {
-		e.tex2 &&= (d.deleteTexture(e.tex2.tx), null);
-	}, S = (e) => {
-		if (!e.fx.tex && !e.fx.texSrc) return x(e), null;
+		if (!e.fx.tex && !e.fx.texSrc) return b(e), null;
 		let t = e.fx.texSrc ?? "";
 		if (e.tex2?.url === t) return e.tex2.tx;
-		x(e);
-		let n = u(d, null, 1, 1);
+		b(e);
+		let n = l(u, null, 1, 1);
 		return e.tex2 = {
 			url: t,
 			tx: n
 		}, t && o(t).then((t) => {
-			P && e.tex2?.tx === n && l(d, n, t);
+			N && e.tex2?.tx === n && c(u, n, t);
 		}).catch((e) => console.error(`[add_fx] tex= の読み込みに失敗: ${String(e)}`)), n;
-	}, C = (e) => {
+	}, S = (e) => {
 		let n = a[e.fx];
 		if (n) return n;
 		let r = t(e.fx);
-		if (r !== void 0) return `${i}\n${r}`;
+		if (r !== void 0) return `${i}
+${r}`;
 		throw Error(`未知の fx: ${e.fx}（[def_fx] 未定義？）`);
-	}, w = (e) => e.map((e) => e.fx).join(""), T = p.map((e) => b(C(e), e)), E = w(p), D = b(r, {}), O = d.createBuffer();
-	d.bindBuffer(d.ARRAY_BUFFER, O), d.bufferData(d.ARRAY_BUFFER, new Float32Array([
+	}, C = (e) => e.map((e) => e.fx).join(""), w = f.map((e) => y(S(e), e)), T = C(f), E = y(r, {}), D = u.createBuffer();
+	u.bindBuffer(u.ARRAY_BUFFER, D), u.bufferData(u.ARRAY_BUFFER, new Float32Array([
 		-1,
 		-1,
 		1,
@@ -395,24 +395,24 @@ function f(d, f, p, m, h, g, _, v) {
 		1,
 		1,
 		1
-	]), d.STATIC_DRAW), d.enableVertexAttribArray(0), d.vertexAttribPointer(0, 2, d.FLOAT, !1, 0, 0);
-	let k = u(d, m, h, g), A = [0, 1].map(() => {
-		let e = u(d, null, h, g), t = d.createFramebuffer();
-		return d.bindFramebuffer(d.FRAMEBUFFER, t), d.framebufferTexture2D(d.FRAMEBUFFER, d.COLOR_ATTACHMENT0, d.TEXTURE_2D, e, 0), {
+	]), u.STATIC_DRAW), u.enableVertexAttribArray(0), u.vertexAttribPointer(0, 2, u.FLOAT, !1, 0, 0);
+	let O = l(u, p, m, h), k = [0, 1].map(() => {
+		let e = l(u, null, m, h), t = u.createFramebuffer();
+		return u.bindFramebuffer(u.FRAMEBUFFER, t), u.framebufferTexture2D(u.FRAMEBUFFER, u.COLOR_ATTACHMENT0, u.TEXTURE_2D, e, 0), {
 			tex: e,
 			fb: t
 		};
 	});
-	d.bindFramebuffer(d.FRAMEBUFFER, null), d.viewport(0, 0, h, g), d.disable(d.DEPTH_TEST), d.disable(d.BLEND);
-	let j = (t, n, r, i, a) => {
-		if (d.bindFramebuffer(d.FRAMEBUFFER, r), d.clearColor(0, 0, 0, 0), d.clear(d.COLOR_BUFFER_BIT), d.useProgram(t.pg), t.uTex2) {
-			let e = S(t);
-			e && (d.activeTexture(d.TEXTURE1), d.bindTexture(d.TEXTURE_2D, e), d.uniform1i(t.uTex2, 1));
+	u.bindFramebuffer(u.FRAMEBUFFER, null), u.viewport(0, 0, m, h), u.disable(u.DEPTH_TEST), u.disable(u.BLEND);
+	let A = (t, n, r, i, a) => {
+		if (u.bindFramebuffer(u.FRAMEBUFFER, r), u.clearColor(0, 0, 0, 0), u.clear(u.COLOR_BUFFER_BIT), u.useProgram(t.pg), t.uTex2) {
+			let e = x(t);
+			e && (u.activeTexture(u.TEXTURE1), u.bindTexture(u.TEXTURE_2D, e), u.uniform1i(t.uTex2, 1));
 		}
-		d.activeTexture(d.TEXTURE0), d.bindTexture(d.TEXTURE_2D, n), t.uSampler && d.uniform1i(t.uSampler, 0), t.uTick && d.uniform1f(t.uTick, i), t.uRes && d.uniform2f(t.uRes, h, g), t.uProg && d.uniform1f(t.uProg, a);
+		u.activeTexture(u.TEXTURE0), u.bindTexture(u.TEXTURE_2D, n), t.uSampler && u.uniform1i(t.uSampler, 0), t.uTick && u.uniform1f(t.uTick, i), t.uRes && u.uniform2f(t.uRes, m, h), t.uProg && u.uniform1f(t.uProg, a);
 		for (let n of e) {
 			let e = t.uParam[n];
-			e && d.uniform1f(e, t.fx.params?.[n] ?? 0);
+			e && u.uniform1f(e, t.fx.params?.[n] ?? 0);
 		}
 		if (t.uColor) {
 			let e = t.fx.color ?? [
@@ -420,61 +420,61 @@ function f(d, f, p, m, h, g, _, v) {
 				0,
 				0
 			];
-			d.uniform3f(t.uColor, e[0], e[1], e[2]);
+			u.uniform3f(t.uColor, e[0], e[1], e[2]);
 		}
-		d.drawArrays(d.TRIANGLE_STRIP, 0, 4);
-	}, M = performance.now(), N = 0, P = !0, F = _, I = (e) => {
-		N === 0 != (e === 0) && (f.dataset.fxRunning = e === 0 ? "0" : "1"), N = e;
-	}, L = () => {
-		let e = performance.now(), t = e - M, n = !1;
-		v && F && (l(d, k, v()), n = !0);
-		for (let r = 0; r < T.length; ++r) {
-			let i = T[r], a = !i.fx.enabled || !F;
+		u.drawArrays(u.TRIANGLE_STRIP, 0, 4);
+	}, j = performance.now(), M = 0, N = !0, P = g, F = (e) => {
+		M === 0 != (e === 0) && (d.dataset.fxRunning = e === 0 ? "0" : "1"), M = e;
+	}, I = () => {
+		let e = performance.now(), t = e - j, n = !1;
+		_ && P && (c(u, O, _()), n = !0);
+		for (let r = 0; r < w.length; ++r) {
+			let i = w[r], a = !i.fx.enabled || !P;
 			a && i.pausedAt === 0 ? i.pausedAt = e : !a && i.pausedAt !== 0 && (i.pausedAccMs += e - i.pausedAt, i.pausedAt = 0);
 			let o = t - i.pausedAccMs - (i.pausedAt === 0 ? 0 : e - i.pausedAt), s = i.fx.done === !0 || i.fx.time > 0 && o >= i.fx.time, c = s && i.fx.keep === !0;
 			!s && !a && (n = !0);
-			let l = r === 0 ? k : A[(r - 1) % 2].tex, u = s && i.fx.time > 0 ? i.fx.time : o, d = u / 1e3 * (i.fx.speed || 1), f = i.fx.time > 0 ? Math.min(1, u / i.fx.time) : 0;
-			i.fx.reverse && (f = 1 - f), j(c ? i : s ? D : i, l, A[r % 2].fb, d, f);
+			let l = r === 0 ? O : k[(r - 1) % 2].tex, u = s && i.fx.time > 0 ? i.fx.time : o, d = u / 1e3 * (i.fx.speed || 1), f = i.fx.time > 0 ? Math.min(1, u / i.fx.time) : 0;
+			i.fx.reverse && (f = 1 - f), A(c ? i : s ? E : i, l, k[r % 2].fb, d, f);
 		}
-		return j(D, A[(T.length - 1) % 2].tex, null, 0, 0), n;
-	}, R = () => {
-		P && I(L() ? requestAnimationFrame(R) : 0);
+		return A(E, k[(w.length - 1) % 2].tex, null, 0, 0), n;
+	}, L = () => {
+		N && F(I() ? requestAnimationFrame(L) : 0);
 	};
-	return L(), I(requestAnimationFrame(R)), {
+	return I(), F(requestAnimationFrame(L)), {
 		update(e, t) {
-			if (!P) return;
-			F = t;
-			let n = w(e);
-			if (n !== E) try {
-				let t = e.map((e) => b(C(e), e)), r = performance.now() - M, i = new Map(T.map((e) => [e.fx, e]));
-				for (let e of T) d.deleteProgram(e.pg), x(e);
+			if (!N) return;
+			P = t;
+			let n = C(e);
+			if (n !== T) try {
+				let t = e.map((e) => y(S(e), e)), r = performance.now() - j, i = new Map(w.map((e) => [e.fx, e]));
+				for (let e of w) u.deleteProgram(e.pg), b(e);
 				for (let n = 0; n < t.length; ++n) {
 					let a = i.get(e[n]);
 					a ? (t[n].pausedAccMs = a.pausedAccMs, t[n].pausedAt = a.pausedAt) : t[n].pausedAccMs = r;
 				}
-				T = t, E = n;
+				w = t, T = n;
 			} catch (e) {
 				console.error(`[add_fx] ${String(e)}`);
 			}
-			else for (let t = 0; t < T.length; ++t) {
+			else for (let t = 0; t < w.length; ++t) {
 				let n = e[t];
 				if (!n) continue;
-				let r = T[t];
-				n.time > 0 && n !== r.fx && !n.done && (r.pausedAccMs = performance.now() - M, r.pausedAt = 0), r.fx = n;
+				let r = w[t];
+				n.time > 0 && n !== r.fx && !n.done && (r.pausedAccMs = performance.now() - j, r.pausedAt = 0), r.fx = n;
 			}
-			N === 0 && I(requestAnimationFrame(R));
+			M === 0 && F(requestAnimationFrame(L));
 		},
 		dispose() {
-			if (P) {
-				P = !1, cancelAnimationFrame(N), d.deleteShader(y), d.deleteTexture(k);
-				for (let { tex: e, fb: t } of A) d.deleteTexture(e), d.deleteFramebuffer(t);
-				d.deleteBuffer(O);
-				for (let e of T) d.deleteProgram(e.pg), x(e);
-				d.deleteProgram(D.pg), d.getExtension("WEBGL_lose_context")?.loseContext(), v?.dispose?.();
+			if (N) {
+				N = !1, cancelAnimationFrame(M), u.deleteShader(v), u.deleteTexture(O);
+				for (let { tex: e, fb: t } of k) u.deleteTexture(e), u.deleteFramebuffer(t);
+				u.deleteBuffer(D);
+				for (let e of w) u.deleteProgram(e.pg), b(e);
+				u.deleteProgram(E.pg), u.getExtension("WEBGL_lose_context")?.loseContext(), _?.dispose?.();
 			}
 		}
 	};
 }
-export { d as runFx };
+export { u as runFx };
 
 //# sourceMappingURL=FxRunner.js.map

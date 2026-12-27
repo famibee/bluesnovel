@@ -6,9 +6,7 @@ var i = {
 		let t = localStorage.getItem(e);
 		if (t !== null) try {
 			return JSON.parse(t);
-		} catch {
-			return;
-		}
+		} catch {}
 	},
 	set(e, t) {
 		localStorage.setItem(e, JSON.stringify(t));
@@ -218,7 +216,9 @@ var a = "skynovel", o = class {
 	async savePic(e, t) {
 		return !1;
 	}
-}, s = class {
+}, 
+// src/sn/Layer.ts
+s = class {
 	layname = "";
 	name_ = "";
 	set name(e) {
@@ -250,7 +250,9 @@ var a = "skynovel", o = class {
 	dump() {
 		return "";
 	}
-}, c = class extends s {
+}, 
+// src/sn/PlgLayer.ts
+c = class extends s {
 	static setup(...e) {}
 	get htm() {
 		return this.ctn;
@@ -262,7 +264,9 @@ var a = "skynovel", o = class {
 	snapshotByCanvas(e, t, n) {
 		n();
 	}
-}, l = class extends o {
+}, 
+// src/web.ts
+l = class extends o {
 	#e;
 	constructor(...[e = {}, t = {
 		cur: "prj/",

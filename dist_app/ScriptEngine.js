@@ -1,9 +1,9 @@
 import { n as e } from "./rolldown-runtime.js";
-import { a as t, c as n, i as r, l as i, o as a, s as o, t as s, u as c } from "./CmnLib.js";
+import { a as L, c as rt, i as it, l as i, o as a, s as o, t as s, u as c } from "./CmnLib.js";
 import { n as l } from "./ConfigBase.js";
-import { D as u, i as d, l as f, n as p, t as m, v as h } from "./PageLog.js";
+import { D as u, i as d, l as f, n as p, t as m, v } from "./PageLog.js";
 import { n as g } from "./Config.js";
-import { n as _, r as v } from "./Fx.js";
+import { n as _, r as h } from "./Fx.js";
 import { r as y } from "./LayCls.js";
 // src/sn/CmnInterface.ts
 function b() {
@@ -76,8 +76,8 @@ var ee = { save: "game" }, te = class e {
 	static #s(e) {
 		let t, n, r = e;
 		for (;;) {
-			if (t = r.indexOf("[\""), t < 0) {
-				if (t = r.indexOf("['"), t < 0) break;
+			if ((t = r.indexOf("[\"")) < 0) {
+				if ((t = r.indexOf("['")) < 0) break;
 				n = r.indexOf("']", t + 2);
 			} else n = r.indexOf("\"]", t + 2);
 			if (n < 0) break;
@@ -102,11 +102,10 @@ var ee = { save: "game" }, te = class e {
 		let r = t.split("."), i = r.length, a = "";
 		for (let t = 0; t < i; ++t, a += ".") {
 			a += String(r[t]);
-			let o = `${e}.${a}`, s;
+			let o = `${e}.${a}`, s, c;
 			if (o in this.#e) s = this.#e[o];
 			else if (e === "tmp" && this.#t[a]) s = this.#t[a]();
 			else continue;
-			let c;
 			try {
 				c = JSON.parse(String(s));
 			} catch {
@@ -219,7 +218,9 @@ var ee = { save: "game" }, te = class e {
 	#d(e) {
 		for (let t of Object.keys(this.#e)) t.startsWith(e) && (delete this.#e[t], this.#n.delete(t));
 	}
-}, ne = /\[[^\]]+\]/g, re = /^0x[0-9a-fA-F]+/, x = /^(0|[1-9][0-9]*)\.[0-9]+/, S = /^(0|[1-9][0-9]*)/, ie = /^(true|false)/, ae = /^[A-Za-z_][A-Za-z0-9_]*/, C = (e) => Object.prototype.toString.call(e) === "[object String]", oe = (e) => Object.prototype.toString.call(e) === "[object Number]", se = {
+}, 
+// src/ts/ExprEval.ts
+ne = /\[[^\]]+\]/g, re = /^0x[0-9a-fA-F]+/, x = /^(0|[1-9][0-9]*)\.[0-9]+/, ie = /^(0|[1-9][0-9]*)/, ae = /^(true|false)/, oe = /^[A-Za-z_][A-Za-z0-9_]*/, S = (e) => Object.prototype.toString.call(e) === "[object String]", se = {
 	"**": {
 		bp: 13,
 		right: !0
@@ -278,7 +279,7 @@ var ee = { save: "game" }, te = class e {
 				}), n += o[0].length;
 				continue;
 			}
-			if ((o = S.exec(i)) !== null) {
+			if ((o = ie.exec(i)) !== null) {
 				t.push({
 					t: "NUM",
 					v: ["!num!", a(o[0])]
@@ -292,7 +293,7 @@ var ee = { save: "game" }, te = class e {
 				}), n += 4;
 				continue;
 			}
-			if ((o = ie.exec(i)) !== null) {
+			if ((o = ae.exec(i)) !== null) {
 				t.push({
 					t: "BOOL",
 					v: ["!bool!", o[0] === "true"]
@@ -333,7 +334,7 @@ var ee = { save: "game" }, te = class e {
 				t.push({ t: l }), ++n;
 				continue;
 			}
-			let u = ae.exec(i);
+			let u = oe.exec(i);
 			if (u && i.charAt(u[0].length) === "(") t.push({
 				t: "FUNC",
 				v: u[0]
@@ -404,7 +405,7 @@ var ee = { save: "game" }, te = class e {
 	}
 	#a(e) {
 		let t = e.replaceAll(ne, (e) => "." + String(this.parse(e.slice(1, -1)))), n = this.val.get(t);
-		return n == null ? ["!str!", n] : typeof n == "boolean" ? ["!bool!", n] : C(n) ? ["!str!", String(n)] : ["!num!", Number(n)];
+		return n == null ? ["!str!", n] : typeof n == "boolean" ? ["!bool!", n] : S(n) ? ["!str!", String(n)] : ["!num!", Number(n)];
 	}
 	parse(e) {
 		let t;
@@ -452,14 +453,14 @@ var ee = { save: "game" }, te = class e {
 		"%": this.#s((e, t) => e % t),
 		"+": (e) => {
 			let t = this.#o(e.shift()), n = this.#o(e.shift());
-			return C(t) || C(n) ? String(t) + String(n) : Number(t) + Number(n);
+			return S(t) || S(n) ? String(t) + String(n) : Number(t) + Number(n);
 		},
 		"-": this.#s((e, t) => e - t),
 		int: (e) => a(this.#l(e.shift())),
 		parseInt: (e) => a(this.#c.Number(e)),
 		Number: (e) => {
 			let t = this.#o(e.shift());
-			return C(t) ? this.#l(this.#i(String(t))) : Number(t);
+			return S(t) ? this.#l(this.#i(String(t))) : Number(t);
 		},
 		Boolean: (e) => {
 			let t = e.shift();
@@ -502,7 +503,7 @@ var ee = { save: "game" }, te = class e {
 	};
 	#l(e) {
 		let t = this.#o(e);
-		if (!oe(t)) throw Error(`(ExprEval)引数【${String(t)}】が数値ではありません`);
+		if (!((e) => Object.prototype.toString.call(e) === "[object Number]")(t)) throw Error(`(ExprEval)引数【${String(t)}】が数値ではありません`);
 		return Number(t);
 	}
 	#u = /(\$((tmp|sys|game|mp):)?[^\s!--/:-@[-^`{-~]+|#\{[^}]+})/g;
@@ -512,14 +513,14 @@ var ee = { save: "game" }, te = class e {
 	getValAmpersand = (e) => e.startsWith("&") ? String(this.parse(e.slice(1))) : e;
 };
 // src/sn/AnalyzeTagArg.ts
-function w(e, t, n = 0, r = 0, i = 0) {
+function C(e, t, n = 0, r = 0, i = 0) {
 	let a = e.slice(0, t).split("\n"), o = a.length;
 	return {
 		ln: r + o - 1,
 		ch: o < 2 ? i + 1 + n + t : a.at(-1)?.length ?? 0
 	};
 }
-var T = class {
+var w = class {
 	#e = /;[^\n]*|(?<key>[^\s="'#|;]+)(?:\s|;[^\n]*\n)*=(?:\s|;[^\n]*\n)*(?:(?<val>[^\s"'#|;]+)|(["'#])(?<val2>.*?)\3)(?:\|(?:(?<def>[^\s"'#;]+)|(["'#])(?<def2>.*?)\6))?|(?<literal>[^\s;]+)/g;
 	parse(e) {
 		this.#t = {}, this.#n = !1;
@@ -541,7 +542,7 @@ var T = class {
 			let { key: c, val: l, val2: u = "", literal: d } = e;
 			if (d) {
 				if (d.endsWith("=")) {
-					let e = d.length - 1, { ch: s } = w(a, o + e, t, n, r);
+					let e = d.length - 1, { ch: s } = C(a, o + e, t, n, r);
 					i[d.slice(0, -1)] = {
 						k_ln: n,
 						k_ch: s - e,
@@ -553,12 +554,12 @@ var T = class {
 				continue;
 			}
 			if (!c) continue;
-			let { ln: f, ch: p } = w(a, o, t, n, r), { ln: m, ch: h } = w(a, o + s.lastIndexOf(l ?? u) - +!l, t, n, r);
+			let { ln: f, ch: p } = C(a, o, t, n, r), { ln: m, ch: v } = C(a, o + s.lastIndexOf(l ?? u) - +!l, t, n, r);
 			i[c] = {
 				k_ln: f,
 				k_ch: p,
 				v_ln: m,
-				v_ch: h,
+				v_ch: v,
 				v_len: l ? l.length : u.length + 2
 			};
 		}
@@ -572,26 +573,17 @@ var T = class {
 	get isKomeParam() {
 		return this.#n;
 	}
-}, le = /(?<name>[^\s;\]]+)/, ue = /\r\n?/g, de = /^([^\]]+?])(.*)$/s, fe = /^\[let_ml\s/, E = /^\[endlet_ml\s*]/, D = /\n/g;
-function O(e) {
-	return (e.match(D) ?? []).length;
+}, 
+// src/sn/Grammar.ts
+T = /(?<name>[^\s;\]]+)/, E = /\r\n?/g, D = /^([^\]]+?])(.*)$/s, O = /^\[let_ml\s/, le = /^\[endlet_ml\s*]/, ue = /\n/g;
+function de(e) {
+	return (e.match(ue) ?? []).length;
 }
 function k(e) {
-	let t = le.exec(e.slice(1, -1))?.groups;
+	let t = T.exec(e.slice(1, -1))?.groups;
 	if (!t) throw `タグ記述【${e}】異常です(タグ解析)`;
 	let n = t.name;
 	return [n, e.slice(1 + n.length, -1)];
-}
-function pe(e) {
-	let t = e.replaceAll("===", "≡").replaceAll("==", "＝").replaceAll("!=", "≠").split("="), n = t.length;
-	if (n < 2 || n > 3) throw "「&計算」書式では「=」指定が一つか二つ必要です";
-	let [r, i, a] = t;
-	if (i.startsWith("&")) throw "「&計算」書式では「&」指定が不要です";
-	return {
-		name: r.replaceAll("≡", "===").replaceAll("＝", "==").replaceAll("≠", "!="),
-		text: i.replaceAll("≡", "===").replaceAll("＝", "==").replaceAll("≠", "!="),
-		...n === 3 ? { cast: a.replaceAll("≡", "===").replaceAll("＝", "==").replaceAll("≠", "!=").trim() } : {}
-	};
 }
 var A = class {
 	cfg;
@@ -640,9 +632,9 @@ var A = class {
 		this.#i += `${e}|`, this.#a += t, this.#r = RegExp(`(${this.#i}[^${this.#a}]+)`, "g");
 	}
 	resolveScript(e) {
-		let t = e.replaceAll(ue, "\n").match(this.#e)?.flatMap((e) => {
+		let t = e.replaceAll(E, "\n").match(this.#e)?.flatMap((e) => {
 			if (!this.testTagLetml(e)) return e;
-			let t = de.exec(e);
+			let t = D.exec(e);
 			if (!t) return e;
 			let [, n, r] = t;
 			return [n, r];
@@ -651,38 +643,38 @@ var A = class {
 			len: t.length,
 			aLNum: []
 		}, r = 1;
-		for (let e = 0; e < t.length; ++e) n.aLNum[e] = r, r += O(t[e]);
+		for (let e = 0; e < t.length; ++e) n.aLNum[e] = r, r += de(t[e]);
 		return this.#f(n), this.#c(n), n;
 	}
 	#o = /^\[(call|loadplugin)\s/;
 	#s = /\bfn\s*=\s*[^\s\]]+/;
 	#c(e) {
 		if (this.cfg) {
-			for (let n = e.len - 1; n >= 0; --n) {
-				let r = e.aToken[n];
-				if (!this.#o.test(r)) continue;
-				let [i, a] = k(r);
-				this.#l.parse(a);
-				let o = this.#l.hPrm.fn;
-				if (!o) continue;
-				let { val: s } = o;
-				if (!s.endsWith("*")) continue;
-				e.aToken.splice(n, 1, "	", "; " + r), e.aLNum.splice(n, 1, NaN, NaN);
-				let c = i === "loadplugin" ? l.CSS : l.SN, u = this.cfg.matchPath("^" + s.slice(0, -1) + ".*", c);
-				for (let i of u) {
-					let a = r.replace(this.#s, "fn=" + decodeURIComponent(t(i[c])));
-					e.aToken.splice(n, 0, a), e.aLNum.splice(n, 0, NaN);
+			for (let t = e.len - 1; t >= 0; --t) {
+				let n = e.aToken[t];
+				if (!this.#o.test(n)) continue;
+				let [r, i] = k(n);
+				this.#l.parse(i);
+				let a = this.#l.hPrm.fn;
+				if (!a) continue;
+				let { val: o } = a;
+				if (!o.endsWith("*")) continue;
+				e.aToken.splice(t, 1, "	", "; " + n), e.aLNum.splice(t, 1, NaN, NaN);
+				let s = r === "loadplugin" ? l.CSS : l.SN, c = this.cfg.matchPath("^" + o.slice(0, -1) + ".*", s);
+				for (let r of c) {
+					let i = n.replace(this.#s, "fn=" + decodeURIComponent(L(r[s])));
+					e.aToken.splice(t, 0, i), e.aLNum.splice(t, 0, NaN);
 				}
 			}
 			e.len = e.aToken.length;
 		}
 	}
-	#l = new T();
+	#l = new w();
 	testTagLetml(e) {
-		return fe.test(e);
+		return O.test(e);
 	}
 	testTagEndLetml(e) {
-		return E.test(e);
+		return le.test(e);
 	}
 	#u = void 0;
 	#d;
@@ -705,7 +697,9 @@ var A = class {
 	testNoTxt(e) {
 		return this.#d.test(e);
 	}
-}, j = class e {
+}, 
+// src/ts/Script.ts
+j = class e {
 	fn;
 	grm;
 	#e;
@@ -748,7 +742,9 @@ var A = class {
 	defC2M(e, t, n, r) {
 		this.grm[e](t, n, this.#e, r), this.#n();
 	}
-}, me = /^\w+｜{"/, he = /^\*.?$/;
+}, 
+// src/sn/RubySpliter.ts
+et = /^\w+｜{"/, tt = /^\*.?$/;
 function M(e) {
 	try {
 		return decodeURIComponent(e);
@@ -786,12 +782,12 @@ var N = class e {
 		}
 	}
 	putTxtRb(t, n) {
-		if (me.test(n)) {
+		if (et.test(n)) {
 			this.#t(t, n);
 			return;
 		}
 		let r = Array.from(t), i = r.length;
-		if (he.test(n)) {
+		if (tt.test(n)) {
 			let t = "center｜" + (n === "*" ? e.#e : n.charAt(1));
 			for (let e of r) this.#t(e, t);
 			return;
@@ -803,7 +799,9 @@ var N = class e {
 		let a = n.split(" "), o = a.length, s = o > i ? o : i;
 		for (let e = 0; e < s; ++e) this.#t(e < i ? r[e] : "", e < o ? M(a[e]) : "");
 	}
-}, P = class e {
+}, 
+// src/sn/Areas.ts
+P = class e {
 	#e = {};
 	clear() {
 		this.#e = {};
@@ -848,7 +846,9 @@ var N = class e {
 		for (let t of Object.keys(this.#e).map((e) => parseInt(e)).sort((e, t) => e - t)) e += t === this.#e[t] ? "," + String(t) : "," + String(t) + "~" + String(this.#e[String(t)]);
 		return e;
 	}
-}, F = [
+}, 
+// src/ts/Tsy.ts
+F = [
 	"alpha",
 	"left",
 	"top",
@@ -868,7 +868,7 @@ var N = class e {
 	"scale_x",
 	"scale_y",
 	"rotate"
-], L = {
+], t = {
 	alpha: 1,
 	left: 0,
 	top: 0,
@@ -899,10 +899,10 @@ function R(e, t, n = F) {
 	for (let e of n) i(e, t[e]);
 	return n.includes("left") && (t.left === void 0 && i("left", t.x), t.top === void 0 && i("top", t.y)), r;
 }
-var ge = /\(\s*(?:(?<x>[-=\d.]+)|(['"])(?<x2>.*?)\2)?(?:\s*,\s*(?:(?<y>[-=\d.]+)|(['"])(?<y2>.*?)\5)?(?:\s*,\s*(?:(?<o>[-=\d.]+)|(['"])(?<o2>.*?)\8))?)?|(?<json>\{[^{}]*})/g;
-function _e(e, t, n = F) {
+var z = /\(\s*(?:(?<x>[-=\d.]+)|(['"])(?<x2>.*?)\2)?(?:\s*,\s*(?:(?<y>[-=\d.]+)|(['"])(?<y2>.*?)\5)?(?:\s*,\s*(?:(?<o>[-=\d.]+)|(['"])(?<o2>.*?)\8))?)?|(?<json>\{[^{}]*})/g;
+function nt(e, t, n = F) {
 	let r = [];
-	for (let { groups: i } of t.matchAll(ge)) {
+	for (let { groups: i } of t.matchAll(z)) {
 		let { x: t, x2: a, y: o, y2: s, o: c, o2: l, json: u } = i, d = {};
 		if (u) {
 			let t;
@@ -924,19 +924,16 @@ function _e(e, t, n = F) {
 	}
 	return r;
 }
-function z(e) {
+function B(e) {
 	return e < 1 / 2.75 ? 7.5625 * e * e : e < 2 / 2.75 ? 7.5625 * (e -= 1.5 / 2.75) * e + .75 : e < 2.5 / 2.75 ? 7.5625 * (e -= 2.25 / 2.75) * e + .9375 : 7.5625 * (e -= 2.625 / 2.75) * e + .984375;
 }
-var B = {
+var V = {
 	"Back.In": (e) => e === 1 ? 1 : e * e * (2.70158 * e - 1.70158),
-	"Back.InOut": (e) => {
-		let t = 2.5949095;
-		return (e *= 2) < 1 ? .5 * (e * e * (3.5949095 * e - t)) : .5 * ((e -= 2) * e * (3.5949095 * e + t) + 2);
-	},
+	"Back.InOut": (e) => (e *= 2) < 1 ? .5 * (e * e * (3.5949095 * e - 2.5949095)) : .5 * ((e -= 2) * e * (3.5949095 * e + 2.5949095) + 2),
 	"Back.Out": (e) => e === 0 ? 0 : --e * e * (2.70158 * e + 1.70158) + 1,
-	"Bounce.In": (e) => 1 - z(1 - e),
-	"Bounce.InOut": (e) => e < .5 ? (1 - z(1 - e * 2)) * .5 : z(e * 2 - 1) * .5 + .5,
-	"Bounce.Out": (e) => z(e),
+	"Bounce.In": (e) => 1 - B(1 - e),
+	"Bounce.InOut": (e) => e < .5 ? (1 - B(1 - e * 2)) * .5 : B(e * 2 - 1) * .5 + .5,
+	"Bounce.Out": (e) => B(e),
 	"Circular.In": (e) => 1 - Math.sqrt(1 - e * e),
 	"Circular.InOut": (e) => (e *= 2) < 1 ? -.5 * (Math.sqrt(1 - e * e) - 1) : .5 * (Math.sqrt(1 - (e -= 2) * e) + 1),
 	"Circular.Out": (e) => Math.sqrt(1 - --e * e),
@@ -944,7 +941,7 @@ var B = {
 	"Cubic.InOut": (e) => (e *= 2) < 1 ? .5 * e * e * e : .5 * ((e -= 2) * e * e + 2),
 	"Cubic.Out": (e) => --e * e * e + 1,
 	"Elastic.In": (e) => e === 0 ? 0 : e === 1 ? 1 : -(2 ** (10 * (e - 1))) * Math.sin((e - 1.1) * 5 * Math.PI),
-	"Elastic.InOut": (e) => e === 0 ? 0 : e === 1 ? 1 : (e *= 2, e < 1 ? -.5 * 2 ** (10 * (e - 1)) * Math.sin((e - 1.1) * 5 * Math.PI) : .5 * 2 ** (-10 * (e - 1)) * Math.sin((e - 1.1) * 5 * Math.PI) + 1),
+	"Elastic.InOut": (e) => e === 0 ? 0 : e === 1 ? 1 : (e *= 2) < 1 ? -.5 * 2 ** (10 * (e - 1)) * Math.sin((e - 1.1) * 5 * Math.PI) : .5 * 2 ** (-10 * (e - 1)) * Math.sin((e - 1.1) * 5 * Math.PI) + 1,
 	"Elastic.Out": (e) => e === 0 ? 0 : e === 1 ? 1 : 2 ** (-10 * e) * Math.sin((e - .1) * 5 * Math.PI) + 1,
 	"Exponential.In": (e) => e === 0 ? 0 : 1024 ** (e - 1),
 	"Exponential.InOut": (e) => e === 0 ? 0 : e === 1 ? 1 : (e *= 2) < 1 ? .5 * 1024 ** (e - 1) : .5 * (-(2 ** (-10 * (e - 1))) + 2),
@@ -963,26 +960,27 @@ var B = {
 	"Sinusoidal.InOut": (e) => .5 * (1 - Math.sin(Math.PI * (.5 - e))),
 	"Sinusoidal.Out": (e) => Math.sin(e * Math.PI / 2)
 };
-function V(e) {
+function H(e) {
 	if (!e) return "Linear.None";
-	if (!B[e]) throw `異常なease指定です：${e}`;
+	if (!V[e]) throw `異常なease指定です：${e}`;
 	return e;
 }
-function H(e) {
-	return B[V(e)];
+function n(e) {
+	return V[H(e)];
 }
 function U(e, t) {
-	if (t.id) return `frm\n${t.id}`;
+	if (t.id) return `frm
+${t.id}`;
 	let n = t.name ?? t.layer ?? "";
 	if (!n) throw `[${e}] トゥイーンが指定されていません（name／layerのどちらも無し）`;
 	return n;
 }
 // src/ts/Txt.ts
-function W(e) {
+function r(e) {
 	N.setEscape(e);
 }
-W("");
-var ve = [
+r("");
+var at = [
 	"span",
 	"add",
 	"add_close",
@@ -993,35 +991,27 @@ var ve = [
 	"del",
 	"gotxt"
 ];
-function G(e) {
+function W(e) {
 	if (e === void 0) return;
 	let t = Number(e);
 	return Number.isFinite(t) ? t : void 0;
 }
-function ye(e) {
-	let t = e.indexOf("｜");
-	if (t < 1) return;
-	let n = e.slice(0, t);
-	if (!ve.includes(n)) return;
-	let r = e.slice(t + 1);
-	try {
-		return {
-			cmd: n,
-			o: r ? JSON.parse(r) : {}
-		};
-	} catch {
-		return {
-			cmd: n,
-			o: {}
-		};
-	}
-}
-function K(e) {
+function G(e) {
 	let t = [], n = "", r = "", i, a, o, s, c, l, u = [], d = (e, u, d, f) => {
-		let p = n + (c?.style ?? "") + (d?.style ?? ""), m = r + (c?.r_style ?? "") + (d?.r_style ?? ""), h = d?.ch_in_style ?? c?.ch_in_style ?? i, g = d?.ch_out_style ?? c?.ch_out_style ?? a, _ = G(d?.wait) ?? G(c?.wait) ?? o, { ra: v, ruby: y } = u ? xe(u) : {
+		let p = n + (c?.style ?? "") + (d?.style ?? ""), m = r + (c?.r_style ?? "") + (d?.r_style ?? ""), v = d?.ch_in_style ?? c?.ch_in_style ?? i, g = d?.ch_out_style ?? c?.ch_out_style ?? a, _ = W(d?.wait) ?? W(c?.wait) ?? o, { ra: h, ruby: y } = u ? function(e) {
+			let t = e.indexOf("｜");
+			if (t > 0) {
+				let n = e.slice(0, t);
+				if (q.includes(n)) return {
+					ra: n,
+					ruby: e.slice(t + 1)
+				};
+			}
+			return { ruby: e };
+		}(u) : {
 			ra: void 0,
 			ruby: void 0
-		}, b = v ?? s;
+		}, b = h ?? s;
 		t.push({
 			c: e,
 			...y ? { r: y } : {},
@@ -1030,13 +1020,30 @@ function K(e) {
 			...m ? { rs: m } : {},
 			...f ? { tcy: f } : {},
 			...l ? { lnk: l } : {},
-			...h === void 0 ? {} : { cis: h },
+			...v === void 0 ? {} : { cis: v },
 			...g === void 0 ? {} : { cos: g },
 			..._ === void 0 ? {} : { w: _ }
 		});
 	}, f = new N();
 	return f.init((e, f) => {
-		let p = f ? ye(f) : void 0;
+		let p = f ? function(e) {
+			let t = e.indexOf("｜");
+			if (t < 1) return;
+			let n = e.slice(0, t);
+			if (!at.includes(n)) return;
+			let r = e.slice(t + 1);
+			try {
+				return {
+					cmd: n,
+					o: r ? JSON.parse(r) : {}
+				};
+			} catch {
+				return {
+					cmd: n,
+					o: {}
+				};
+			}
+		}(f) : void 0;
 		if (!p) {
 			d(e, f);
 			return;
@@ -1044,7 +1051,7 @@ function K(e) {
 		let { o: m } = p;
 		switch (p.cmd) {
 			case "span":
-				n = m.style ?? "", r = m.r_style ?? "", i = m.ch_in_style, a = m.ch_out_style, o = G(m.wait), m.r_align && (s = m.r_align);
+				n = m.style ?? "", r = m.r_style ?? "", i = m.ch_in_style, a = m.ch_out_style, o = W(m.wait), m.r_align && (s = m.r_align);
 				break;
 			case "add":
 				c = m;
@@ -1095,21 +1102,18 @@ function K(e) {
 				break;
 			case "grp": m.pic && (d("　", m.r, m), Object.assign(t.at(-1), {
 				pic: m.pic,
-				...G(m.width) === void 0 ? {} : { gw: G(m.width) },
-				...G(m.height) === void 0 ? {} : { gh: G(m.height) },
-				...G(m.x) === void 0 ? {} : { gx: G(m.x) },
-				...G(m.y) === void 0 ? {} : { gy: G(m.y) }
+				...W(m.width) === void 0 ? {} : { gw: W(m.width) },
+				...W(m.height) === void 0 ? {} : { gh: W(m.height) },
+				...W(m.x) === void 0 ? {} : { gx: W(m.x) },
+				...W(m.y) === void 0 ? {} : { gy: W(m.y) }
 			}));
 		}
 	}), f.putTxt(e), t;
 }
-function q(e) {
+function K(e) {
 	return e.map((e) => e.c).join("");
 }
-function be(e) {
-	return q(K(e));
-}
-var J = [
+var q = [
 	"start",
 	"left",
 	"center",
@@ -1118,42 +1122,30 @@ var J = [
 	"121",
 	"even",
 	"1ruby"
-];
-function xe(e) {
-	let t = e.indexOf("｜");
-	if (t > 0) {
-		let n = e.slice(0, t);
-		if (J.includes(n)) return {
-			ra: n,
-			ruby: e.slice(t + 1)
-		};
-	}
-	return { ruby: e };
-}
+], 
 // src/ts/Log.ts
-var Se = 64, Y = (e) => e.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;"), X = (e) => Y(e).replaceAll("'", "&#39;");
+J = 64, Y = (e) => e.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;"), X = (e) => Y(e).replaceAll("'", "&#39;");
 function Z(e) {
-	return Ce(K(e));
-}
-function Ce(e) {
-	let t = "";
-	for (let n of e) {
-		if (n.c === "\n") {
-			t += "<br/>";
-			continue;
+	return function(e) {
+		let t = "";
+		for (let n of e) {
+			if (n.c === "\n") {
+				t += "<br/>";
+				continue;
+			}
+			let e = Y(n.c), r = n.r ? `<ruby>${e}<rt${n.rs ? ` style='${X(n.rs)}'` : ""}>${Y(n.r)}</rt></ruby>` : e, i = (n.s ?? "") + (n.tcy ? "text-combine-upright: all;" : "");
+			t += i ? `<span style='${X(i)}'>${r}</span>` : r;
 		}
-		let e = Y(n.c), r = n.r ? `<ruby>${e}<rt${n.rs ? ` style='${X(n.rs)}'` : ""}>${Y(n.r)}</rt></ruby>` : e, i = (n.s ?? "") + (n.tcy ? "text-combine-upright: all;" : "");
-		t += i ? `<span style='${X(i)}'>${r}</span>` : r;
-	}
-	return t;
+		return t;
+	}(G(e));
 }
-var we = class {
+var ot = class {
 	maxLen;
 	#e = [];
 	#t = "";
 	#n = {};
 	#r = "";
-	constructor(e = () => Se) {
+	constructor(e = () => J) {
 		this.maxLen = e;
 	}
 	add(e) {
@@ -1201,23 +1193,21 @@ var we = class {
 		}
 		this.#t = "", this.#n = {}, this.#r = "";
 	}
-}, Q = /* @__PURE__ */ new Map();
-function Te(e, t) {
-	if (Q.has(e)) throw `すでに定義済みのタグ[${e}]です`;
-	Q.set(e, t);
-}
-function Ee(e) {
+}, 
+// src/sn/PlgTag.ts
+Q = /* @__PURE__ */ new Map();
+function st(e) {
 	return Q.get(e);
 }
-function De(e) {
+function ct(e) {
 	return Q.has(e);
 }
-function Oe() {
+function lt() {
 	return [...Q.keys()];
 }
 // src/ts/ScriptEngine.ts
-var ke = /* @__PURE__ */ e({ ScriptEngine: () => $ }), $ = class e {
-	static #e = new T();
+var ut = /* @__PURE__ */ e({ ScriptEngine: () => $ }), $ = class e {
+	static #e = new w();
 	static parseTag(t) {
 		let [n, r] = k(t);
 		e.#e.parse(r);
@@ -1254,7 +1244,7 @@ var ke = /* @__PURE__ */ e({ ScriptEngine: () => $ }), $ = class e {
 				if (n === void 0 || n === "null") continue;
 				r = n;
 			}
-			r = this.#F.getValAmpersand(r), r === "undefined" ? n !== void 0 && (r = this.#F.getValAmpersand(n), r !== "undefined" && (c[e] = r)) : c[e] = r;
+			(r = this.#F.getValAmpersand(r)) === "undefined" ? n !== void 0 && (r = this.#F.getValAmpersand(n)) !== "undefined" && (c[e] = r) : c[e] = r;
 		}
 		return {
 			name: n,
@@ -1357,7 +1347,7 @@ var ke = /* @__PURE__ */ e({ ScriptEngine: () => $ }), $ = class e {
 		return n.b_color !== void 0 && (r.b_color = n.b_color), r;
 	}
 	static #v(e, t, n) {
-		let r = t.path ? _e(e, t.path, n) : void 0;
+		let r = t.path ? nt(e, t.path, n) : void 0;
 		return {
 			...r?.length ? { aPath: r } : {},
 			...t.chain ? { chain: t.chain } : {}
@@ -1410,7 +1400,7 @@ var ke = /* @__PURE__ */ e({ ScriptEngine: () => $ }), $ = class e {
 	#I() {
 		return !!this.#P.get("mp:const.sn.macro");
 	}
-	#L = new we(() => {
+	#L = new ot(() => {
 		let e = Number(this.#P.get("tmp:const.sn.config.log.max_len"));
 		return Number.isFinite(e) && e > 0 ? e : 64;
 	});
@@ -1448,16 +1438,19 @@ var ke = /* @__PURE__ */ e({ ScriptEngine: () => $ }), $ = class e {
 	#q() {
 		let t = Object.create(null);
 		for (let n of e.RESERVED_TAGS) t[n] = !0;
-		for (let e of Oe()) t[e] = !0;
+		for (let e of lt()) t[e] = !0;
 		for (let e in this.#K) t[e] = !0;
 		return t;
 	}
 	static registerPlgTag(t, n) {
 		if (e.RESERVED_TAGS.has(t)) throw `[${t}]は既存タグ名のため、プラグインタグとして登録できません`;
-		Te(t, n);
+		if (Q.has(t)) throw `すでに定義済みのタグ[${t}]です`;
+		Q.set(t, n);
 	}
 	constructor(e, t = "") {
-		this.#b = e instanceof j ? e : new j(e, t), this.#P.defBuiltin("const.sn.scriptFn", () => this.fn), this.#P.defBuiltin("const.sn.isKidoku", () => this.#G), this.#P.defBuiltin("const.sn.displayState", () => this.#J), this.#P.defBuiltin("const.Date.getDateStr", () => r()), this.#P.defBuiltin("const.Date.getTime", () => (/* @__PURE__ */ new Date()).getTime()), this.#P.defBuiltin("const.sn.last_page_plain_text", () => be(this.#C[this.#S] ?? "")), this.#P.defBuiltin("const.sn.last_page_text", () => this.#C[this.#S] ?? ""), this.#P.defBuiltin("const.sn.log.json", () => this.#L.json()), this.#P.defBuiltin("const.sn.key.alternate", () => this.#Y.Alt === !0), this.#P.defBuiltin("const.sn.key.command", () => this.#Y.Meta === !0), this.#P.defBuiltin("const.sn.key.control", () => this.#Y.Control === !0), this.#P.defBuiltin("const.sn.key.end", () => this.#Y.End === !0), this.#P.defBuiltin("const.sn.key.escape", () => this.#Y.Escape === !0), this.#P.defBuiltin("const.sn.key.back", () => !1), this.#P.defBuiltin("const.sn.Math.PI", () => Math.PI), this.#P.defBuiltin("const.sn.aIfStk.length", () => this.#B.length), this.#P.defBuiltin("const.sn.vctCallStk.length", () => this.#V.length), this.#P.setNochk("save:const.sn.mesLayer", this.#S);
+		this.#b = e instanceof j ? e : new j(e, t), this.#P.defBuiltin("const.sn.scriptFn", () => this.fn), this.#P.defBuiltin("const.sn.isKidoku", () => this.#G), this.#P.defBuiltin("const.sn.displayState", () => this.#J), this.#P.defBuiltin("const.Date.getDateStr", () => it()), this.#P.defBuiltin("const.Date.getTime", () => (/* @__PURE__ */ new Date()).getTime()), this.#P.defBuiltin("const.sn.last_page_plain_text", () => function(e) {
+			return K(G(e));
+		}(this.#C[this.#S] ?? "")), this.#P.defBuiltin("const.sn.last_page_text", () => this.#C[this.#S] ?? ""), this.#P.defBuiltin("const.sn.log.json", () => this.#L.json()), this.#P.defBuiltin("const.sn.key.alternate", () => this.#Y.Alt === !0), this.#P.defBuiltin("const.sn.key.command", () => this.#Y.Meta === !0), this.#P.defBuiltin("const.sn.key.control", () => this.#Y.Control === !0), this.#P.defBuiltin("const.sn.key.end", () => this.#Y.End === !0), this.#P.defBuiltin("const.sn.key.escape", () => this.#Y.Escape === !0), this.#P.defBuiltin("const.sn.key.back", () => !1), this.#P.defBuiltin("const.sn.Math.PI", () => Math.PI), this.#P.defBuiltin("const.sn.aIfStk.length", () => this.#B.length), this.#P.defBuiltin("const.sn.vctCallStk.length", () => this.#V.length), this.#P.setNochk("save:const.sn.mesLayer", this.#S);
 	}
 	#J = !1;
 	setFullScr(e) {
@@ -1768,7 +1761,17 @@ var ke = /* @__PURE__ */ e({ ScriptEngine: () => $ }), $ = class e {
 		return e;
 	}
 	#le(e) {
-		let { name: t, text: n, cast: r } = pe(e.slice(1));
+		let { name: t, text: n, cast: r } = function(e) {
+			let t = e.replaceAll("===", "≡").replaceAll("==", "＝").replaceAll("!=", "≠").split("="), n = t.length;
+			if (n < 2 || n > 3) throw "「&計算」書式では「=」指定が一つか二つ必要です";
+			let [r, i, a] = t;
+			if (i.startsWith("&")) throw "「&計算」書式では「&」指定が不要です";
+			return {
+				name: r.replaceAll("≡", "===").replaceAll("＝", "==").replaceAll("≠", "!="),
+				text: i.replaceAll("≡", "===").replaceAll("＝", "==").replaceAll("≠", "!="),
+				...n === 3 ? { cast: a.replaceAll("≡", "===").replaceAll("＝", "==").replaceAll("≠", "!=").trim() } : {}
+			};
+		}(e.slice(1));
 		this.#P.set(this.#F.getValAmpersand(t.trim()), this.#F.parse(n), r ?? "");
 	}
 	#ue(t, n, r, i = !1) {
@@ -1840,7 +1843,7 @@ var ke = /* @__PURE__ */ e({ ScriptEngine: () => $ }), $ = class e {
 		}
 		if (t.width !== void 0 && (l.width = e.#n("lay", "width", t.width)), t.height !== void 0 && (l.height = e.#n("lay", "height", t.height)), t.rotation !== void 0 && (l.rotation = e.#n("lay", "rotation", t.rotation)), t.scale_x !== void 0 && (l.scale_x = e.#n("lay", "scale_x", t.scale_x)), t.scale_y !== void 0 && (l.scale_y = e.#n("lay", "scale_y", t.scale_y)), t.pivot_x !== void 0 && (l.pivot_x = e.#n("lay", "pivot_x", t.pivot_x)), t.pivot_y !== void 0 && (l.pivot_y = e.#n("lay", "pivot_y", t.pivot_y)), t.blendmode !== void 0 && (l.blendmode = u(t.blendmode)), !c) {
 			if (t.b_color !== void 0 && t.back_clear !== "true" && (l.b_color = o(t.b_color, "[lay] b_color")), t.style !== void 0 && (l.style = t.style), t.pl !== void 0 && (l.pl = e.#n("lay", "pl", t.pl)), t.pr !== void 0 && (l.pr = e.#n("lay", "pr", t.pr)), t.pt !== void 0 && (l.pt = e.#n("lay", "pt", t.pt)), t.pb !== void 0 && (l.pb = e.#n("lay", "pb", t.pb)), t.ffs !== void 0 && (l.ffs = t.ffs), t.noffs !== void 0 && (l.noffs = t.noffs), t.bura !== void 0 && (l.bura = t.bura !== "false"), t.kinsoku_sol !== void 0 && (l.kinsoku_sol = t.kinsoku_sol), t.kinsoku_eol !== void 0 && (l.kinsoku_eol = t.kinsoku_eol), t.kinsoku_dns !== void 0 && (l.kinsoku_dns = t.kinsoku_dns), t.kinsoku_bura !== void 0 && (l.kinsoku_bura = t.kinsoku_bura), t.break_fixed !== void 0 && (l.break_fixed = t.break_fixed !== "false"), t.break_fixed_left !== void 0 && (l.break_fixed_left = e.#n("lay", "break_fixed_left", t.break_fixed_left)), t.break_fixed_top !== void 0 && (l.break_fixed_top = e.#n("lay", "break_fixed_top", t.break_fixed_top)), N.setting(t), t.r_align !== void 0) {
-				if (!J.includes(t.r_align)) throw `[lay] r_alignの値が不正です：${t.r_align}`;
+				if (!q.includes(t.r_align)) throw `[lay] r_alignの値が不正です：${t.r_align}`;
 				l.r_align = t.r_align;
 			}
 			t.in_style !== void 0 && (l.in_style = t.in_style), t.out_style !== void 0 && (l.out_style = t.out_style);
@@ -1856,7 +1859,7 @@ var ke = /* @__PURE__ */ e({ ScriptEngine: () => $ }), $ = class e {
 			t: "addFilter",
 			aLayNm: [a],
 			page: r,
-			flt: h(t),
+			flt: v(t),
 			replace: !0
 		}), c && n.push({
 			t: "layPlg",
@@ -1887,385 +1890,385 @@ var ke = /* @__PURE__ */ e({ ScriptEngine: () => $ }), $ = class e {
 			dive: t.dive
 		});
 	}
-	#fe(t, r, i) {
-		let o = this.#b.len;
+	#fe(t, n, r) {
+		let i = this.#b.len;
 		switch (t) {
 			case "add_lay": {
-				let e = r.layer ?? r.nm ?? "";
+				let e = n.layer ?? n.nm ?? "";
 				if (!e) throw "[add_lay] layerは必須です（試作仕様）";
-				let t = (r.class ?? "txt").toLowerCase();
+				let t = (n.class ?? "txt").toLowerCase();
 				if (!y(t)) throw `[add_lay] 属性 class【${t}】が不正です。レイヤクラスが登録されていません`;
-				let n = t !== "grp" && t !== "txt";
-				this.#k[e] = t, this.#C[e] = "", this.#w[e] = "", t === "txt" && this.#P.setNochk(`save:const.sn.layer.${e}.enabled`, !0), i.push({
+				let i = t !== "grp" && t !== "txt";
+				this.#k[e] = t, this.#C[e] = "", this.#w[e] = "", t === "txt" && this.#P.setNochk(`save:const.sn.layer.${e}.enabled`, !0), r.push({
 					t: "addLay",
 					cls: t,
 					nm: e
 				});
-				let a = r.layer === void 0 ? {
-					...r,
+				let a = n.layer === void 0 ? {
+					...n,
 					layer: e
-				} : r;
-				return this.#ue(a, i, "fore", !0), this.#ue(a, i, "back", !0), this.#de(a, i), n ? "stop" : "skip";
+				} : n;
+				return this.#ue(a, r, "fore", !0), this.#ue(a, r, "back", !0), this.#de(a, r), i ? "stop" : "skip";
 			}
 			case "current": {
-				let e = r.layer ?? r.nm ?? this.#S;
+				let e = n.layer ?? n.nm ?? this.#S;
 				return e !== this.#S && this.#xe(), this.#S = e, this.#P.setNochk("save:const.sn.mesLayer", this.#S), "skip";
 			}
 			case "add_face": {
-				let e = r.name ?? "";
+				let e = n.name ?? "";
 				if (!e) throw "[add_face] nameは必須です（試作仕様）";
 				if (this.#D[e]) throw `[add_face] 同一のname（${e}）に対して複数の画像を割り当てられません`;
 				return this.#D[e] = {
-					fn: r.fn || e,
-					dx: Number(r.dx || "0"),
-					dy: Number(r.dy || "0"),
-					blendmode: u(r.blendmode || "normal")
+					fn: n.fn || e,
+					dx: Number(n.dx || "0"),
+					dy: Number(n.dy || "0"),
+					blendmode: u(n.blendmode || "normal")
 				}, "skip";
 			}
 			case "lay": {
-				let t = e.argPage(r, "fore");
-				this.#ue(r, i, t), this.#de(r, i);
-				let n = this.#k[r.layer ?? ""] ?? "txt";
-				return n !== "grp" && n !== "txt" ? "stop" : "skip";
+				let t = e.argPage(n, "fore");
+				this.#ue(n, r, t), this.#de(n, r);
+				let i = this.#k[n.layer ?? ""] ?? "txt";
+				return i !== "grp" && i !== "txt" ? "stop" : "skip";
 			}
-			case "add_filter": return i.push({
+			case "add_filter": return r.push({
 				t: "addFilter",
-				aLayNm: e.#f(r.layer),
-				page: e.#y("add_filter", r, "fore"),
-				flt: h(r),
+				aLayNm: e.#f(n.layer),
+				page: e.#y("add_filter", n, "fore"),
+				flt: v(n),
 				replace: !1
 			}), "skip";
-			case "clear_filter": return i.push({
+			case "clear_filter": return r.push({
 				t: "clearFilter",
-				aLayNm: e.#f(r.layer),
-				page: e.#y("clear_filter", r, "fore")
+				aLayNm: e.#f(n.layer),
+				page: e.#y("clear_filter", n, "fore")
 			}), "skip";
-			case "enable_filter": return i.push({
+			case "enable_filter": return r.push({
 				t: "enableFilter",
-				aLayNm: e.#f(r.layer),
-				page: e.#y("enable_filter", r, "fore"),
-				index: e.#a("enable_filter", "index", r.index, 0),
-				enabled: (r.enabled ?? "true") !== "false"
+				aLayNm: e.#f(n.layer),
+				page: e.#y("enable_filter", n, "fore"),
+				index: e.#a("enable_filter", "index", n.index, 0),
+				enabled: (n.enabled ?? "true") !== "false"
 			}), "skip";
 			case "def_fx": {
-				let t = r.name ?? "";
+				let t = n.name ?? "";
 				if (!t) throw "[def_fx] nameは必須です";
-				let n = r.glsl ?? "";
-				if (!n) throw "[def_fx] glsl=（フラグメントシェーダ）は必須です";
+				let i = n.glsl ?? "";
+				if (!i) throw "[def_fx] glsl=（フラグメントシェーダ）は必須です";
 				if (_.includes(t)) throw `[def_fx] name【${t}】は組み込みプリセット名なので使えません`;
 				if (t in this.#O) throw `[def_fx] name【${t}】は既に定義済みです`;
-				let a = e.#a("def_fx", "duration", r.duration, 0);
+				let a = e.#a("def_fx", "duration", n.duration, 0);
 				if (a < 0) throw `[def_fx] durationは0以上にしてください：${String(a)}`;
-				let o = e.#a("def_fx", "pad", r.pad, 0);
+				let o = e.#a("def_fx", "pad", n.pad, 0);
 				if (o < 0) throw `[def_fx] padは0以上にしてください：${String(o)}`;
-				let s = e.#a("def_fx", "pad_b", r.pad_b, 0);
+				let s = e.#a("def_fx", "pad_b", n.pad_b, 0);
 				if (s < 0) throw `[def_fx] pad_bは0以上にしてください：${String(s)}`;
-				let c = (r.keep ?? "false") !== "false";
+				let c = (n.keep ?? "false") !== "false";
 				return this.#O[t] = {
 					duration: a,
 					pad: o,
 					padB: s,
 					keep: c
-				}, i.push({
+				}, r.push({
 					t: "defFx",
 					name: t,
-					glsl: n
+					glsl: i
 				}), "skip";
 			}
-			case "add_fx": return i.push({
+			case "add_fx": return r.push({
 				t: "addFx",
-				aLayNm: e.#f(r.layer),
-				page: e.#y("add_fx", r, "fore"),
-				fx: v(r, this.#O)
+				aLayNm: e.#f(n.layer),
+				page: e.#y("add_fx", n, "fore"),
+				fx: h(n, this.#O)
 			}), "skip";
-			case "clear_fx": return i.push({
+			case "clear_fx": return r.push({
 				t: "clearFx",
-				aLayNm: e.#f(r.layer),
-				page: e.#y("clear_fx", r, "fore"),
-				names: e.#f(r.name)
+				aLayNm: e.#f(n.layer),
+				page: e.#y("clear_fx", n, "fore"),
+				names: e.#f(n.name)
 			}), "skip";
 			case "wait_fx": {
-				let t = e.#f(r.layer), n = e.#f(r.name);
-				if (!t && !n) throw "[wait_fx] layer= か name= のどちらかが必要です";
-				return i.push({
+				let t = e.#f(n.layer), i = e.#f(n.name);
+				if (!t && !i) throw "[wait_fx] layer= か name= のどちらかが必要です";
+				return r.push({
 					t: "waitFx",
 					aLayNm: t,
-					names: n,
-					canskip: (r.canskip ?? "true") !== "false"
+					names: i,
+					canskip: (n.canskip ?? "true") !== "false"
 				}), "stop";
 			}
 			case "pause_fx":
 			case "resume_fx": {
-				let n = e.#f(r.layer), a = e.#f(r.name);
-				if (!n && !a) throw `[${t}] layer= か name= のどちらかが必要です`;
-				let o = r.index === void 0 ? null : e.#n(t, "index", r.index);
-				if (o !== null && !n) throw `[${t}] index= は layer= と併用してください`;
-				return i.push({
+				let i = e.#f(n.layer), a = e.#f(n.name);
+				if (!i && !a) throw `[${t}] layer= か name= のどちらかが必要です`;
+				let o = n.index === void 0 ? null : e.#n(t, "index", n.index);
+				if (o !== null && !i) throw `[${t}] index= は layer= と併用してください`;
+				return r.push({
 					t: "enableFx",
-					aLayNm: n,
+					aLayNm: i,
 					names: a,
 					index: o,
 					enabled: t === "resume_fx"
 				}), "skip";
 			}
 			case "clear_lay": {
-				let t = e.#y("clear_lay", r, "fore"), n = e.#f(r.layer);
-				if (r.layer !== void 0 && n === null) throw "[clear_lay] layer属性が空です";
+				let t = e.#y("clear_lay", n, "fore"), i = e.#f(n.layer);
+				if (n.layer !== void 0 && i === null) throw "[clear_lay] layer属性が空です";
 				if (t !== "back") {
-					if ((!n || n.includes(this.#S)) && this.#xe(), n) for (let e of n) this.#C[e] = "";
+					if ((!i || i.includes(this.#S)) && this.#xe(), i) for (let e of i) this.#C[e] = "";
 					else for (let e of Object.keys(this.#C)) this.#C[e] = "";
 				}
 				if (t !== "fore") {
-					if (n) for (let e of n) this.#w[e] = "";
+					if (i) for (let e of i) this.#w[e] = "";
 					else for (let e of Object.keys(this.#w)) this.#w[e] = "";
 				}
-				return i.push({
+				return r.push({
 					t: "clearLay",
-					aLayNm: n,
+					aLayNm: i,
 					page: t
 				}), "skip";
 			}
 			case "trans": {
-				let t = r.layer ?? "", n = t ? t.split(",").map((e) => e.trim()).filter((e) => e !== "") : null;
-				if (n?.length === 0) throw "[trans] layer属性が空です";
-				let a = Number(r.time ?? "0");
-				if (!Number.isFinite(a) || a < 0) throw `[trans] timeの値が不正です：${r.time ?? ""}`;
+				let t = n.layer ?? "", i = t ? t.split(",").map((e) => e.trim()).filter((e) => e !== "") : null;
+				if (i?.length === 0) throw "[trans] layer属性が空です";
+				let a = Number(n.time ?? "0");
+				if (!Number.isFinite(a) || a < 0) throw `[trans] timeの値が不正です：${n.time ?? ""}`;
 				this.finishTransTxt();
 				let o = this.skipEnabled ? 0 : a;
-				return o > 0 ? this.#Z = n : this.transDone(n), i.push({
+				return o > 0 ? this.#Z = i : this.transDone(i), r.push({
 					t: "trans",
-					aLayNm: n,
+					aLayNm: i,
 					time: o,
-					...r.rule === void 0 ? {} : { rule: r.rule },
-					...r.vague === void 0 ? {} : { vague: e.#n("trans", "vague", r.vague) },
-					...r.glsl === void 0 ? {} : { glsl: r.glsl }
+					...n.rule === void 0 ? {} : { rule: n.rule },
+					...n.vague === void 0 ? {} : { vague: e.#n("trans", "vague", n.vague) },
+					...n.glsl === void 0 ? {} : { glsl: n.glsl }
 				}), "skip";
 			}
-			case "wt": return i.push({
+			case "wt": return r.push({
 				t: "waitTrans",
-				canskip: (r.canskip ?? "true") !== "false"
+				canskip: (n.canskip ?? "true") !== "false"
 			}), "stop";
-			case "finish_trans": return this.finishTransTxt(), i.push({ t: "finishTrans" }), "skip";
+			case "finish_trans": return this.finishTransTxt(), r.push({ t: "finishTrans" }), "skip";
 			case "set_cancel_skip": return "skip";
 			case "quake": {
-				let t = this.skipEnabled ? 0 : e.#n("quake", "time", r.time ?? "");
-				return t <= 0 || i.push({
+				let t = this.skipEnabled ? 0 : e.#n("quake", "time", n.time ?? "");
+				return t <= 0 || r.push({
 					t: "quake",
 					msec: t,
-					hmax: c(e.#a("quake", "hmax", r.hmax, 10)),
-					vmax: c(e.#a("quake", "vmax", r.vmax, 10))
+					hmax: c(e.#a("quake", "hmax", n.hmax, 10)),
+					vmax: c(e.#a("quake", "vmax", n.vmax, 10))
 				}), "skip";
 			}
-			case "stop_quake": return i.push({ t: "stopQuake" }), "skip";
-			case "wq": return i.push({
+			case "stop_quake": return r.push({ t: "stopQuake" }), "skip";
+			case "wq": return r.push({
 				t: "waitQuake",
-				canskip: (r.canskip ?? "true") !== "false"
+				canskip: (n.canskip ?? "true") !== "false"
 			}), "stop";
 			case "tsy": {
-				let { layer: t } = r;
+				let { layer: t } = n;
 				if (!t) throw "[tsy] layerは必須です";
-				let n = this.skipEnabled, a = n ? 0 : e.#n("tsy", "time", r.time ?? ""), o = n ? 0 : e.#a("tsy", "delay", r.delay, 0), s = e.#a("tsy", "repeat", r.repeat, 1), c = e.argPage(r, "fore");
-				return r.filter !== void 0 && i.push({
+				let i = this.skipEnabled, a = i ? 0 : e.#n("tsy", "time", n.time ?? ""), o = i ? 0 : e.#a("tsy", "delay", n.delay, 0), s = e.#a("tsy", "repeat", n.repeat, 1), c = e.argPage(n, "fore");
+				return n.filter !== void 0 && r.push({
 					t: "addFilter",
 					aLayNm: [t],
 					page: c,
-					flt: h(r),
+					flt: v(n),
 					replace: !0
-				}), i.push({
+				}), r.push({
 					t: "tsy",
-					tw_nm: U("tsy", r),
+					tw_nm: U("tsy", n),
 					nm: t,
 					page: c,
 					msec: a,
 					delay: o,
-					ease: V(r.ease),
+					ease: H(n.ease),
 					repeat: s > 0 ? s - 1 : 1e400,
-					yoyo: (r.yoyo ?? "false") !== "false",
-					hTo: R("tsy", r),
-					backlay: (r.backlay ?? "false") !== "false",
-					...e.#v("tsy", r)
+					yoyo: (n.yoyo ?? "false") !== "false",
+					hTo: R("tsy", n),
+					backlay: (n.backlay ?? "false") !== "false",
+					...e.#v("tsy", n)
 				}), "skip";
 			}
 			case "tsy_frame": {
-				let { id: t } = r;
+				let { id: t } = n;
 				if (!t) throw "[tsy_frame] idは必須です";
 				this.#pe("tsy_frame", t);
-				let n = this.skipEnabled, a = e.#a("tsy_frame", "repeat", r.repeat, 1);
-				return i.push({
+				let i = this.skipEnabled, a = e.#a("tsy_frame", "repeat", n.repeat, 1);
+				return r.push({
 					t: "tsyFrame",
-					tw_nm: U("tsy_frame", r),
+					tw_nm: U("tsy_frame", n),
 					id: t,
-					msec: n ? 0 : e.#n("tsy_frame", "time", r.time ?? ""),
-					delay: n ? 0 : e.#a("tsy_frame", "delay", r.delay, 0),
-					ease: V(r.ease),
+					msec: i ? 0 : e.#n("tsy_frame", "time", n.time ?? ""),
+					delay: i ? 0 : e.#a("tsy_frame", "delay", n.delay, 0),
+					ease: H(n.ease),
 					repeat: a > 0 ? a - 1 : 1e400,
-					yoyo: (r.yoyo ?? "false") !== "false",
-					hTo: R("tsy_frame", r, I),
-					...e.#v("tsy_frame", r, I)
+					yoyo: (n.yoyo ?? "false") !== "false",
+					hTo: R("tsy_frame", n, I),
+					...e.#v("tsy_frame", n, I)
 				}), "skip";
 			}
-			case "wait_tsy": return i.push({
+			case "wait_tsy": return r.push({
 				t: "waitTsy",
-				tw_nm: U("wait_tsy", r),
-				canskip: (r.canskip ?? "true") !== "false"
+				tw_nm: U("wait_tsy", n),
+				canskip: (n.canskip ?? "true") !== "false"
 			}), "stop";
-			case "stop_tsy": return i.push({
+			case "stop_tsy": return r.push({
 				t: "stopTsy",
-				tw_nm: U("stop_tsy", r)
+				tw_nm: U("stop_tsy", n)
 			}), "skip";
-			case "pause_tsy": return i.push({
+			case "pause_tsy": return r.push({
 				t: "pauseTsy",
-				tw_nm: U("pause_tsy", r),
+				tw_nm: U("pause_tsy", n),
 				paused: !0
 			}), "skip";
-			case "resume_tsy": return i.push({
+			case "resume_tsy": return r.push({
 				t: "pauseTsy",
-				tw_nm: U("resume_tsy", r),
+				tw_nm: U("resume_tsy", n),
 				paused: !1
 			}), "skip";
 			case "let":
-				if (r.text === void 0) throw `[let] textは必須です（name:${r.name ?? ""}）`;
-				return this.#me("let", r, r.text), "skip";
+				if (n.text === void 0) throw `[let] textは必須です（name:${n.name ?? ""}）`;
+				return this.#me("let", n, n.text), "skip";
 			case "let_abs": {
-				let t = e.#a("let_abs", "text", r.text, 0);
-				return this.#me("let_abs", r, String(t < 0 ? -t : t)), "skip";
+				let t = e.#a("let_abs", "text", n.text, 0);
+				return this.#me("let_abs", n, String(t < 0 ? -t : t)), "skip";
 			}
 			case "let_round": {
-				let t = e.#a("let_round", "text", r.text, 0);
-				return this.#me("let_round", r, String(Math.round(t))), "skip";
+				let t = e.#a("let_round", "text", n.text, 0);
+				return this.#me("let_round", n, String(Math.round(t))), "skip";
 			}
-			case "let_length": return this.#me("let_length", r, String((r.text ?? "").length)), "skip";
+			case "let_length": return this.#me("let_length", n, String((n.text ?? "").length)), "skip";
 			case "let_char_at": {
-				let t = e.#a("let_char_at", "pos", r.pos, 0);
-				return this.#me("let_char_at", r, (r.text ?? "").charAt(t)), "skip";
+				let t = e.#a("let_char_at", "pos", n.pos, 0);
+				return this.#me("let_char_at", n, (n.text ?? "").charAt(t)), "skip";
 			}
 			case "let_index_of": {
-				let { val: t } = r;
+				let { val: t } = n;
 				if (!t) throw "[let_index_of] valは必須です";
-				let n = e.#a("let_index_of", "start", r.start, 0);
-				return this.#me("let_index_of", r, String((r.text ?? "").indexOf(t, n))), "skip";
+				let r = e.#a("let_index_of", "start", n.start, 0);
+				return this.#me("let_index_of", n, String((n.text ?? "").indexOf(t, r))), "skip";
 			}
 			case "let_substr": {
-				let t = e.#a("let_substr", "pos", r.pos, 0), n = r.text ?? "";
-				return this.#me("let_substr", r, r.len === "all" ? n.slice(t) : n.slice(t, t + a(e.#a("let_substr", "len", r.len, 1)))), "skip";
+				let t = e.#a("let_substr", "pos", n.pos, 0), r = n.text ?? "";
+				return this.#me("let_substr", n, n.len === "all" ? r.slice(t) : r.slice(t, t + a(e.#a("let_substr", "len", n.len, 1)))), "skip";
 			}
-			case "let_replace": return this.#me("let_replace", r, (r.text ?? "").replace(e.#d("let_replace", r), String(r.val))), "skip";
-			case "let_search": return this.#me("let_search", r, String((r.text ?? "").search(e.#d("let_search", r)))), "skip";
+			case "let_replace": return this.#me("let_replace", n, (n.text ?? "").replace(e.#d("let_replace", n), String(n.val))), "skip";
+			case "let_search": return this.#me("let_search", n, String((n.text ?? "").search(e.#d("let_search", n)))), "skip";
 			case "let_ml": {
-				let e = r.name ?? "";
+				let e = n.name ?? "";
 				if (!e) throw "[let_ml] nameは必須です";
 				let t = "";
-				for (; this.#x < o && (t = this.#b.aToken[this.#x], t === ""); ++this.#x);
+				for (; this.#x < i && (t = this.#b.aToken[this.#x]) === ""; ++this.#x);
 				if (this.#b.grm.testTagEndLetml(t)) return this.#P.set(e, "", "str"), ++this.#x, "skip";
 				if (!this.#b.grm.testTagEndLetml(this.#b.aToken[this.#x + 1] ?? "")) throw `[let_ml] 変数【${e}】の終端・[endlet_ml]がありません`;
 				return this.#P.set(e, t, "str"), this.#x += 2, "skip";
 			}
 			case "endlet_ml": return "skip";
-			case "if": return this.#he(r), "skip";
+			case "if": return this.#he(n), "skip";
 			case "elsif":
 			case "else":
 			case "endif": return this.#ge(), "skip";
 			case "r": {
-				let { nm: e, page: t } = this.#ye(r);
-				return this.#be(i, "\n", !0, e, t), "skip";
+				let { nm: e, page: t } = this.#ye(n);
+				return this.#be(r, "\n", !0, e, t), "skip";
 			}
-			case "er": return (r.rec_page_break ?? "true") !== "false" && this.#xe(), this.#C[this.#S] = "", this.#w[this.#S] = "", i.push({
+			case "er": return (n.rec_page_break ?? "true") !== "false" && this.#xe(), this.#C[this.#S] = "", this.#w[this.#S] = "", r.push({
 				t: "chgStr",
 				nm: this.#S,
 				page: "both",
 				str: "",
 				hard: !0
-			}), i.push({
+			}), r.push({
 				t: "clearTxtLay",
 				nm: this.#S,
 				page: "both",
-				clearFilter: r.clear_filter === "true"
+				clearFilter: n.clear_filter === "true"
 			}), "skip";
 			case "span": {
-				if (r.r_align !== void 0 && !J.includes(r.r_align)) throw `[span] r_alignの値が不正です：${r.r_align}`;
-				let { nm: t, page: n } = this.#ye(r);
-				if (r.in_style !== void 0 || r.out_style !== void 0) {
+				if (n.r_align !== void 0 && !q.includes(n.r_align)) throw `[span] r_alignの値が不正です：${n.r_align}`;
+				let { nm: t, page: i } = this.#ye(n);
+				if (n.in_style !== void 0 || n.out_style !== void 0) {
 					let e = {};
-					r.in_style !== void 0 && (e.in_style = r.in_style), r.out_style !== void 0 && (e.out_style = r.out_style), i.push({
+					n.in_style !== void 0 && (e.in_style = n.in_style), n.out_style !== void 0 && (e.out_style = n.out_style), r.push({
 						t: "chgLay",
 						nm: t,
-						page: n,
+						page: i,
 						sty: e
 					});
 				}
-				return this.#be(i, e.#ve("span", {
-					...r,
+				return this.#be(r, e.#ve("span", {
+					...n,
 					layer: void 0,
 					page: void 0,
 					in_style: void 0,
 					out_style: void 0
-				}), !0, t, n), "skip";
+				}), !0, t, i), "skip";
 			}
 			case "link": {
-				if (!r.url && !r.label && !r.fn) throw "[link] fn・label・urlのいずれかは必須です";
-				r.clickse !== void 0 && (r.clicksebuf = r.clicksebuf || e.#l), r.enterse !== void 0 && (r.entersebuf = r.entersebuf || e.#l), r.leavese !== void 0 && (r.leavesebuf = r.leavesebuf || e.#l), r.style ??= "background-color: rgba(255,0,0,0.5);", r.style_hover ??= "background-color: rgba(255,0,0,0.9);", r.style_clicked ??= r.style;
-				let { nm: t, page: n } = this.#ye(r);
-				return this.#be(i, e.#ve("link", {
-					...r,
+				if (!n.url && !n.label && !n.fn) throw "[link] fn・label・urlのいずれかは必須です";
+				n.clickse !== void 0 && (n.clicksebuf = n.clicksebuf || e.#l), n.enterse !== void 0 && (n.entersebuf = n.entersebuf || e.#l), n.leavese !== void 0 && (n.leavesebuf = n.leavesebuf || e.#l), n.style ??= "background-color: rgba(255,0,0,0.5);", n.style_hover ??= "background-color: rgba(255,0,0,0.9);", n.style_clicked ??= n.style;
+				let { nm: t, page: i } = this.#ye(n);
+				return this.#be(r, e.#ve("link", {
+					...n,
 					layer: void 0,
 					page: void 0
-				}), !0, t, n), "skip";
+				}), !0, t, i), "skip";
 			}
 			case "endlink": {
-				let { nm: t, page: n } = this.#ye(r);
-				return this.#be(i, e.#ve("endlink", {}), !0, t, n), "skip";
+				let { nm: t, page: i } = this.#ye(n);
+				return this.#be(r, e.#ve("endlink", {}), !0, t, i), "skip";
 			}
 			case "graph": {
-				if (!r.pic) throw "[graph] picは必須です";
-				let { nm: t, page: n } = this.#ye(r);
-				return this.#be(i, e.#ve("grp", {
-					...r,
+				if (!n.pic) throw "[graph] picは必須です";
+				let { nm: t, page: i } = this.#ye(n);
+				return this.#be(r, e.#ve("grp", {
+					...n,
 					layer: void 0,
 					page: void 0
-				}), !0, t, n), "skip";
+				}), !0, t, i), "skip";
 			}
 			case "tcy": {
-				if (!r.t) throw "[tcy] tは必須です";
-				let { nm: t, page: n } = this.#ye(r);
-				return this.#be(i, e.#ve("tcy", {
-					...r,
+				if (!n.t) throw "[tcy] tは必須です";
+				let { nm: t, page: i } = this.#ye(n);
+				return this.#be(r, e.#ve("tcy", {
+					...n,
 					layer: void 0,
 					page: void 0
-				}), !0, t, n), "skip";
+				}), !0, t, i), "skip";
 			}
 			case "ruby2":
 			case "ch": {
 				if (t === "ruby2") {
-					if (!r.t) throw "[ruby2] tは必須です";
-					if (!r.r) throw "[ruby2] rは必須です";
-					r.text = `｜${encodeURIComponent(r.t)}《${encodeURIComponent(r.r)}》`, delete r.t, delete r.r;
+					if (!n.t) throw "[ruby2] tは必須です";
+					if (!n.r) throw "[ruby2] rは必須です";
+					n.text = `｜${encodeURIComponent(n.t)}《${encodeURIComponent(n.r)}》`, delete n.t, delete n.r;
 				}
-				let { text: n } = r;
-				if (!n) throw `[${t}] textは必須です`;
-				let { nm: a, page: o } = this.#ye(r);
-				return this.#be(i, e.#ve("add", {
-					...r,
+				let { text: i } = n;
+				if (!i) throw `[${t}] textは必須です`;
+				let { nm: a, page: o } = this.#ye(n);
+				return this.#be(r, e.#ve("add", {
+					...n,
 					text: void 0,
 					layer: void 0,
 					page: void 0
-				}) + n.replaceAll("[r]", "\n") + e.#ve("add_close", {}), r.record !== "false", a, o), "skip";
+				}) + i.replaceAll("[r]", "\n") + e.#ve("add_close", {}), n.record !== "false", a, o), "skip";
 			}
 			case "autowc": {
-				let t = r.enabled === void 0 ? this.#P.get("game:const.sn.autowc.enabled") === !0 : r.enabled !== "false";
+				let t = n.enabled === void 0 ? this.#P.get("game:const.sn.autowc.enabled") === !0 : n.enabled !== "false";
 				this.#P.setNochk("save:const.sn.autowc.enabled", t);
-				let { text: n } = r;
-				if ("text" in r != "time" in r) throw "[autowc] textとtimeは同時指定必須です";
-				if (this.#P.setNochk("save:const.sn.autowc.text", n ?? ""), !n) return this.#P.setNochk("save:const.sn.autowc.time", ""), i.push({
+				let { text: i } = n;
+				if ("text" in n != "time" in n) throw "[autowc] textとtimeは同時指定必須です";
+				if (this.#P.setNochk("save:const.sn.autowc.text", i ?? ""), !i) return this.#P.setNochk("save:const.sn.autowc.time", ""), r.push({
 					t: "autowc",
 					enabled: t,
 					hWait: {}
 				}), "skip";
-				let a = Array.from(n), o = (r.time ?? "").split(",");
+				let a = Array.from(i), o = (n.time ?? "").split(",");
 				if (o.length !== a.length) throw "[autowc] text文字数とtimeに記述された待ち時間（コンマ区切り）は同数にして下さい";
 				let s = {};
 				return a.forEach((t, n) => {
 					s[t] = c(e.#n("autowc", "time", o[n] ?? ""));
-				}), this.#P.setNochk("save:const.sn.autowc.time", r.time ?? ""), i.push({
+				}), this.#P.setNochk("save:const.sn.autowc.time", n.time ?? ""), r.push({
 					t: "autowc",
 					enabled: t,
 					hWait: s
@@ -2273,66 +2276,66 @@ var ke = /* @__PURE__ */ e({ ScriptEngine: () => $ }), $ = class e {
 			}
 			case "ch_in_style":
 			case "ch_out_style": {
-				let e = t === "ch_in_style" ? "in" : "out", { name: n, sty: a } = f(t, r, e === "in");
-				if (this.#z[e].has(n)) throw `[${t}] name【${n}】はすでにあります`;
-				return this.#z[e].add(n), i.push({
+				let e = t === "ch_in_style" ? "in" : "out", { name: i, sty: a } = f(t, n, e === "in");
+				if (this.#z[e].has(i)) throw `[${t}] name【${i}】はすでにあります`;
+				return this.#z[e].add(i), r.push({
 					t: "defChStyle",
 					kind: e,
-					nm: n,
+					nm: i,
 					sty: a
 				}), "skip";
 			}
 			case "rec_ch": {
-				let { text: t, ...n } = r;
-				return Object.keys(n).length && this.#L.setAttr(n), t && this.#L.add(e.#ve("add", {
-					...r,
+				let { text: t, ...r } = n;
+				return Object.keys(r).length && this.#L.setAttr(r), t && this.#L.add(e.#ve("add", {
+					...n,
 					text: void 0
 				}) + t.replaceAll("[r]", "\n") + e.#ve("add_close", {})), "skip";
 			}
 			case "rec_r": return this.#L.add("\n"), "skip";
-			case "reset_rec": return this.#L.reset(r.text ?? ""), "skip";
-			case "trace": return i.push({
+			case "reset_rec": return this.#L.reset(n.text ?? ""), "skip";
+			case "trace": return r.push({
 				t: "trace",
-				text: r.text ?? ""
+				text: n.text ?? ""
 			}), "skip";
-			case "log": return i.push({
+			case "log": return r.push({
 				t: "log",
-				text: r.text ?? "",
+				text: n.text ?? "",
 				fn: this.fn,
 				lineNum: this.lineNum
 			}), "skip";
 			case "jump": {
-				r.count === "false" && this.#ee();
-				let e = r.label ?? "", t = r.fn ?? "";
+				n.count === "false" && this.#ee();
+				let e = n.label ?? "", t = n.fn ?? "";
 				if (!e && !t) throw "[jump] fnまたはlabelは必須です";
 				for (; this.#B.length > 0 && this.#B.at(-1) !== -1;) this.#B.pop();
-				if (t && t !== this.fn) return i.push({
+				if (t && t !== this.fn) return r.push({
 					t: "loadScript",
 					fn: t,
 					label: e,
 					idx: 0
 				}), "stop";
-				let n = e ? this.#b.label2idx(e, this.#x, this.#I()) : 0;
-				if (n === void 0) throw `[jump] ラベル【${e}】がスクリプト【${this.fn}】に見つかりません`;
-				return this.#x = n, "skip";
+				let i = e ? this.#b.label2idx(e, this.#x, this.#I()) : 0;
+				if (i === void 0) throw `[jump] ラベル【${e}】がスクリプト【${this.fn}】に見つかりません`;
+				return this.#x = i, "skip";
 			}
 			case "call": {
-				r.count !== "true" && this.#ee();
-				let e = r.label ?? "", t = r.fn ?? "";
+				n.count !== "true" && this.#ee();
+				let e = n.label ?? "", t = n.fn ?? "";
 				if (!e && !t) throw "[call] fnまたはlabelは必須です";
-				if (t && t !== this.fn) return this.#oe(this.#x, !0, r), i.push({
+				if (t && t !== this.fn) return this.#oe(this.#x, !0, n), r.push({
 					t: "loadScript",
 					fn: t,
 					label: e,
 					idx: 0
 				}), "stop";
-				let n = e ? this.#b.label2idx(e, this.#x, this.#I()) : 0;
-				if (n === void 0) throw `[call] ラベル【${e}】がスクリプト【${this.fn}】に見つかりません`;
-				return this.#oe(this.#x, !0, r), this.#x = n, "skip";
+				let i = e ? this.#b.label2idx(e, this.#x, this.#I()) : 0;
+				if (i === void 0) throw `[call] ラベル【${e}】がスクリプト【${this.fn}】に見つかりません`;
+				return this.#oe(this.#x, !0, n), this.#x = i, "skip";
 			}
-			case "return": return this.#_e(i, r);
+			case "return": return this.#_e(r, n);
 			case "macro": {
-				let t = r.name ?? "";
+				let t = n.name ?? "";
 				if (!t) throw "[macro] nameは必須です（試作仕様）";
 				if (e.RESERVED_TAGS.has(t)) throw `[${t}]はタグ名のため、マクロ名として使用できません`;
 				if (e.REG_NG4MAC_NM.test(t)) throw `[${t}]はマクロ名として異常です`;
@@ -2341,115 +2344,115 @@ var ke = /* @__PURE__ */ e({ ScriptEngine: () => $ }), $ = class e {
 					fn: this.fn,
 					idx: this.#x
 				};
-				let n = !1, i = 0, a = !1;
-				for (; this.#x < o; ++this.#x) {
+				let r = !1, a = 0, o = !1;
+				for (; this.#x < i; ++this.#x) {
 					let t = this.#b.aToken[this.#x];
-					if (a) {
-						this.#b.grm.testTagEndLetml(t) && (a = !1);
+					if (o) {
+						this.#b.grm.testTagEndLetml(t) && (o = !1);
 						continue;
 					}
 					if (t.charCodeAt(0) !== 91) continue;
 					if (this.#b.grm.testTagLetml(t)) {
-						a = !0;
+						o = !0;
 						continue;
 					}
-					let { name: r } = e.parseTag(t);
-					if (r === "macro") ++i;
-					else if (r === "endmacro") {
-						if (i > 0) --i;
+					let { name: n } = e.parseTag(t);
+					if (n === "macro") ++a;
+					else if (n === "endmacro") {
+						if (a > 0) --a;
 						else {
-							++this.#x, n = !0;
+							++this.#x, r = !0;
 							break;
 						}
 					}
 				}
-				if (!n) throw `[macro] マクロ【${t}】が[endmacro]で閉じられていません（試作仕様）`;
+				if (!r) throw `[macro] マクロ【${t}】が[endmacro]で閉じられていません（試作仕様）`;
 				return "skip";
 			}
 			case "char2macro":
-			case "bracket2macro": return this.#b.defC2M(t, r, this.#q(), this.#x), "skip";
-			case "endmacro": return this.#_e(i);
+			case "bracket2macro": return this.#b.defC2M(t, n, this.#q(), this.#x), "skip";
+			case "endmacro": return this.#_e(r);
 			case "button": {
-				let t = r.layer || this.#S;
+				let t = n.layer || this.#S;
 				if (!t) throw "[button] layerは必須です（試作仕様）";
-				let n = r.label ?? "", a = r.fn ?? this.fn, { pic: o } = r;
-				if (!o && !r.text) throw "[button] textまたはpic属性は必須です";
-				let s = r.nm, c = r.call === "true", l = e.argPage(r, "back"), d = {};
-				r.left === void 0 ? r.center === void 0 ? r.right === void 0 ? r.s_right !== void 0 && (d.s_right = this.#r("button", "left", r.s_right)) : (d.left = this.#r("button", "left", r.right), d.align_x = "right") : (d.left = this.#r("button", "left", r.center), d.align_x = "center") : d.left = this.#r("button", "left", r.left), r.top === void 0 ? r.middle === void 0 ? r.bottom === void 0 ? r.s_bottom !== void 0 && (d.s_bottom = this.#r("button", "top", r.s_bottom)) : (d.top = this.#r("button", "top", r.bottom), d.align_y = "bottom") : (d.top = this.#r("button", "top", r.middle), d.align_y = "middle") : d.top = this.#r("button", "top", r.top);
+				let i = n.label ?? "", a = n.fn ?? this.fn, { pic: o } = n;
+				if (!o && !n.text) throw "[button] textまたはpic属性は必須です";
+				let s = n.nm, c = n.call === "true", l = e.argPage(n, "back"), d = {};
+				n.left === void 0 ? n.center === void 0 ? n.right === void 0 ? n.s_right !== void 0 && (d.s_right = this.#r("button", "left", n.s_right)) : (d.left = this.#r("button", "left", n.right), d.align_x = "right") : (d.left = this.#r("button", "left", n.center), d.align_x = "center") : d.left = this.#r("button", "left", n.left), n.top === void 0 ? n.middle === void 0 ? n.bottom === void 0 ? n.s_bottom !== void 0 && (d.s_bottom = this.#r("button", "top", n.s_bottom)) : (d.top = this.#r("button", "top", n.bottom), d.align_y = "bottom") : (d.top = this.#r("button", "top", n.middle), d.align_y = "middle") : d.top = this.#r("button", "top", n.top);
 				for (let t of e.#g) {
-					let n = r[t];
-					n !== void 0 && Object.assign(d, { [t]: e.#n("button", t, n) });
+					let r = n[t];
+					r !== void 0 && Object.assign(d, { [t]: e.#n("button", t, r) });
 				}
-				return o || (d.width ??= 100, d.height ??= 30), r.enabled !== void 0 && (d.enabled = r.enabled !== "false"), r.blendmode !== void 0 && (d.blendmode = u(r.blendmode)), r.style !== void 0 && (d.style = e.#m(r.style)), r.style_hover !== void 0 && (d.style_hover = e.#m(r.style_hover)), r.style_clicked !== void 0 && (d.style_clicked = e.#m(r.style_clicked)), r.hint !== void 0 && (d.hint = r.hint), r.hint_style !== void 0 && (d.hint_style = r.hint_style), r.hint_opt !== void 0 && (d.hint_opt = r.hint_opt), o !== void 0 && (d.pic = o), r.b_pic !== void 0 && (d.b_pic = r.b_pic), r.clickse !== void 0 && (d.clickse = r.clickse, d.clicksebuf = r.clicksebuf || e.#l), r.enterse !== void 0 && (d.enterse = r.enterse, d.entersebuf = r.entersebuf || e.#l), r.leavese !== void 0 && (d.leavese = r.leavese, d.leavesebuf = r.leavesebuf || e.#l), r.onenter !== void 0 && (d.onenter = r.onenter), r.onleave !== void 0 && (d.onleave = r.onleave), i.push({
+				return o || (d.width ??= 100, d.height ??= 30), n.enabled !== void 0 && (d.enabled = n.enabled !== "false"), n.blendmode !== void 0 && (d.blendmode = u(n.blendmode)), n.style !== void 0 && (d.style = e.#m(n.style)), n.style_hover !== void 0 && (d.style_hover = e.#m(n.style_hover)), n.style_clicked !== void 0 && (d.style_clicked = e.#m(n.style_clicked)), n.hint !== void 0 && (d.hint = n.hint), n.hint_style !== void 0 && (d.hint_style = n.hint_style), n.hint_opt !== void 0 && (d.hint_opt = n.hint_opt), o !== void 0 && (d.pic = o), n.b_pic !== void 0 && (d.b_pic = n.b_pic), n.clickse !== void 0 && (d.clickse = n.clickse, d.clicksebuf = n.clicksebuf || e.#l), n.enterse !== void 0 && (d.enterse = n.enterse, d.entersebuf = n.entersebuf || e.#l), n.leavese !== void 0 && (d.leavese = n.leavese, d.leavesebuf = n.leavesebuf || e.#l), n.onenter !== void 0 && (d.onenter = n.onenter), n.onleave !== void 0 && (d.onleave = n.onleave), r.push({
 					t: "addBtn",
 					layerNm: t,
 					page: l,
-					text: o ? "" : r.text ?? "",
-					label: n,
+					text: o ? "" : n.text ?? "",
+					label: i,
 					call: c,
 					...s === void 0 ? {} : { nm: s },
 					...a ? { fn: a } : {},
-					...r.url === void 0 ? {} : { url: r.url },
-					...r.arg === void 0 ? {} : { arg: r.arg },
+					...n.url === void 0 ? {} : { url: n.url },
+					...n.arg === void 0 ? {} : { arg: n.arg },
 					...Object.keys(d).length > 0 ? { sty: d } : {}
 				}), "skip";
 			}
 			case "page": {
-				if (!("clear" in r || "to" in r || "style" in r || "place" in r)) throw "[page] clear,style,to,place いずれかは必須です";
-				if (r.key !== void 0 && i.push({
+				if (!("clear" in n || "to" in n || "style" in n || "place" in n)) throw "[page] clear,style,to,place いずれかは必須です";
+				if (n.key !== void 0 && r.push({
 					t: "pageKeys",
-					aKey: r.key ? r.key.split(",") : []
-				}), r.style !== void 0) return this.#P.setNochk("save:const.sn.styPaging", r.style), i.push({
+					aKey: n.key ? n.key.split(",") : []
+				}), n.style !== void 0) return this.#P.setNochk("save:const.sn.styPaging", n.style), r.push({
 					t: "pageStyle",
-					style: r.style
+					style: n.style
 				}), "skip";
-				if (r.clear === "true") return this.#P.setNochk("save:const.sn.styPaging", p), this.setPageLogKey(""), i.push({ t: "clearPageLog" }), "skip";
-				if (r.place !== void 0) {
-					let t = e.#n("page", "place", r.place);
-					if (!Number.isInteger(t) || t < 0) throw `[page] 属性place「${r.place}」は0以上の整数で指定してください`;
-					let n = this.#L.placeKeyOf(t);
-					return n ? (i.push({
+				if (n.clear === "true") return this.#P.setNochk("save:const.sn.styPaging", p), this.setPageLogKey(""), r.push({ t: "clearPageLog" }), "skip";
+				if (n.place !== void 0) {
+					let t = e.#n("page", "place", n.place);
+					if (!Number.isInteger(t) || t < 0) throw `[page] 属性place「${n.place}」は0以上の整数で指定してください`;
+					let i = this.#L.placeKeyOf(t);
+					return i ? (r.push({
 						t: "pageToPlace",
-						placeKey: n
-					}), "stop") : (i.push({
+						placeKey: i
+					}), "stop") : (r.push({
 						t: "trace",
 						text: `[page place=${String(t)}] 演じ直せる停止点がまだありません`
 					}), "skip");
 				}
-				if (r.to === void 0) return "skip";
-				let t = r.to;
-				if (!m.includes(t)) throw `[page] 属性to「${r.to}」は異常です`;
-				return i.push({
+				if (n.to === void 0) return "skip";
+				let t = n.to;
+				if (!m.includes(t)) throw `[page] 属性to「${n.to}」は異常です`;
+				return r.push({
 					t: "pageTo",
 					to: t
 				}), "stop";
 			}
 			case "title": {
-				let { text: e } = r;
+				let { text: e } = n;
 				if (!e) throw "[title] textは必須です";
-				return i.push({
+				return r.push({
 					t: "title",
 					text: e
 				}), "skip";
 			}
-			case "toggle_full_screen": return i.push(r.key ? {
+			case "toggle_full_screen": return r.push(n.key ? {
 				t: "fullScrKey",
-				key: r.key.toLowerCase()
+				key: n.key.toLowerCase()
 			} : { t: "toggleFullScr" }), "skip";
 			case "navigate_to": {
-				let { url: e } = r;
+				let { url: e } = n;
 				if (!e) throw "[navigate_to] urlは必須です";
-				return i.push({
+				return r.push({
 					t: "navigateTo",
 					url: e
 				}), "skip";
 			}
-			case "close": return i.push({ t: "close" }), "skip";
+			case "close": return r.push({ t: "close" }), "skip";
 			case "update_check": {
-				let { url: e } = r;
+				let { url: e } = n;
 				if (!e) throw "[update_check] urlは必須です";
 				if (!e.endsWith("/")) throw "[update_check] urlの末尾は/にして下さい";
-				return i.push({
+				return r.push({
 					t: "updateCheck",
 					url: e
 				}), "skip";
@@ -2458,54 +2461,54 @@ var ke = /* @__PURE__ */ e({ ScriptEngine: () => $ }), $ = class e {
 				let t = (e, t) => {
 					let n = this.#P.get(`sys:const.sn.nativeWindow.${e}`);
 					return n == null ? t : Number(n);
-				}, n = (e) => Number(this.#P.get(`tmp:const.sn.config.window.${e}`) ?? 0), a = (t, n, i) => r[t] === void 0 ? r[n] === void 0 ? i : e.#n("window", n, r[n]) : e.#n("window", t, r[t]), o = {
-					centering: r.centering === "true",
+				}, i = (e) => Number(this.#P.get(`tmp:const.sn.config.window.${e}`) ?? 0), a = (t, r, i) => n[t] === void 0 ? n[r] === void 0 ? i : e.#n("window", r, n[r]) : e.#n("window", t, n[t]), o = {
+					centering: n.centering === "true",
 					x: a("x", "x", t("x", 0)),
 					y: a("y", "y", t("y", 0)),
-					w: a("width", "w", t("w", n("width"))),
-					h: a("height", "h", t("h", n("height")))
+					w: a("width", "w", t("w", i("width"))),
+					h: a("height", "h", t("h", i("height")))
 				};
-				return this.#P.setNochk("sys:const.sn.nativeWindow.x", o.x), this.#P.setNochk("sys:const.sn.nativeWindow.y", o.y), this.#P.setNochk("sys:const.sn.nativeWindow.w", o.w), this.#P.setNochk("sys:const.sn.nativeWindow.h", o.h), i.push({
+				return this.#P.setNochk("sys:const.sn.nativeWindow.x", o.x), this.#P.setNochk("sys:const.sn.nativeWindow.y", o.y), this.#P.setNochk("sys:const.sn.nativeWindow.w", o.w), this.#P.setNochk("sys:const.sn.nativeWindow.h", o.h), r.push({
 					t: "window",
 					...o
 				}), "skip";
 			}
 			case "loadplugin": {
-				let { fn: e } = r;
+				let { fn: e } = n;
 				if (!e) throw "[loadplugin] fnは必須です";
 				if (!e.endsWith(".css")) throw "[loadplugin] サポートされない拡張子です";
-				let t = (r.join ?? "true") !== "false";
-				return i.push({
+				let t = (n.join ?? "true") !== "false";
+				return r.push({
 					t: "loadPlugin",
 					fn: e,
 					join: t
 				}), t ? "stop" : "skip";
 			}
-			case "snapshot": return i.push({
+			case "snapshot": return r.push({
 				t: "snapshot",
-				fn: r.fn ?? "",
-				aLayNm: e.#f(r.layer),
-				page: e.argPage(r, "fore"),
-				width: e.#a("snapshot", "width", r.width, 0),
-				height: e.#a("snapshot", "height", r.height, 0),
-				smoothing: r.smoothing === "true",
-				...r.b_color === void 0 ? {} : { b_color: n(r.b_color, "[snapshot] b_color") }
+				fn: n.fn ?? "",
+				aLayNm: e.#f(n.layer),
+				page: e.argPage(n, "fore"),
+				width: e.#a("snapshot", "width", n.width, 0),
+				height: e.#a("snapshot", "height", n.height, 0),
+				smoothing: n.smoothing === "true",
+				...n.b_color === void 0 ? {} : { b_color: rt(n.b_color, "[snapshot] b_color") }
 			}), "stop";
 			case "clear_text": {
-				let t = r.layer || this.#S, n = e.argPage(r, "fore");
-				return t === this.#S && n === "fore" && this.#xe(), this.#T(n)[t] = "", i.push({
+				let t = n.layer || this.#S, i = e.argPage(n, "fore");
+				return t === this.#S && i === "fore" && this.#xe(), this.#T(i)[t] = "", r.push({
 					t: "chgStr",
 					nm: t,
-					page: n,
+					page: i,
 					str: "",
 					hard: !0
 				}), "skip";
 			}
-			case "dump_val": return i.push({
+			case "dump_val": return r.push({
 				t: "trace",
 				text: `[dump_val] ${JSON.stringify(this.#P.dump())}`
 			}), "skip";
-			case "dump_stack": return i.push({
+			case "dump_stack": return r.push({
 				t: "trace",
 				text: `[dump_stack] ${JSON.stringify({
 					now: {
@@ -2520,77 +2523,77 @@ var ke = /* @__PURE__ */ e({ ScriptEngine: () => $ }), $ = class e {
 					aIfStk: [...this.#B]
 				})}`
 			}), "skip";
-			case "dump_lay": return i.push({
+			case "dump_lay": return r.push({
 				t: "dumpLay",
-				aLayNm: e.#f(r.layer)
+				aLayNm: e.#f(n.layer)
 			}), "skip";
 			case "dump_script":
-				if (!r.set_fnc) throw "set_fncは必須です";
-				return i.push({
+				if (!n.set_fnc) throw "set_fncは必須です";
+				return r.push({
 					t: "dumpScript",
-					setFnc: r.set_fnc,
-					breakFnc: r.break_fnc ?? "",
-					needErr: (r.need_err ?? "true") !== "false"
+					setFnc: n.set_fnc,
+					breakFnc: n.break_fnc ?? "",
+					needErr: (n.need_err ?? "true") !== "false"
 				}), "skip";
 			case "pop_stack":
-				if ((r.clear ?? "false") !== "false") this.#V.length = 0;
+				if ((n.clear ?? "false") !== "false") this.#V.length = 0;
 				else if (!this.#V.pop()) throw "[pop_stack] スタックが空です";
 				return this.#B.length = 0, this.#B.push(-1), this.#P.setMp({}), "skip";
 			case "clearvar": return this.#P.clearGame(), "skip";
 			case "clearsysvar": return this.#P.clearSys(), this.clearKidoku(), "skip";
-			case "record_place": return this.recordPlace(), i.push({
+			case "record_place": return this.recordPlace(), r.push({
 				t: "recordPlace",
 				part: this.nowMarkPart()
 			}), "skip";
 			case "save": {
-				if (r.place === void 0) throw "[save] placeは必須です";
-				let t = e.#n("save", "place", r.place), n = {
+				if (n.place === void 0) throw "[save] placeは必須です";
+				let t = e.#n("save", "place", n.place), i = {
 					text: "",
-					...r
+					...n
 				};
-				delete n.place;
+				delete i.place;
 				let a = this.nowMarkPart(), { fn: o, idx: s } = this.nowScrIdx();
-				a.hSave["const.sn.scriptFn"] = o, a.hSave["const.sn.scriptIdx"] = s, i.push({
+				a.hSave["const.sn.scriptFn"] = o, a.hSave["const.sn.scriptIdx"] = s, r.push({
 					t: "save",
 					place: t,
-					json: n,
+					json: i,
 					part: a
 				});
 				let c = Number(this.#P.get("sys:const.sn.save.place"));
 				return t === c && this.#P.setNochk("sys:const.sn.save.place", c + 1), "skip";
 			}
 			case "load":
-				if (r.index === void 0 && "fn" in r != "label" in r) throw "[load] fnとlabelはセットで指定して下さい";
-				return i.push({
+				if (n.index === void 0 && "fn" in n != "label" in n) throw "[load] fnとlabelはセットで指定して下さい";
+				return r.push({
 					t: "load",
-					place: e.#a("load", "place", r.place, 0),
-					fn: r.fn ?? "",
-					label: r.label ?? "",
-					...r.index === void 0 ? {} : { index: e.#n("load", "index", r.index) },
-					...r.do_rec === void 0 ? {} : { doRec: r.do_rec !== "false" }
+					place: e.#a("load", "place", n.place, 0),
+					fn: n.fn ?? "",
+					label: n.label ?? "",
+					...n.index === void 0 ? {} : { index: e.#n("load", "index", n.index) },
+					...n.do_rec === void 0 ? {} : { doRec: n.do_rec !== "false" }
 				}), "stop";
-			case "reload_script": return i.push({ t: "reloadScript" }), "stop";
+			case "reload_script": return r.push({ t: "reloadScript" }), "stop";
 			case "copybookmark": {
-				let t = e.#n("copybookmark", "from", r.from ?? ""), n = e.#n("copybookmark", "to", r.to ?? "");
-				return t === n || i.push({
+				let t = e.#n("copybookmark", "from", n.from ?? ""), i = e.#n("copybookmark", "to", n.to ?? "");
+				return t === i || r.push({
 					t: "copyBookmark",
 					from: t,
-					to: n
+					to: i
 				}), "skip";
 			}
-			case "erasebookmark": return i.push({
+			case "erasebookmark": return r.push({
 				t: "eraseBookmark",
-				place: e.#n("erasebookmark", "place", r.place ?? "")
+				place: e.#n("erasebookmark", "place", n.place ?? "")
 			}), "skip";
-			case "export": return i.push({ t: "exportData" }), "skip";
-			case "import": return i.push({ t: "importData" }), "skip";
+			case "export": return r.push({ t: "exportData" }), "skip";
+			case "import": return r.push({ t: "importData" }), "skip";
 			case "event": {
-				let e = r.key ?? "", t = e.toLowerCase();
+				let e = n.key ?? "", t = e.toLowerCase();
 				if (!t) throw "[event] keyは必須です";
-				let n = t.startsWith("dom="), a = r.global === "true" ? this.#U : this.#H;
-				if (r.del === "true") {
-					if (r.fn || r.label || r.call) throw "[event] fn/label/callとdelは同時指定できません";
-					return delete a[t], n && i.push({
+				let i = t.startsWith("dom="), a = n.global === "true" ? this.#U : this.#H;
+				if (n.del === "true") {
+					if (n.fn || n.label || n.call) throw "[event] fn/label/callとdelは同時指定できません";
+					return delete a[t], i && r.push({
 						t: "resvDomEvent",
 						rawKey: e,
 						key: t,
@@ -2598,107 +2601,107 @@ var ke = /* @__PURE__ */ e({ ScriptEngine: () => $ }), $ = class e {
 						needErr: !1
 					}), "skip";
 				}
-				let o = r.label ?? "", s = r.fn ?? this.fn, { url: c } = r;
-				if (!c && !o && !r.fn) throw "[event] fn,label いずれかは必須です";
+				let o = n.label ?? "", s = n.fn ?? this.fn, { url: c } = n;
+				if (!c && !o && !n.fn) throw "[event] fn,label いずれかは必須です";
 				return a[t] = {
 					fn: s,
 					label: o,
-					call: r.call === "true",
-					arg: r.arg ?? "",
+					call: n.call === "true",
+					arg: n.arg ?? "",
 					...c ? { url: c } : {}
-				}, n && i.push({
+				}, i && r.push({
 					t: "resvDomEvent",
 					rawKey: e,
 					key: t,
 					del: !1,
-					needErr: (r.need_err ?? "true") !== "false"
+					needErr: (n.need_err ?? "true") !== "false"
 				}), "skip";
 			}
 			case "set_focus": {
-				let { add: e, del: t, to: n } = r, a = (r.need_err ?? "true") !== "false";
+				let { add: e, del: t, to: i } = n, a = (n.need_err ?? "true") !== "false";
 				if (e !== void 0 || t !== void 0) {
 					let n = e ?? t ?? "";
 					if (!n.startsWith("dom=")) throw `[set_focus] add/delは'dom=…'書式のみです：${n}`;
-					return i.push({
+					return r.push({
 						t: "setFocus",
 						mode: e === void 0 ? "del" : "add",
 						rawKey: n,
 						needErr: a
 					}), "skip";
 				}
-				if (!n) throw "[set_focus] add か to は必須です";
-				if (n !== "null" && n !== "next" && n !== "prev") throw `[set_focus] to【${n}】が不正です`;
-				return i.push({
+				if (!i) throw "[set_focus] add か to は必須です";
+				if (i !== "null" && i !== "next" && i !== "prev") throw `[set_focus] to【${i}】が不正です`;
+				return r.push({
 					t: "setFocus",
-					mode: n
+					mode: i
 				}), "skip";
 			}
 			case "add_frame": {
-				let { id: t, src: n } = r;
+				let { id: t, src: i } = n;
 				if (!t) throw "[add_frame] idは必須です";
-				if (!n) throw "[add_frame] srcは必須です";
+				if (!i) throw "[add_frame] srcは必須です";
 				if (this.#P.get(`const.sn.frm.${t}`)) throw `[add_frame] frame【${t}】はすでにあります`;
-				return i.push({
+				return r.push({
 					t: "addFrame",
 					id: t,
-					src: n,
-					sty: e.#_("add_frame", r)
+					src: i,
+					sty: e.#_("add_frame", n)
 				}), "stop";
 			}
 			case "frame": {
-				let { id: t } = r;
+				let { id: t } = n;
 				if (!t) throw "[frame] idは必須です";
 				this.#pe("frame", t);
-				let n = (r.float ?? "false") === "false" ? r.index === void 0 ? r.dive ? { mode: "dive" } : void 0 : {
+				let i = (n.float ?? "false") === "false" ? n.index === void 0 ? n.dive ? { mode: "dive" } : void 0 : {
 					mode: "index",
-					index: e.#n("frame", "index", r.index)
+					index: e.#n("frame", "index", n.index)
 				} : { mode: "float" };
-				return i.push({
+				return r.push({
 					t: "frame",
 					id: t,
-					sty: e.#_("frame", r),
-					...n ? { order: n } : {},
-					...r.disabled === void 0 ? {} : { disabled: r.disabled !== "false" }
+					sty: e.#_("frame", n),
+					...i ? { order: i } : {},
+					...n.disabled === void 0 ? {} : { disabled: n.disabled !== "false" }
 				}), "skip";
 			}
 			case "set_frame": {
-				let { id: e, var_name: t, text: n } = r;
+				let { id: e, var_name: t, text: i } = n;
 				if (!e) throw "[set_frame] idは必須です";
 				if (!t) throw "[set_frame] var_nameは必須です";
-				if (!n) throw "[set_frame] textは必須です";
-				return this.#pe("set_frame", e), this.#P.setNochk(`const.sn.frm.${e}.${t}`, n), i.push({
+				if (!i) throw "[set_frame] textは必須です";
+				return this.#pe("set_frame", e), this.#P.setNochk(`const.sn.frm.${e}.${t}`, i), r.push({
 					t: "setFrame",
 					id: e,
 					var_name: t,
-					text: n
+					text: i
 				}), "skip";
 			}
 			case "let_frame": {
-				let { id: e, var_name: t } = r;
+				let { id: e, var_name: t } = n;
 				if (!e) throw "[let_frame] idは必須です";
 				if (!t) throw "[let_frame] var_nameは必須です";
-				return this.#pe("let_frame", e), i.push({
+				return this.#pe("let_frame", e), r.push({
 					t: "letFrame",
 					id: e,
 					var_name: t,
-					fnc: (r.function ?? "false") !== "false"
+					fnc: (n.function ?? "false") !== "false"
 				}), "stop";
 			}
-			case "clear_event": return this.clearEvent(r.global === "true"), "skip";
+			case "clear_event": return this.clearEvent(n.global === "true"), "skip";
 			case "enable_event": {
-				let e = r.layer || this.#S, t = (r.enabled ?? "true") !== "false";
-				return this.#P.setNochk(`save:const.sn.layer.${e}.enabled`, t), i.push({
+				let e = n.layer || this.#S, t = (n.enabled ?? "true") !== "false";
+				return this.#P.setNochk(`save:const.sn.layer.${e}.enabled`, t), r.push({
 					t: "enableEvent",
 					nm: e,
 					enabled: t
 				}), "skip";
 			}
 			case "wait": {
-				let t = e.#n("wait", "time", r.time ?? "");
-				return this.skipEnabled ? (!this.skipAll && !this.isNextKidoku && this.cancelAutoSkip(), "skip") : (i.push({
+				let t = e.#n("wait", "time", n.time ?? "");
+				return this.skipEnabled ? (!this.skipAll && !this.isNextKidoku && this.cancelAutoSkip(), "skip") : (r.push({
 					t: "wait",
 					msec: t,
-					canskip: (r.canskip ?? "true") !== "false"
+					canskip: (n.canskip ?? "true") !== "false"
 				}), "stop");
 			}
 			case "l":
@@ -2707,57 +2710,57 @@ var ke = /* @__PURE__ */ e({ ScriptEngine: () => $ }), $ = class e {
 			case "waitclick": {
 				if (t === "l" && !this.tagLEnabled) return "skip";
 				t === "p" && (this.#E = !0);
-				let n = this.#ne(t), a = {};
-				for (let n of [
+				let i = this.#ne(t), a = {};
+				for (let r of [
 					"x",
 					"y",
 					"width",
 					"height"
 				]) {
-					let i = r[n];
-					i !== void 0 && (a[n] = e.#n(t, n, i));
+					let i = n[r];
+					i !== void 0 && (a[r] = e.#n(t, r, i));
 				}
-				let o = (t === "l" || t === "p") && r.visible === "false";
-				return i.push({
+				let o = (t === "l" || t === "p") && n.visible === "false";
+				return r.push({
 					t: "stop",
 					kind: t,
 					key: `${this.fn}:${String(this.#x)}`,
 					nm: this.#S,
-					...n ? { resume: n } : {},
+					...i ? { resume: i } : {},
 					...Object.keys(a).length > 0 ? { mark: a } : {},
 					...o ? { noMark: !0 } : {}
 				}), "stop";
 			}
 			case "playse":
 			case "playbgm": {
-				let n = t === "playbgm", a = !n && (r.canskip ?? "true") !== "false";
+				let i = t === "playbgm", a = !i && (n.canskip ?? "true") !== "false";
 				if (this.skipEnabled && a) return "skip";
-				let o = e.#c(t, r), s = r.fn ?? "";
+				let o = e.#c(t, n), s = n.fn ?? "";
 				if (!s) throw `[${t}] fnは必須です`;
-				let c = n ? !0 : (r.loop ?? "false") !== "false", l = (r.join ?? "true") !== "false", u = e.#a(t, "speed", r.speed, 1), d = e.#a(t, "pan", r.pan, 0), f = e.#a(t, "start_ms", r.start_ms, 0);
+				let c = i ? !0 : (n.loop ?? "false") !== "false", l = (n.join ?? "true") !== "false", u = e.#a(t, "speed", n.speed, 1), d = e.#a(t, "pan", n.pan, 0), f = e.#a(t, "start_ms", n.start_ms, 0);
 				if (f < 0) throw `[${t}] start_ms:${String(f)} が負の値です`;
-				let p = e.#a(t, "ret_ms", r.ret_ms, 0);
+				let p = e.#a(t, "ret_ms", n.ret_ms, 0);
 				if (p < 0) throw `[${t}] ret_ms:${String(p)} が負の値です`;
-				let m = e.#a(t, "end_ms", r.end_ms, e.#u);
+				let m = e.#a(t, "end_ms", n.end_ms, e.#u);
 				if (m > 0) {
 					if (m <= f) throw `[${t}] start_ms:${String(f)} >= end_ms:${String(m)} は異常値です`;
 					if (m <= p) throw `[${t}] ret_ms:${String(p)} >= end_ms:${String(m)} は異常値です`;
 				}
-				let h = `const.sn.sound.${o}.`, g = e.#o(e.#a(t, "volume", r.volume, 1));
-				this.#P.setNochk(`save:${h}volume`, g), this.#P.setNochk(`save:${h}fn`, s), this.#P.setNochk(`save:${h}start_ms`, f), this.#P.setNochk(`save:${h}end_ms`, m), this.#P.setNochk(`save:${h}ret_ms`, p);
-				let _ = g * Number(this.#P.get(`sys:${h}volume`, 1, !0));
+				let v = `const.sn.sound.${o}.`, g = e.#o(e.#a(t, "volume", n.volume, 1));
+				this.#P.setNochk(`save:${v}volume`, g), this.#P.setNochk(`save:${v}fn`, s), this.#P.setNochk(`save:${v}start_ms`, f), this.#P.setNochk(`save:${v}end_ms`, m), this.#P.setNochk(`save:${v}ret_ms`, p);
+				let _ = g * Number(this.#P.get(`sys:${v}volume`, 1, !0));
 				if (o === "BGM") _ *= this.#N;
 				else if (o === "VOICE") {
 					let e = Number(this.#P.get("sys:sn.sound.BGM.vol_mul_talking") ?? 1);
 					if (this.#N = e, e !== 1) {
 						let t = "const.sn.sound.BGM.", n = Number(this.#P.get(`save:${t}volume`, 1, !0)) * Number(this.#P.get(`sys:${t}volume`, 1, !0)) * e;
-						i.push({
+						r.push({
 							t: "duckBgm",
 							volume: n
 						});
 					}
 				}
-				return c ? this.#j(o, s) : this.#M(o), i.push({
+				return c ? this.#j(o, s) : this.#M(o), r.push({
 					t: "playSnd",
 					buf: o,
 					fn: s,
@@ -2774,43 +2777,43 @@ var ke = /* @__PURE__ */ e({ ScriptEngine: () => $ }), $ = class e {
 			}
 			case "stopse":
 			case "stopbgm": {
-				let n = e.#c(t, r);
-				return this.#M(n), i.push({
+				let i = e.#c(t, n);
+				return this.#M(i), r.push({
 					t: "stopSnd",
-					buf: n
+					buf: i
 				}), "skip";
 			}
 			case "stop_allse":
 				for (let e of Object.keys(this.#A)) this.#M(e);
-				return i.push({ t: "stopAllSnd" }), "skip";
+				return r.push({ t: "stopAllSnd" }), "skip";
 			case "xchgbuf": {
-				let t = r.buf || "SE", n = r.buf2 || "SE";
-				if (t === n) return "skip";
+				let t = n.buf || "SE", i = n.buf2 || "SE";
+				if (t === i) return "skip";
 				let a = {
 					volume: 1,
 					fn: "",
 					start_ms: 0,
 					end_ms: e.#u,
 					ret_ms: 0
-				}, o = `const.sn.sound.${t}.`, s = `const.sn.sound.${n}.`;
+				}, o = `const.sn.sound.${t}.`, s = `const.sn.sound.${i}.`;
 				for (let e of Object.keys(a)) {
 					let t = this.#P.get(`save:${o}${e}`, a[e]), n = this.#P.get(`save:${s}${e}`, a[e]);
 					this.#P.setNochk(`save:${o}${e}`, n), this.#P.setNochk(`save:${s}${e}`, t);
 				}
 				let c = this.#P.get(`tmp:${o}playing`, !1), l = this.#P.get(`tmp:${s}playing`, !1);
 				this.#P.setNochk(`tmp:${o}playing`, l), this.#P.setNochk(`tmp:${s}playing`, c);
-				let u = this.#A[t], d = this.#A[n];
-				return d === void 0 ? delete this.#A[t] : this.#A[t] = d, u === void 0 ? delete this.#A[n] : this.#A[n] = u, this.#P.setNochk("save:const.sn.loopPlaying", JSON.stringify(this.#A)), i.push({
+				let u = this.#A[t], d = this.#A[i];
+				return d === void 0 ? delete this.#A[t] : this.#A[t] = d, u === void 0 ? delete this.#A[i] : this.#A[i] = u, this.#P.setNochk("save:const.sn.loopPlaying", JSON.stringify(this.#A)), r.push({
 					t: "xchgBufSnd",
 					buf: t,
-					buf2: n
+					buf2: i
 				}), "skip";
 			}
 			case "volume": {
-				let t = r.buf || "SE", n = `const.sn.sound.${t}.`, a = e.#o(e.#a("volume", "volume", r.volume, 1));
-				this.#P.setNochk(`sys:${n}volume`, a);
-				let o = Number(this.#P.get(`save:${n}volume`, 1, !0));
-				return i.push({
+				let t = n.buf || "SE", i = `const.sn.sound.${t}.`, a = e.#o(e.#a("volume", "volume", n.volume, 1));
+				this.#P.setNochk(`sys:${i}volume`, a);
+				let o = Number(this.#P.get(`save:${i}volume`, 1, !0));
+				return r.push({
 					t: "volumeSnd",
 					buf: t,
 					volume: o * a
@@ -2820,12 +2823,12 @@ var ke = /* @__PURE__ */ e({ ScriptEngine: () => $ }), $ = class e {
 			case "fadebgm":
 			case "fadeoutse":
 			case "fadeoutbgm": {
-				let n = t === "fadeoutse" || t === "fadeoutbgm", a = e.#c(t, r), o = `const.sn.sound.${a}.`, s = n ? 0 : e.#o(e.#n(t, "volume", r.volume ?? ""));
+				let i = t === "fadeoutse" || t === "fadeoutbgm", a = e.#c(t, n), o = `const.sn.sound.${a}.`, s = i ? 0 : e.#o(e.#n(t, "volume", n.volume ?? ""));
 				this.#P.setNochk(`save:${o}volume`, s);
-				let c = Number(this.#P.get(`sys:${o}volume`, 1, !0)), l = (r.stop ?? (s === 0 ? "true" : "false")) !== "false";
+				let c = Number(this.#P.get(`sys:${o}volume`, 1, !0)), l = (n.stop ?? (s === 0 ? "true" : "false")) !== "false";
 				l && this.#M(a);
-				let u = this.skipEnabled, d = u ? 0 : e.#n(t, "time", r.time ?? ""), f = u ? 0 : e.#a(t, "delay", r.delay, 0);
-				return i.push({
+				let u = this.skipEnabled, d = u ? 0 : e.#n(t, "time", n.time ?? ""), f = u ? 0 : e.#a(t, "delay", n.delay, 0);
+				return r.push({
 					t: "fadeSnd",
 					buf: a,
 					volume: s * c,
@@ -2837,46 +2840,46 @@ var ke = /* @__PURE__ */ e({ ScriptEngine: () => $ }), $ = class e {
 			case "stopfadese": return "skip";
 			case "ws":
 			case "wl": {
-				let n = e.#c(t, r), a = (r.canskip ?? "false") !== "false", o = (r.stop ?? "true") !== "false";
-				return i.push({
+				let i = e.#c(t, n), a = (n.canskip ?? "false") !== "false", o = (n.stop ?? "true") !== "false";
+				return r.push({
 					t: "waitSnd",
-					buf: n,
+					buf: i,
 					canskip: a,
 					stop: o
 				}), "stop";
 			}
 			case "wf":
 			case "wb": {
-				let n = e.#c(t, r), a = (r.canskip ?? "false") !== "false";
-				return i.push({
+				let i = e.#c(t, n), a = (n.canskip ?? "false") !== "false";
+				return r.push({
 					t: "waitFade",
-					buf: n,
+					buf: i,
 					canskip: a
 				}), "stop";
 			}
 			case "wv": {
-				let e = r.fn ?? "";
+				let e = n.fn ?? "";
 				if (!e) throw "[wv] fnは必須です";
-				let t = (r.stop ?? "true") !== "false", n = (r.canskip ?? "true") !== "false";
-				return i.push({
+				let t = (n.stop ?? "true") !== "false", i = (n.canskip ?? "true") !== "false";
+				return r.push({
 					t: "waitVideo",
 					fn: e,
 					stop: t,
-					canskip: n
+					canskip: i
 				}), "stop";
 			}
 			default: {
-				if (De(t)) return i.push({
+				if (ct(t)) return r.push({
 					t: "plgTag",
 					name: t,
-					hArg: { ...r }
+					hArg: { ...n }
 				}), "stop";
 				let e = this.#K[t];
-				return e === void 0 ? "skip" : (this.#oe(this.#x, !1, r), this.#P.setMp({
-					...r,
+				return e === void 0 ? "skip" : (this.#oe(this.#x, !1, n), this.#P.setMp({
+					...n,
 					"const.sn.me_call_scriptFn": this.fn,
 					"const.sn.macro": JSON.stringify({ name: t })
-				}), e.fn === this.fn ? (this.#x = e.idx, "skip") : (i.push({
+				}), e.fn === this.fn ? (this.#x = e.idx, "skip") : (r.push({
 					t: "loadScript",
 					fn: e.fn,
 					label: "",
@@ -2933,7 +2936,6 @@ var ke = /* @__PURE__ */ e({ ScriptEngine: () => $ }), $ = class e {
 					}
 					r === -1 ? ++this.#x : (this.#B.push(this.#x + 1), this.#x = r);
 					return;
-				default: continue;
 			}
 		}
 		throw "[if] に対応する [endif] が見つかりません（試作仕様）";
@@ -2989,6 +2991,6 @@ var ke = /* @__PURE__ */ e({ ScriptEngine: () => $ }), $ = class e {
 		this.#L.pagebreak();
 	}
 };
-export { $ as ScriptEngine, K as a, j as c, W as i, A as l, Ee as n, L as o, q as r, H as s, ke as t };
+export { $ as ScriptEngine, G as a, j as c, r as i, A as l, st as n, t as o, K as r, n as s, ut as t };
 
 //# sourceMappingURL=ScriptEngine.js.map
