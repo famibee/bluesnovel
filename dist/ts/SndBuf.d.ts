@@ -16,6 +16,7 @@ export declare class SndBuf {
     buf: string;
     constructor(ctx: AudioContext, dst: AudioNode, buf: string, src: string, opt: T_SND_OPT);
     readonly gn: GainNode;
+    set duck(mul: number);
     get loop(): boolean;
     get destroyed(): boolean;
     set onEnd(fnc: (() => void) | undefined);

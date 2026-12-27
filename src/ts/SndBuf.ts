@@ -51,18 +51,24 @@ export class SndBuf {
 		private readonly opt: T_SND_OPT,
 	) {
 		this.buf = buf;
+		// gn（目標音量。フェード対象）-> dk（VOICE再生中の絞り）。分けることで、フェードの最中でも
+		//	絞りがすぐ掛かる。作る順はdkが先（E2Eが「最後に作ったGainNode」を音量として読む）
+		const dk = this.#dk = ctx.createGain();
 		const gn = this.gn = ctx.createGain();
 		gn.gain.value = opt.volume;
+		gn.connect(dk);
 		if (opt.pan !== 0 && typeof ctx.createStereoPanner === 'function') {
 			const pn = ctx.createStereoPanner();
 			pn.pan.value = opt.pan < -1 ? -1 : opt.pan > 1 ? 1 : opt.pan;
-			gn.connect(pn);
+			dk.connect(pn);
 			pn.connect(dst);
 		}
-		else gn.connect(dst);
+		else dk.connect(dst);
 	}
 
 	readonly gn: GainNode;	// フェードのターゲット（ScriptMngがgn.gainをmotion経由のTw.tsで動かす）
+	readonly #dk: GainNode;
+	set duck(mul: number) {this.#dk.gain.value = mul}
 	get loop() {return this.opt.loop}
 
 	#src: AudioBufferSourceNode | undefined;
@@ -124,6 +130,7 @@ export class SndBuf {
 			this.#src = undefined;
 		}
 		this.gn.disconnect();
+		this.#dk.disconnect();
 
 		const onEnd = this.#onEnd;
 		this.#onEnd = undefined;

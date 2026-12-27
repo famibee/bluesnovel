@@ -152,7 +152,7 @@ test('同じバッファに同じファイルの再生要求が重なっても�
 	const t0 = Date.now();
 	await page.keyboard.press('Space');
 	await expect.poll(async ()=> mesStr(page), {timeout: 5_000}).toBe('じゅうふくむし');
-	expect(await gainNodeCount(page) - before).toBe(1);	// 最初の[playse]の分だけ。2回目は増えない
+	expect(await gainNodeCount(page) - before).toBe(2);	// 最初の[playse]の分だけ（1音でGainNode 2個）。2回目は増えない
 	expect(Date.now() - t0).toBeLessThan(900);
 });
 
@@ -166,14 +166,14 @@ test('フェード中に同じファイルの再生要求が重なっても、�
 	//	時間切れ・[wb]の解決だけを見ても「頭から鳴り直したか」は分からない——[wb]はbuf名だけで
 	//	フェードの終了を待つので、鳴り直して新しいGainNodeにフェードが効かなくなっていても、
 	//	古いGainNode上のフェード自体は時間通り終わり[wb]は普通に解決してしまう（実際に検証済み）。
-	//	そこでSndBuf生成のたびに必ず1つ増えるGainNode数を実測する：このシーンには[playbgm]が2回
+	//	そこでSndBuf生成のたびに必ず2つ（目標音量と絞り）増えるGainNode数を実測する：このシーンには[playbgm]が2回
 	//	書かれているが、2回目は同じ音がまだ鳴っている（フェード中）ので新しいGainNodeを作らないはず
 	const before = await gainNodeCount(page);
 	const t0 = Date.now();
 	await page.keyboard.press('Space');
 	await expect.poll(async ()=> mesStr(page), {timeout: 5_000}).toBe('ふぇーどをこわさない');
 	expect(Date.now() - t0).toBeGreaterThanOrEqual(500);
-	expect(await gainNodeCount(page) - before).toBe(1);	// 1回目の[playbgm]の分だけ。2回目は増えない
+	expect(await gainNodeCount(page) - before).toBe(2);	// 1回目の[playbgm]の分だけ（1音でGainNode 2個）。2回目は増えない
 });
 
 // 「ふぇーどをこわさない」まで進める（[xchgbuf]/[link]/[button]シーンの前提合わせ）

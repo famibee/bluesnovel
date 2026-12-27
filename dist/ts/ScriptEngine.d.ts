@@ -431,9 +431,6 @@ export type T_ENGINE_ACTION = {
     buf: string;
     buf2: string;
 } | {
-    t: 'duckBgm';
-    volume: number;
-} | {
     t: 'volumeSnd';
     buf: string;
     volume: number;
@@ -444,6 +441,7 @@ export type T_ENGINE_ACTION = {
     msec: number;
     delay: number;
     stop: boolean;
+    gen?: number;
 } | {
     t: 'waitSnd';
     buf: string;
@@ -491,8 +489,7 @@ export declare class ScriptEngine {
     }, def: T_PAGE): T_PAGE;
     get clearOnResume(): boolean;
     set clearOnResume(b: boolean);
-    resetVolMulTalking(): void;
-    get isDuckingBgm(): boolean;
+    forgetFadeOut(buf: string, gen?: number): void;
     get chWait(): number;
     nowAutowc(): {
         enabled: boolean;

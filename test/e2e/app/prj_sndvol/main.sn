@@ -10,3 +10,54 @@
 [volume buf=BGM volume=0.5]
 [wb]
 おわり[p]
+; VOICEの絞りと戻しは、BGMのフェード中でもフェードに上書きされない（基準は上で0.5にしてある）
+[er]
+&sys:sn.sound.BGM.vol_mul_talking = 0.2
+[fadebgm volume=0.4 time=1500]
+[playse buf=VOICE fn=bgm loop=true]
+[wb]
+絞り[p]
+[er]
+; VOICE再生中に始めたフェードは、途中でVOICEが止まれば元の音量へ向かう
+[fadebgm volume=0.6 time=1500]
+[stopse buf=VOICE]
+[wb]
+戻し[p]
+[er]
+; delay の最中でも、絞りはすぐ掛かる
+[fadebgm volume=0.4 time=1000 delay=60000]
+[playse buf=VOICE fn=bgm loop=true]
+長い[p]
+[er]
+; 鳴らせなかったVOICEでは絞らない
+[stopse buf=VOICE]
+[playse buf=VOICE fn=nothing]
+[stopbgm]
+[playbgm fn=bgm loop=true]
+欠落[p]
+[er]
+; VOICE再生中に始めたBGMも絞る
+[playse buf=VOICE fn=bgm loop=true]
+[stopbgm]
+[playbgm fn=bgm loop=true]
+新曲[p]
+[er]
+; VOICEを別のバッファへ移して止めたら、絞りを戻す
+[xchgbuf buf=VOICE buf2=SE]
+[stopse buf=SE]
+交換[p]
+[er]
+; フェードアウト中に[load]しても、復元したBGMは鳴り続ける
+[stopse buf=VOICE]
+[stopbgm]
+[playbgm fn=bgm volume=0.8]
+&tmp:loaded = false
+[record_place]
+[save place=1]
+[if exp="tmp:loaded"]復元[p][er]
+[fadeoutbgm time=1000]
+[playbgm fn=bgm volume=0.8]
+再生[s][endif]
+&tmp:loaded = true
+[fadeoutbgm time=1000]
+[load place=1]

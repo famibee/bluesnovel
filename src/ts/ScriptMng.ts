@@ -1422,36 +1422,33 @@ export class ScriptMng {
 		const src = this.#searchSnd(tag, act.fn);
 		if (! src) return;	// 見つからない場合は#searchSndが既にmyTraceで知らせている
 
+		// 同じ曲は鳴らし直さないので、前のフェードアウトが残ると音が消える
+		//	（止めないフェードは続ける）
+		const faded = this.#hSndTw[act.buf]?.act.stop === true;
+		if (faded) this.#dropSndFade(act.buf);
+
 		// falseは自然終了/明示停止のonStopで倒すが、trueはここでしか書ける場所が無い
 		//	（[bgm]マクロ等が「同じ曲が再生中なら鳴らし直さない」判定に使うsub.sn参照）。
 		//	欠けていたため、フレーム画面から戻るたびBGMが頭出しされ直す不具合になっていた
 		//	**play()を呼んだ後で書く**：同じバッファの前の音は play() の中で止まり、falseへ倒すため
 		// onStopには**終了時点のバッファ名**が渡される（[xchgbuf]で入れ替わっていることがあるため、
 		//	呼び出し時のact.bufをそのまま使わない。SndMng.play()参照）
-		if (act.buf === 'VOICE') this.#isStartingVoice = true;
 		const p = this.#sndMng.play(act.buf, src, act, nowBuf=> {
 			this.#engine?.setValNochk(`tmp:const.sn.sound.${nowBuf}.playing`, false);
-			// VOICE停止時にBGM音量を素の実効音量へ戻す（本家 SndBuf.ts:505-512 StStopのコンストラクタ。
-			//	自然終了・[stopse]・[stop_allse]のどれでもSndBuf.stop()経由でここへ来るので、
-			//	発生源ごとに個別対応する必要が無い）
-			if (nowBuf === 'VOICE' && ! this.#isStartingVoice) this.#restoreBgmDuck();
+			this.#syncDuck();	// 自然終了・[stopse]・[stop_allse]のどれでもここへ来る
 		});
-		this.#isStartingVoice = false;	// 鳴らし直しで前のVOICEが止まった分は、BGMを絞ったままにする
+		if (faded) this.#sndMng.setVol(act.buf, act.volume);
+		this.#syncDuck();
 		this.#engine?.setValNochk(`tmp:const.sn.sound.${act.buf}.playing`, true);
 		await p;
 	}
-	#isStartingVoice = false;
-	// VOICE停止時のBGM音量復元（本家 SndBuf.ts:505-512）。vol_mul_talkingは次のBGM開始時の
-	//	計算にも使うのでエンジン側の内部値も1へ戻す（resetVolMulTalking()）
-	#restoreBgmDuck() {
-		const engine = this.#engine;
-		if (! engine?.isDuckingBgm) return;	// 絞っていなければ触らない（フェード中の音量を上書きしない）
-
-		engine.resetVolMulTalking();
-		const vn = 'const.sn.sound.BGM.';
-		const savevol = Number(engine.getVal(`save:${vn}volume`) ?? 1);
-		const sysvol = Number(engine.getVal(`sys:${vn}volume`) ?? 1);
-		this.#sndMng.setVol('BGM', savevol * sysvol);
+	// VOICEバッファに音がある間はBGMを絞る（本家 SndBuf.ts の vol_mul_talking）。状態は持たず、
+	//	鳴らす・止まる・[xchgbuf]のたびに今の状況から決める。[load]での鳴らし直しもここを通る
+	#syncDuck() {
+		const mul = this.#sndMng.bufs().includes('VOICE')
+			? Number(this.#engine?.getVal('sys:sn.sound.BGM.vol_mul_talking') ?? 1)
+			: 1;
+		this.#sndMng.setDuck(mul >= 0 && mul <= 1 ? mul : mul < 0 ? 0 : 1);
 	}
 	// [load]/[reload_script]でのBGM/ループ音声復元（本家 SoundMng.playLoopFromSaveObj()）。
 	//	save:const.sn.loopPlayingに無いバッファは止め、有るバッファはsave:の帳簿（volume/start_ms/
@@ -1462,6 +1459,9 @@ export class ScriptMng {
 		let hLP: {[buf: string]: string};
 		try {hLP = <{[buf: string]: string}>JSON.parse(String(engine.getVal('save:const.sn.loopPlaying') ?? '{}'))}
 		catch {hLP = {}}
+
+		// 走行中のフェードは捨てる。残ると、復元した音が消えたり音量が変わったりする
+		for (const buf of Object.keys(this.#hSndTw)) this.#dropSndFade(buf);
 
 		// 復元表に無いバッファは止める（本家 playLoopFromSaveObj() の[1]）
 		for (const buf of this.#sndMng.bufs()) if (! (buf in hLP)) this.#sndMng.stop(buf);
@@ -1481,6 +1481,8 @@ export class ScriptMng {
 				ret_ms: Number(engine.getVal(`save:${vn}ret_ms`) ?? 0),
 				join: false, canskip: false,
 			}).catch(this.#catchErr);
+			// 同じ曲が鳴り続けている時は鳴らし直さないので、音量を当て直す
+			this.#sndMng.setVol(buf, savevol * sysvol);
 		}
 	}
 	// join=true（既定）経由。デコード完了（＝再生開始）まで#runStep()を待たせる
@@ -1530,7 +1532,10 @@ export class ScriptMng {
 		const end = ()=> {
 			if (this.#sndMng.gainNode(act.buf) !== gn) return;
 			this.#sndMng.setVol(act.buf, act.volume);
-			if (act.stop) this.#sndMng.stop(act.buf);
+			if (act.stop) {
+				this.#sndMng.stop(act.buf);
+				if (act.gen !== undefined) this.#engine?.forgetFadeOut(act.buf, act.gen);
+			}
 		};
 
 		if (! gn || act.msec <= 0 && act.delay <= 0) {end(); this.#onSndFadeEnd(act.buf); return}
@@ -1557,6 +1562,11 @@ export class ScriptMng {
 		this.#beginFadeSnd({...act, volume,
 			delay: Math.max(0, act.delay - el),
 			msec: Math.max(0, act.msec - Math.max(0, el - act.delay))});
+	}
+	// 終了状態へ送らずにフェードを捨てる
+	#dropSndFade(buf: string) {
+		this.#hSndTw[buf]?.tw.kill();
+		this.#onSndFadeEnd(buf);
 	}
 	#onSndFadeEnd(buf: string) {
 		// eslint-disable-next-line @typescript-eslint/no-dynamic-delete
@@ -2492,10 +2502,7 @@ export class ScriptMng {
 			this.#killSndFade(act.buf);
 			this.#killSndFade(act.buf2);
 			this.#sndMng.xchgBuf(act.buf, act.buf2);
-			break;
-		case 'duckBgm':
-			// VOICE再生開始時のBGM絞り込み（本家 SndBuf.ts:143-157）。save:へは触れない一時的な上書き
-			this.#sndMng.setVol('BGM', act.volume);
+			this.#syncDuck();
 			break;
 		case 'volumeSnd':
 			this.#setSndVol(act.buf, act.volume);

@@ -123,29 +123,15 @@ it('playse_nonLoop_doesNotRegisterLoopPlaying', ()=> {
 
 // ============ VOICE再生中のBGM絞り込み（sys:sn.sound.BGM.vol_mul_talking。本家 SndBuf.ts:143-157） ============
 
-it('voice_noDuckWhenMulIsDefault1', ()=> {
-	// 乗数が既定の1のままなら、duckBgmは積まない（本家も`v === 1`ならbreak）
-	const a = acts('[playse fn=v buf=VOICE join=false][s]');
-	expect(a.some(x=> x.t === 'duckBgm')).toBe(false);
-});
-
-it('voice_ducksCurrentlyPlayingBgm', ()=> {
+it('voice_duckIsNotMixedIntoBgmVolume', ()=> {
+	// 絞りはScriptMngが別のGainNodeで掛ける（test/e2e/sndvol.e2e.ts）。目標音量には混ぜない
 	const se = new ScriptEngine('t1',
-		'&sys:sn.sound.BGM.vol_mul_talking = 0.4\n[playbgm fn=b join=false][playse fn=v buf=VOICE join=false][s]');
+		'&sys:sn.sound.BGM.vol_mul_talking = 0.4\n[playse fn=v buf=VOICE join=false][playbgm fn=b join=false]'
+		+ '[fadebgm volume=0.5 time=100][volume buf=BGM volume=0.5][s]');
 	const a = se.step();
-	// [playbgm]自体は乗数適用前（この時点ではvol_mul_talkingはまだ読まれていない値=1）のまま鳴り、
-	//	VOICE開始時にduckBgmで**今のBGM実効音量**へ乗数を掛けた値が積まれる
-	const duck = a.find(x=> x.t === 'duckBgm');
-	expect(duck).toEqual({t: 'duckBgm', volume: 0.4});
-});
-
-it('voice_subsequentBgmMultipliesByCurrentMul', ()=> {
-	// VOICE再生中に[playbgm]し直すと、その時点の乗数を掛けた音量で開始する（本家 SndBuf.ts:156）
-	const se = new ScriptEngine('t1',
-		'&sys:sn.sound.BGM.vol_mul_talking = 0.4\n[playse fn=v buf=VOICE join=false][playbgm fn=b2][s]');
-	const a = se.step();
-	const play = a.find(x=> x.t === 'playSnd' && x.buf === 'BGM');
-	expect(play).toMatchObject({volume: 0.4});
+	expect(a.find(x=> x.t === 'playSnd' && x.buf === 'BGM')).toMatchObject({volume: 1});
+	expect(a.find(x=> x.t === 'fadeSnd')).toMatchObject({volume: 0.5});
+	expect(a.find(x=> x.t === 'volumeSnd')).toMatchObject({volume: 0.25});
 });
 
 
@@ -360,3 +346,31 @@ it('wv_resumesAfterStep', ()=> {
 	se.step();
 	expect(se.step().some(v=> v.t === 'chgStr' && v.str === 'あ')).toBe(true);
 });
+
+it('fadeout_cancelledByFade_restoresLoopPlaying', ()=> {
+	const se = new ScriptEngine('t1',
+		'[playbgm fn=a join=false][fadeoutbgm time=3000][fadebgm volume=1 time=500][s]');
+	se.step();
+	expect(JSON.parse(String(se.getVal('save:const.sn.loopPlaying')))).toEqual({BGM: 'a'});
+	expect(se.getVal('save:const.sn.sound.BGM.fn')).toBe('a');
+});
+
+it('fadeout_finished_isNotRestoredByLaterFade', ()=> {
+	// time=0はすぐ止まる。後のフェードで記録を戻さない
+	const se = new ScriptEngine('t1',
+		'[playbgm fn=a join=false][fadeoutbgm time=0][fadebgm volume=1 time=500][s]');
+	se.step();
+	expect(JSON.parse(String(se.getVal('save:const.sn.loopPlaying')))).toEqual({});
+});
+
+it('forgetFadeOut_oldFade_keepsNewerRecord', ()=> {
+	// 前のフェードの後始末は、後のタグが作った記録を消さない
+	const se = new ScriptEngine('t1',
+		'[playbgm fn=a join=false][fadeoutbgm time=3000]'
+		+ '[playbgm fn=a join=false][fadeoutbgm time=3000][p][fadebgm volume=1 time=500][s]');
+	const [old] = se.step().filter(v=> v.t === 'fadeSnd');
+	se.forgetFadeOut('BGM', old?.gen);
+	se.step();
+	expect(JSON.parse(String(se.getVal('save:const.sn.loopPlaying')))).toEqual({BGM: 'a'});
+});
+

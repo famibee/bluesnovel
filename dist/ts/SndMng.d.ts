@@ -14,6 +14,7 @@ export declare class SndMng {
     stopAll(): void;
     bufs(): string[];
     xchgBuf(buf: string, buf2: string): void;
+    setDuck(mul: number): void;
     setVol(buf: string, v: number): void;
     gainNode(buf: string): GainNode | undefined;
     waitEnd(buf: string, fnc: () => void): boolean;

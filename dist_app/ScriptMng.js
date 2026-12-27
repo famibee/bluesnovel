@@ -439,48 +439,52 @@ de = 999e3, O = class {
 	buf;
 	constructor(e, t, n, r, i) {
 		this.ctx = e, this.src = r, this.opt = i, this.buf = n;
-		let a = this.gn = e.createGain();
-		if (a.gain.value = i.volume, i.pan !== 0 && typeof e.createStereoPanner == "function") {
+		let a = this.#e = e.createGain(), o = this.gn = e.createGain();
+		if (o.gain.value = i.volume, o.connect(a), i.pan !== 0 && typeof e.createStereoPanner == "function") {
 			let n = e.createStereoPanner();
 			n.pan.value = i.pan < -1 ? -1 : i.pan > 1 ? 1 : i.pan, a.connect(n), n.connect(t);
 		} else a.connect(t);
 	}
 	gn;
+	#e;
+	set duck(e) {
+		this.#e.gain.value = e;
+	}
 	get loop() {
 		return this.opt.loop;
 	}
-	#e;
-	#t = !1;
+	#t;
+	#n = !1;
 	get destroyed() {
-		return this.#t;
+		return this.#n;
 	}
-	#n;
 	#r;
+	#i;
 	set onEnd(e) {
-		this.#r = e;
+		this.#i = e;
 	}
 	start(e, t) {
-		if (this.#t) return;
+		if (this.#n) return;
 		let { loop: n, speed: r, start_ms: i, ret_ms: a } = this.opt, { end_ms: o } = this.opt, s = e.duration * 1e3;
 		o === 999e3 ? o = s : o < 0 && (o = s + o);
-		let c = this.#e = this.ctx.createBufferSource();
+		let c = this.#t = this.ctx.createBufferSource();
 		c.buffer = e, c.playbackRate.value = r, c.loop = n, n ? (c.loopStart = a / 1e3, c.loopEnd = Math.max(o, a + 1) / 1e3) : c.onended = () => {
-			this.#e = void 0, this.stop();
+			this.#t = void 0, this.stop();
 		}, c.connect(this.gn);
 		let l = i / 1e3;
-		n ? c.start(0, l) : (c.start(0, l, Math.max(0, o - i) / 1e3), t && (this.#n = setTimeout(() => this.stop(), Math.max(0, o - i))));
+		n ? c.start(0, l) : (c.start(0, l, Math.max(0, o - i) / 1e3), t && (this.#r = setTimeout(() => this.stop(), Math.max(0, o - i))));
 	}
 	stop() {
-		if (this.#t) return;
-		if (this.#t = !0, this.#n &&= (clearTimeout(this.#n), void 0), this.#e) {
+		if (this.#n) return;
+		if (this.#n = !0, this.#r &&= (clearTimeout(this.#r), void 0), this.#t) {
 			try {
-				this.#e.stop();
+				this.#t.stop();
 			} catch {}
-			this.#e.disconnect(), this.#e = void 0;
+			this.#t.disconnect(), this.#t = void 0;
 		}
-		this.gn.disconnect();
-		let e = this.#r;
-		this.#r = void 0, e?.();
+		this.gn.disconnect(), this.#e.disconnect();
+		let e = this.#i;
+		this.#i = void 0, e?.();
 	}
 	get volume() {
 		return this.gn.gain.value;
@@ -593,7 +597,7 @@ k = {
 		if (i && !i.destroyed && i.src === t) return;
 		this.stop(e);
 		let { ctx: a, gn: o } = this.#n(), s = new O(a, o, e, t, n), c;
-		this.#a[e] = s, s.onEnd = () => {
+		this.#a[e] = s, this.#c(e), s.onEnd = () => {
 			let e = s.buf;
 			this.#a[e] === s && delete this.#a[e];
 			let t = this.#o[e];
@@ -618,7 +622,15 @@ k = {
 	}
 	xchgBuf(e, t) {
 		let n = this.#a[e], r = this.#a[t];
-		r ? (this.#a[e] = r, r.buf = e) : delete this.#a[e], n ? (this.#a[t] = n, n.buf = t) : delete this.#a[t];
+		r ? (this.#a[e] = r, r.buf = e) : delete this.#a[e], n ? (this.#a[t] = n, n.buf = t) : delete this.#a[t], this.#c(e), this.#c(t);
+	}
+	#s = 1;
+	setDuck(e) {
+		this.#s = e, this.#c("BGM");
+	}
+	#c(e) {
+		let t = this.#a[e];
+		t && (t.duck = e === "BGM" ? this.#s : 1);
 	}
 	setVol(e, t) {
 		let n = this.#a[e];
@@ -4193,7 +4205,7 @@ var p2 = class e {
 	destroy() {
 		this.#L = !0, ++this.#wt, this.#s.abort(), this.cancelAuto(), this.#S.destroy(), clearTimeout(this.#ve), clearTimeout(this.#we), clearTimeout(this.#ke), this.#Ye(() => !0);
 		for (let { tw: e } of Object.values(this.#Me)) e.kill();
-		for (let { tw: e } of Object.values(this.#at)) e.kill();
+		for (let { tw: e } of Object.values(this.#it)) e.kill();
 		this.#H.stopAll(), this.#se = void 0, this.#e.remove(), this.#B.destroy(), g.clear(), this.#z.clearDomLsn();
 	}
 	attachTsx(e, t, n) {
@@ -4225,7 +4237,7 @@ var p2 = class e {
 				this.#H.setGlobalVol(Number(e)), this.#W();
 			}), e.defSetTriggerSoundVol((t, n) => {
 				let r = Number(e.getVal(`save:const.sn.sound.${t}.volume`) ?? 1);
-				this.#st(t, r * Number(n));
+				this.#ot(t, r * Number(n));
 			}), e.defSetTrigger("sys:sn.sound.movie_volume", () => this.#W()), e.defSetTrigger("save:sn.userFnTail", (e) => {
 				let t = String(e);
 				if (t.includes("@")) throw "この変数では文字「@」は禁止です";
@@ -4923,27 +4935,25 @@ ${i.replaceAll(/(<\/?ruby>)/g, "\n$1\n").replaceAll(/<(br|\/span)>/g, "<$1>\n")}
 	async #$e(e) {
 		let t = e.buf === "BGM" ? "playbgm" : "playse", n = this.#Ft(t, e.fn);
 		if (!n) return;
-		e.buf === "VOICE" && (this.#et = !0);
-		let r = this.#H.play(e.buf, n, e, (e) => {
-			this.#r?.setValNochk(`tmp:const.sn.sound.${e}.playing`, !1), e === "VOICE" && !this.#et && this.#tt();
+		let r = this.#it[e.buf]?.act.stop === !0;
+		r && this.#st(e.buf);
+		let i = this.#H.play(e.buf, n, e, (e) => {
+			this.#r?.setValNochk(`tmp:const.sn.sound.${e}.playing`, !1), this.#et();
 		});
-		this.#et = !1, this.#r?.setValNochk(`tmp:const.sn.sound.${e.buf}.playing`, !0), await r;
+		r && this.#H.setVol(e.buf, e.volume), this.#et(), this.#r?.setValNochk(`tmp:const.sn.sound.${e.buf}.playing`, !0), await i;
 	}
-	#et = !1;
-	#tt() {
-		let e = this.#r;
-		if (!e?.isDuckingBgm) return;
-		e.resetVolMulTalking();
-		let t = "const.sn.sound.BGM.", n = Number(e.getVal(`save:${t}volume`) ?? 1), r = Number(e.getVal(`sys:${t}volume`) ?? 1);
-		this.#H.setVol("BGM", n * r);
+	#et() {
+		let e = this.#H.bufs().includes("VOICE") ? Number(this.#r?.getVal("sys:sn.sound.BGM.vol_mul_talking") ?? 1) : 1;
+		this.#H.setDuck(e >= 0 && e <= 1 ? e : e < 0 ? 0 : 1);
 	}
-	#nt(e) {
+	#tt(e) {
 		let t;
 		try {
 			t = JSON.parse(String(e.getVal("save:const.sn.loopPlaying") ?? "{}"));
 		} catch {
 			t = {};
 		}
+		for (let e of Object.keys(this.#it)) this.#st(e);
 		for (let e of this.#H.bufs()) e in t || this.#H.stop(e);
 		for (let [n, r] of Object.entries(t)) {
 			if (!r) continue;
@@ -4961,10 +4971,10 @@ ${i.replaceAll(/(<\/?ruby>)/g, "\n$1\n").replaceAll(/<(br|\/span)>/g, "<$1>\n")}
 				ret_ms: Number(e.getVal(`save:${t}ret_ms`) ?? 0),
 				join: !1,
 				canskip: !1
-			}).catch(this.#i);
+			}).catch(this.#i), this.#H.setVol(n, i * a);
 		}
 	}
-	async #rt(e) {
+	async #nt(e) {
 		try {
 			await this.#$e(e);
 		} catch (t) {
@@ -4973,7 +4983,7 @@ ${i.replaceAll(/(<\/?ruby>)/g, "\n$1\n").replaceAll(/<(br|\/span)>/g, "<$1>\n")}
 		}
 		this.#ee = !1, this.#Z();
 	}
-	#it(e, t, n) {
+	#rt(e, t, n) {
 		this.#H.waitEnd(e, () => this.#de("snd", e, !1)) ? this.#ce({
 			kind: "snd",
 			key: e,
@@ -4984,11 +4994,11 @@ ${i.replaceAll(/(<\/?ruby>)/g, "\n$1\n").replaceAll(/<(br|\/span)>/g, "<$1>\n")}
 			}
 		}) : this.#ce(void 0);
 	}
-	#at = Object.create(null);
-	#ot(e) {
-		this.#at[e.buf]?.tw.kill(), delete this.#at[e.buf];
+	#it = Object.create(null);
+	#at(e) {
+		this.#it[e.buf]?.tw.kill(), delete this.#it[e.buf];
 		let t = this.#H.gainNode(e.buf), n = () => {
-			this.#H.gainNode(e.buf) === t && (this.#H.setVol(e.buf, e.volume), e.stop && this.#H.stop(e.buf));
+			this.#H.gainNode(e.buf) === t && (this.#H.setVol(e.buf, e.volume), e.stop && (this.#H.stop(e.buf), e.gen !== void 0 && this.#r?.forgetFadeOut(e.buf, e.gen)));
 		};
 		if (!t || e.msec <= 0 && e.delay <= 0) {
 			n(), this.#ct(e.buf);
@@ -4997,15 +5007,15 @@ ${i.replaceAll(/(<\/?ruby>)/g, "\n$1\n").replaceAll(/<(br|\/span)>/g, "<$1>\n")}
 		let r = new s2(t.gain).to({ value: e.volume }, e.msec).delay(e.delay).onComplete(() => {
 			n(), this.#ct(e.buf);
 		}).start();
-		this.#at[e.buf] = {
+		this.#it[e.buf] = {
 			tw: r,
 			end: n,
 			act: e,
 			t0: performance.now()
 		};
 	}
-	#st(e, t) {
-		let n = this.#at[e];
+	#ot(e, t) {
+		let n = this.#it[e];
 		if (!n) {
 			this.#H.setVol(e, t);
 			return;
@@ -5013,18 +5023,21 @@ ${i.replaceAll(/(<\/?ruby>)/g, "\n$1\n").replaceAll(/<(br|\/span)>/g, "<$1>\n")}
 		let { act: r } = n;
 		if (r.stop) return;
 		let i = performance.now() - n.t0;
-		this.#ot({
+		this.#at({
 			...r,
 			volume: t,
 			delay: Math.max(0, r.delay - i),
 			msec: Math.max(0, r.msec - Math.max(0, i - r.delay))
 		});
 	}
+	#st(e) {
+		this.#it[e]?.tw.kill(), this.#ct(e);
+	}
 	#ct(e) {
-		delete this.#at[e], this.#de("fade", e, !0);
+		delete this.#it[e], this.#de("fade", e, !0);
 	}
 	#lt(e, t) {
-		this.#ce(this.#at[e] ? {
+		this.#ce(this.#it[e] ? {
 			kind: "fade",
 			key: e,
 			canskip: t,
@@ -5033,7 +5046,7 @@ ${i.replaceAll(/(<\/?ruby>)/g, "\n$1\n").replaceAll(/<(br|\/span)>/g, "<$1>\n")}
 		} : void 0);
 	}
 	#ut(e) {
-		let t = this.#at[e];
+		let t = this.#it[e];
 		t && (t.tw.kill(), t.end()), this.#ct(e);
 	}
 	#dt(e) {
@@ -5127,7 +5140,7 @@ ${i.replaceAll(/(<\/?ruby>)/g, "\n$1\n").replaceAll(/<(br|\/span)>/g, "<$1>\n")}
 							return;
 						}
 						if (n?.t === "waitSnd") {
-							this.#it(n.buf, n.canskip, n.stop);
+							this.#rt(n.buf, n.canskip, n.stop);
 							return;
 						}
 						if (n?.t === "waitFade") {
@@ -5139,7 +5152,7 @@ ${i.replaceAll(/(<\/?ruby>)/g, "\n$1\n").replaceAll(/<(br|\/span)>/g, "<$1>\n")}
 							return;
 						}
 						if (n?.t === "playSnd" && n.join) {
-							this.#ee = !0, this.#rt(n).catch(this.#i);
+							this.#ee = !0, this.#nt(n).catch(this.#i);
 							return;
 						}
 						if (n?.t === "addFrame" || n?.t === "letFrame") {
@@ -5243,7 +5256,7 @@ ${i.replaceAll(/(<\/?ruby>)/g, "\n$1\n").replaceAll(/<(br|\/span)>/g, "<$1>\n")}
 				if (t.restoreMarkPart({
 					...n,
 					hLayCls: f2(r)
-				}), this.$fncs.setAutowc(t.nowAutowc()), this.#nt(t), this.#Tt(r), this.#B.setPageState(this.$fncs.getForeIdx(), !1), this.#B.playback(n.hPlgLay, []), this.#g.clear(), this.#_ = void 0, this.#Q = !1, e.t === "load" && e.doRec !== !1 && (this.#N = {
+				}), this.$fncs.setAutowc(t.nowAutowc()), this.#tt(t), this.#Tt(r), this.#B.setPageState(this.$fncs.getForeIdx(), !1), this.#B.playback(n.hPlgLay, []), this.#g.clear(), this.#_ = void 0, this.#Q = !1, e.t === "load" && e.doRec !== !1 && (this.#N = {
 					...n,
 					sPages: r
 				}, t.noteMark()), e.t === "load" && e.index !== void 0) {
@@ -5761,16 +5774,13 @@ ${i.replaceAll(/(<\/?ruby>)/g, "\n$1\n").replaceAll(/<(br|\/span)>/g, "<$1>\n")}
 				this.#H.stopAll();
 				break;
 			case "xchgBufSnd":
-				this.#ut(t.buf), this.#ut(t.buf2), this.#H.xchgBuf(t.buf, t.buf2);
-				break;
-			case "duckBgm":
-				this.#H.setVol("BGM", t.volume);
+				this.#ut(t.buf), this.#ut(t.buf2), this.#H.xchgBuf(t.buf, t.buf2), this.#et();
 				break;
 			case "volumeSnd":
-				this.#st(t.buf, t.volume);
+				this.#ot(t.buf, t.volume);
 				break;
 			case "fadeSnd":
-				this.#ot(t);
+				this.#at(t);
 				break;
 			case "title":
 				this.$fncs.addTitle(t.text);

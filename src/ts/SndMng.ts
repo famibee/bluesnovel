@@ -116,6 +116,7 @@ export class SndMng {
 		const {ctx, gn} = this.#getCtx();
 		const sb = new SndBuf(ctx, gn, buf, src, opt);
 		this.#hBuf[buf] = sb;
+		this.#applyDuck(buf);
 		// buf名は[xchgbuf]で書き換わりうるので、クロージャ捕捉のbufでなく**その時点のsb.buf**を見る。
 		//	さもないと交換後の自然終了で、交換前のバッファ名の#hBuf/#hWaitCbを触ってしまう
 		sb.onEnd = () => {
@@ -155,6 +156,19 @@ export class SndMng {
 		const b = this.#hBuf[buf2];
 		if (b) {this.#hBuf[buf] = b; b.buf = buf} else delete this.#hBuf[buf];	// eslint-disable-line @typescript-eslint/no-dynamic-delete
 		if (a) {this.#hBuf[buf2] = a; a.buf = buf2} else delete this.#hBuf[buf2];	// eslint-disable-line @typescript-eslint/no-dynamic-delete
+		this.#applyDuck(buf);
+		this.#applyDuck(buf2);
+	}
+
+	// VOICE再生中のBGMの絞り。これから鳴らすBGMにも掛かるので、値を持っておく
+	#duck = 1;
+	setDuck(mul: number) {
+		this.#duck = mul;
+		this.#applyDuck('BGM');
+	}
+	#applyDuck(buf: string) {
+		const sb = this.#hBuf[buf];
+		if (sb) sb.duck = buf === 'BGM' ? this.#duck : 1;
 	}
 
 	setVol(buf: string, v: number) {

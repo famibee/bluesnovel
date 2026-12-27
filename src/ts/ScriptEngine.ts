@@ -206,9 +206,8 @@ export type T_ENGINE_ACTION =
 	| {t: 'stopSnd'; buf: string}		// [stopse]/[stopbgm]
 	| {t: 'stopAllSnd'}					// [stop_allse]
 	| {t: 'xchgBufSnd'; buf: string; buf2: string}	// [xchgbuf]。再生中インスタンスの入れ替え（save:/loopPlayingの帳簿はエンジン側で入れ替え済み）
-	| {t: 'duckBgm'; volume: number}	// VOICE再生開始時のBGM絞り込み（本家 SndBuf.ts:143-157）。save:へは書かない一時的な上書き
 	| {t: 'volumeSnd'; buf: string; volume: number}	// [volume]。基準音量（sys:）の変更を実効音量へ反映する
-	| {t: 'fadeSnd'; buf: string; volume: number; msec: number; delay: number; stop: boolean}	// [fadese]/[fadebgm]/[fadeoutse]/[fadeoutbgm]。フェード自体は待たない（待ちたければ[wf]/[wb]）
+	| {t: 'fadeSnd'; buf: string; volume: number; msec: number; delay: number; stop: boolean; gen?: number}	// [fadese]/[fadebgm]/[fadeoutse]/[fadeoutbgm]。フェード自体は待たない（待ちたければ[wf]/[wb]）
 	| {t: 'waitSnd'; buf: string; canskip: boolean; stop: boolean}	// [ws]/[wl]。再生終了待ち。canskipの既定はfalse（[wt]等とは逆）。実際に待つのはScriptMngの担当なのでstep()はここで一旦返る
 	| {t: 'waitFade'; buf: string; canskip: boolean}	// [wf]/[wb]。フェード終了待ち。[ws]と同じ形
 	| {t: 'waitVideo'; fn: string; stop: boolean; canskip: boolean}	// [wv]。動画再生終了待ち（本家 SpritesMng.wv()）。fnはレイヤ名でなくファイル名。実際に待つのはScriptMngの担当なのでstep()はここで一旦返る
@@ -492,6 +491,15 @@ export class ScriptEngine {
 		this.#hLoopPlay[buf] = fn;
 		this.#val.setNochk('save:const.sn.loopPlaying', JSON.stringify(this.#hLoopPlay));
 	}
+	// フェードアウト中のループ音。別のフェードで取り消されたら、帳簿へ戻す
+	//	genは記録の世代。前のフェードの後始末が、後のタグで作った記録を消さないように見る
+	readonly #hFadeOut = <{[buf: string]: {fn: string; gen: number}}>Object.create(null);
+	#genFadeOut = 0;
+	// フェードで止め終えた音は、もう戻さない（ScriptMngから呼ぶ）
+	forgetFadeOut(buf: string, gen?: number) {
+		if (gen !== undefined && this.#hFadeOut[buf]?.gen !== gen) return;
+		delete this.#hFadeOut[buf];	// eslint-disable-line @typescript-eslint/no-dynamic-delete
+	}
 	#delLoopPlay(buf: string) {
 		if (buf in this.#hLoopPlay) {
 			// eslint-disable-next-line @typescript-eslint/no-dynamic-delete
@@ -503,17 +511,6 @@ export class ScriptEngine {
 		//	常に存在するが、こちらはインスタンスの初期状態が「未定義」になり得る）
 		this.#val.setNochk('save:const.sn.loopPlaying', JSON.stringify(this.#hLoopPlay));
 	}
-
-	// VOICE再生中のBGM音量絞り込み（本家 SndBuf.ts:143-157 のモジュール変数vol_mul_talkingを
-	//	インスタンスに閉じ込めた版。#hLoopPlayと同じ理由でモジュール変数にしない）。
-	//	[playse buf=BGM]の実効音量計算に使うだけで、DOM操作（実際のGainNode書き換え）は
-	//	ScriptMng側（ScriptMng.#restoreBgmDuck()）が持つ
-	#volMulTalking = 1;
-	// VOICE停止時にScriptMng側から呼ばれる（本家 SndBuf.ts:505-512 StStopのコンストラクタ相当。
-	//	音量そのものの書き戻しはDOMを触るのでScriptMng側が行い、こちらは次のBGM開始時の
-	//	計算に使う乗数だけを1へ戻す）
-	resetVolMulTalking() {this.#volMulTalking = 1}
-	get isDuckingBgm() {return this.#volMulTalking !== 1}
 
 	// 変数ストア・式評価器（本家 Variable.ts/PropParser.ts の簡略版。VarStore.ts/ExprEval.ts参照）
 	readonly #val = new VarStore;
@@ -1082,6 +1079,7 @@ export class ScriptEngine {
 		//	save:namespaceも書き戻り済み）後はそこから読み直す。実際に鳴らし直す・止めるのは
 		//	DOM/WebAudioに触れないエンジンではなくScriptMng側の責務（#procLoad()参照）
 		for (const k of Object.keys(this.#hLoopPlay)) delete this.#hLoopPlay[k];	// eslint-disable-line @typescript-eslint/no-dynamic-delete
+		for (const k of Object.keys(this.#hFadeOut)) this.forgetFadeOut(k);
 		try {
 			const hLP = <{[buf: string]: string}>JSON.parse(String(this.#val.get('save:const.sn.loopPlaying', '{}')));
 			Object.assign(this.#hLoopPlay, hLP);
@@ -3043,24 +3041,10 @@ export class ScriptEngine {
 			this.#val.setNochk(`save:${vn}end_ms`, end_ms);
 			this.#val.setNochk(`save:${vn}ret_ms`, ret_ms);
 			const sysvol = Number(this.#val.get(`sys:${vn}volume`, 1, true));
-			let volume = savevol * sysvol;
-
-			// VOICE再生中はBGM音量を絞る（本家 SndBuf.ts:143-157）。BGM側は今の乗数をそのまま
-			//	掛け、VOICE側は乗数を読み直して**今鳴っているBGM**の実効音量へ直接反映する
-			//	（save:へは書かない＝目標音量そのものは変えていない一時的な上書きのため）
-			if (buf === 'BGM') volume *= this.#volMulTalking;
-			else if (buf === 'VOICE') {
-				const mul = Number(this.#val.get('sys:sn.sound.BGM.vol_mul_talking') ?? 1);	// 本家同様??
-				this.#volMulTalking = mul;
-				if (mul !== 1) {
-					const vnBgm = 'const.sn.sound.BGM.';
-					const bgmVol = Number(this.#val.get(`save:${vnBgm}volume`, 1, true))
-						* Number(this.#val.get(`sys:${vnBgm}volume`, 1, true)) * mul;
-					aAct.push({t: 'duckBgm', volume: bgmVol});
-				}
-			}
+			const volume = savevol * sysvol;
 
 			if (loop) this.#setLoopPlay(buf, fn); else this.#delLoopPlay(buf);
+			this.forgetFadeOut(buf);
 
 			aAct.push({t: 'playSnd', buf, fn, loop, volume, speed, pan,
 				start_ms, end_ms, ret_ms, join, canskip});
@@ -3073,6 +3057,7 @@ export class ScriptEngine {
 		case 'stopse': case 'stopbgm': {
 			const buf = ScriptEngine.#bufOf(name, args);
 			this.#delLoopPlay(buf);
+			this.forgetFadeOut(buf);
 			aAct.push({t: 'stopSnd', buf});
 			return 'skip';
 		}
@@ -3080,6 +3065,7 @@ export class ScriptEngine {
 		case 'stop_allse': {
 			// 個々のtmp:playingはScriptMng側が実際に止めた時に倒す。ここではループ帳簿だけ畳む
 			for (const buf of Object.keys(this.#hLoopPlay)) this.#delLoopPlay(buf);
+			for (const buf of Object.keys(this.#hFadeOut)) this.forgetFadeOut(buf);
 			aAct.push({t: 'stopAllSnd'});
 			return 'skip';
 		}
@@ -3113,6 +3099,8 @@ export class ScriptEngine {
 			// ループ帳簿（save:const.sn.loopPlaying）も両方向に入れ替える。本家 SndBuf.ts:64 の
 			//	修正コメント（片方だけがループ中の時しか更新しておらず、両方ループ中だとhLPが
 			//	交換前のまま取り残される不備）を踏襲しない＝常に両方入れ替える
+			this.forgetFadeOut(buf);	// 交換の前に、走っているフェードは終わらせる（ScriptMng）
+			this.forgetFadeOut(buf2);
 			const lp = this.#hLoopPlay[buf];
 			const lp2 = this.#hLoopPlay[buf2];
 			// eslint-disable-next-line @typescript-eslint/no-dynamic-delete -- 名前を鍵にした辞書から消す
@@ -3147,13 +3135,27 @@ export class ScriptEngine {
 			const sysvol = Number(this.#val.get(`sys:${vn}volume`, 1, true));
 			// stopの既定：fadeoutは常にtrue、fadeはvolume=0を指定した時だけtrue（本家 SndBuf.ts:413）
 			const stop = (args.stop ?? (savevol === 0 ? 'true' : 'false')) !== 'false';
-			if (stop) this.#delLoopPlay(buf);
 
 			// 既読スキップ中は即座に終端の値へ（time=0扱い。本家 tsy と同じ作法）
 			const skip = this.skipEnabled;
 			const msec = skip ? 0 : ScriptEngine.#argNum(name, 'time', args.time ?? '');
 			const delay = skip ? 0 : ScriptEngine.#argNumDef(name, 'delay', args.delay, 0);
-			aAct.push({t: 'fadeSnd', buf, volume: savevol * sysvol, msec, delay, stop});
+			if (stop) {
+				const fn = this.#hLoopPlay[buf] ?? this.#hFadeOut[buf]?.fn;
+				if (fn !== undefined) this.#hFadeOut[buf] = {fn, gen: ++this.#genFadeOut};
+				if (msec <= 0 && delay <= 0) this.forgetFadeOut(buf);	// すぐ止まるので戻せない
+				this.#delLoopPlay(buf);
+			}
+			else {
+				const fn = this.#hFadeOut[buf]?.fn;
+				if (fn !== undefined) {	// 前のフェードアウトで消した記録を戻す
+					this.forgetFadeOut(buf);
+					this.#setLoopPlay(buf, fn);
+					this.#val.setNochk(`save:${vn}fn`, fn);
+				}
+			}
+			aAct.push({t: 'fadeSnd', buf, volume: savevol * sysvol, msec, delay, stop, // 戻せる記録がある時だけ、その世代を渡す
+				...stop && this.#hFadeOut[buf] ? {gen: this.#hFadeOut[buf].gen} : {}});
 			return 'skip';	// フェード自体は待たない（本家も false を返す）。待ちたければ[wf]/[wb]
 		}
 

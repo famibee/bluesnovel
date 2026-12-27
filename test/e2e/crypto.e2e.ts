@@ -79,7 +79,7 @@ test('暗号化音声が復号されてデコード・再生できる', async ({
 	// SndMngの#decodeがdecodeAudioDataの直前でdecABへ通す。復号に失敗すればdecodeAudioDataが
 	//	例外を投げてtraceへ出る（[playbgm]エラー）ので、GainNodeが増えた（＝再生まで到達した）ことと
 	//	エラーが出ていないことの両方で「暗号化wavを最後まで読み切れた」ことを確認する
-	expect(await gainNodeCount(page)).toBe(before + 1);
+	expect(await gainNodeCount(page)).toBe(before + 2);	// 1音でGainNode 2個
 	expect(await traceText(page)).toBe('');
 });
 

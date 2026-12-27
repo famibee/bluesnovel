@@ -48,7 +48,7 @@ function freezeRaf() {
 }
 
 // snd.e2e.ts用：AudioContext.createGain()の呼び出し回数を数える。SndBuf（src/ts/SndBuf.ts）は
-//	生成のたびに必ず1回createGain()するので、「同じファイルの重複再生要求で頭から鳴り直して
+//	生成のたびに必ず2回（目標音量と絞り）createGain()するので、「同じファイルの重複再生要求で頭から鳴り直して
 //	いないか（＝新しいSndBufを作っていないか）」をブラウザの外から確認する手段になる。
 //	src/側は一切変更せず、ブラウザAPIそのものを計装して覗く方式
 let gainNodeCount = 0;
