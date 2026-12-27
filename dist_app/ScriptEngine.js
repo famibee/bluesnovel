@@ -1440,6 +1440,17 @@ var ut = /* @__PURE__ */ e({ ScriptEngine: () => $ }), $ = class e {
 	#W = Object.create(null);
 	#G = !1;
 	#K = Object.create(null);
+	macroPos(t, n) {
+		let r = this.#K[t];
+		if (r.scr === n) return r.idx;
+		let i = n.aToken.flatMap((e, t) => e === r.tkn ? [t] : [])[r.nth] ?? n.aToken.findIndex((n) => {
+			if (!n.startsWith("[macro")) return !1;
+			let { name: r, args: i } = e.parseTag(n);
+			return r === "macro" && i.name === t;
+		});
+		if (i < 0) throw `マクロ[${t}]の定義が見つかりません`;
+		return r.scr = n, r.idx = i + 1, r.idx;
+	}
 	static REG_NG4MAC_NM = /["'#;\\\]　]+/;
 	static RESERVED_TAGS = /* @__PURE__ */ new Set(/* @__PURE__ */ "add_lay.current.add_face.lay.clear_lay.trans.wt.finish_trans.set_cancel_skip.let.let_ml.endlet_ml.let_abs.let_char_at.let_index_of.let_length.let_replace.let_round.let_search.let_substr.tsy.tsy_frame.wait_tsy.stop_tsy.pause_tsy.resume_tsy.quake.stop_quake.wq.title.toggle_full_screen.dump_lay.dump_script.dump_val.dump_stack.pop_stack.clear_text.rec_ch.rec_r.reset_rec.ch_in_style.ch_out_style.autowc.navigate_to.loadplugin.snapshot.close.update_check.window.record_place.save.load.reload_script.copybookmark.erasebookmark.export.import.add_frame.frame.set_frame.let_frame.set_focus.add_filter.clear_filter.enable_filter.def_fx.add_fx.clear_fx.wait_fx.pause_fx.resume_fx.if.elsif.else.endif.r.er.trace.log.jump.call.return.macro.endmacro.char2macro.bracket2macro.button.event.clear_event.enable_event.clearvar.clearsysvar.page.wait.waitclick.l.p.s.ch.endlink.graph.link.ruby2.span.tcy.fadebgm.fadeoutbgm.fadeoutse.fadese.playbgm.playse.stop_allse.stopbgm.stopfadese.stopse.volume.wb.wf.wl.ws.xchgbuf.wv".split("."));
 	#q() {
@@ -2347,33 +2358,37 @@ var ut = /* @__PURE__ */ e({ ScriptEngine: () => $ }), $ = class e {
 				if (e.RESERVED_TAGS.has(t)) throw `[${t}]はタグ名のため、マクロ名として使用できません`;
 				if (e.REG_NG4MAC_NM.test(t)) throw `[${t}]はマクロ名として異常です`;
 				if (t in this.#K) throw `[macro] マクロ【${t}】は既に定義済みです`;
+				let r = this.#b.aToken[this.#x - 1], a = this.#b.aToken.slice(0, this.#x - 1).filter((e) => e === r).length;
 				this.#K[t] = {
 					fn: this.fn,
-					idx: this.#x
+					idx: this.#x,
+					scr: this.#b,
+					tkn: r,
+					nth: a
 				};
-				let r = !1, a = 0, o = !1;
+				let o = !1, s = 0, c = !1;
 				for (; this.#x < i; ++this.#x) {
 					let t = this.#b.aToken[this.#x];
-					if (o) {
-						this.#b.grm.testTagEndLetml(t) && (o = !1);
+					if (c) {
+						this.#b.grm.testTagEndLetml(t) && (c = !1);
 						continue;
 					}
 					if (t.charCodeAt(0) !== 91) continue;
 					if (this.#b.grm.testTagLetml(t)) {
-						o = !0;
+						c = !0;
 						continue;
 					}
 					let { name: n } = e.parseTag(t);
-					if (n === "macro") ++a;
+					if (n === "macro") ++s;
 					else if (n === "endmacro") {
-						if (a > 0) --a;
+						if (s > 0) --s;
 						else {
-							++this.#x, r = !0;
+							++this.#x, o = !0;
 							break;
 						}
 					}
 				}
-				if (!r) throw `[macro] マクロ【${t}】が[endmacro]で閉じられていません（試作仕様）`;
+				if (!o) throw `[macro] マクロ【${t}】が[endmacro]で閉じられていません（試作仕様）`;
 				return "skip";
 			}
 			case "char2macro":
@@ -2886,11 +2901,12 @@ var ut = /* @__PURE__ */ e({ ScriptEngine: () => $ }), $ = class e {
 					...n,
 					"const.sn.me_call_scriptFn": this.fn,
 					"const.sn.macro": JSON.stringify({ name: t })
-				}), e.fn === this.fn ? (this.#x = e.idx, "skip") : (r.push({
+				}), e.fn === this.fn ? (this.#x = this.macroPos(t, this.#b), "skip") : (r.push({
 					t: "loadScript",
 					fn: e.fn,
 					label: "",
-					idx: e.idx
+					idx: e.idx,
+					macro: t
 				}), "stop"));
 			}
 		}

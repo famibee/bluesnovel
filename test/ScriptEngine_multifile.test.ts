@@ -38,7 +38,8 @@ function runFiles(hSrc: {[fn: string]: string}, fnFirst = 'main'): string {
 		const tail = aAct.at(-1);
 		if (tail?.t !== 'loadScript') return last;
 
-		se.switchScript(getScr(tail.fn), tail.label, tail.idx);
+		const scr = getScr(tail.fn);
+		se.switchScript(scr, tail.label, tail.macro ?se.macroPos(tail.macro, scr) :tail.idx);
 	}
 	throw 'ファイル切替が100回を超えた（無限ループ？）';
 }

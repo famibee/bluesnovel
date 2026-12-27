@@ -460,6 +460,7 @@ export type T_ENGINE_ACTION = {
     fn: string;
     label: string;
     idx: number;
+    macro?: string;
 };
 export type T_TAG_PARSED = {
     name: string;
@@ -496,6 +497,7 @@ export declare class ScriptEngine {
             [ch: string]: number;
         };
     };
+    macroPos(name: string, scr: Script): number;
     static readonly REG_NG4MAC_NM: RegExp;
     static readonly RESERVED_TAGS: Set<string>;
     static registerPlgTag(name: string, fnc: TTag): void;

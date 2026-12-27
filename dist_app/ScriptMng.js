@@ -5159,7 +5159,8 @@ ${i.replaceAll(/(<\/?ruby>)/g, "\n$1\n").replaceAll(/<(br|\/span)>/g, "<$1>\n")}
 							return;
 						}
 						try {
-							e.switchScript(await this.#P(n.fn), n.label, n.idx);
+							let t = await this.#P(n.fn);
+							e.switchScript(t, n.label, n.macro ? e.macroPos(n.macro, t) : n.idx);
 						} catch (e) {
 							this.myTrace(`[jump系] スクリプト切替エラー fn:${n.fn} ${String(e)}`, "ET");
 							return;
@@ -5232,7 +5233,7 @@ ${i.replaceAll(/(<\/?ruby>)/g, "\n$1\n").replaceAll(/<(br|\/span)>/g, "<$1>\n")}
 				}
 				let i = String(t.getVal("save:const.sn.scriptFn") ?? ""), a = Number(t.getVal("save:const.sn.scriptIdx") ?? 0);
 				if (!i) throw "再開位置（save:const.sn.scriptFn）が空です";
-				delete this.#n[i];
+				for (let t of e.t === "reloadScript" ? Object.keys(this.#n) : [i]) delete this.#n[t];
 				let o = await this.#P(i);
 				if (e.t === "load" && e.label) {
 					t.switchScript(o, "", a);

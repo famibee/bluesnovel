@@ -1721,7 +1721,8 @@ export class ScriptMng {
 				}
 
 				try {
-					engine.switchScript(await this.#getScript(last.fn), last.label, last.idx);
+					const scr = await this.#getScript(last.fn);
+					engine.switchScript(scr, last.label, last.macro ?engine.macroPos(last.macro, scr) :last.idx);
 				} catch (e) {
 					this.myTrace(`[jump系] スクリプト切替エラー fn:${last.fn} ${String(e)}`, 'ET');
 					return;
@@ -1857,7 +1858,9 @@ export class ScriptMng {
 			const idx = Number(engine.getVal('save:const.sn.scriptIdx') ?? 0);
 			if (! fn) throw '再開位置（save:const.sn.scriptFn）が空です';
 
-			delete this.#hScript[fn];	// eslint-disable-line @typescript-eslint/no-dynamic-delete
+			//	[reload_script]は他のファイルも捨てる。表示言語を変えると、読み込み済みの
+			//	派生ファイルとのマージ結果が古くなる
+			for (const k of act.t === 'reloadScript' ?Object.keys(this.#hScript) :[fn]) delete this.#hScript[k];	// eslint-disable-line @typescript-eslint/no-dynamic-delete
 			const scr = await this.#getScript(fn);
 
 			// [load fn=… label=…]はセットで指定する決まり（エンジン側で検査済み）。

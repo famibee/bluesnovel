@@ -1,0 +1,5 @@
+{
+	"main": {":cnt": 1, "sn": "main.sn"},
+	"sub": {":cnt": 1, "sn": "sub.sn"},
+	"sub@@@en": {":cnt": 1, "sn": "sub@@@en.sn"}
+}

@@ -210,7 +210,7 @@ export type T_ENGINE_ACTION =
 	| {t: 'waitSnd'; buf: string; canskip: boolean; stop: boolean}	// [ws]/[wl]。再生終了待ち。canskipの既定はfalse（[wt]等とは逆）。実際に待つのはScriptMngの担当なのでstep()はここで一旦返る
 	| {t: 'waitFade'; buf: string; canskip: boolean}	// [wf]/[wb]。フェード終了待ち。[ws]と同じ形
 	| {t: 'waitVideo'; fn: string; stop: boolean; canskip: boolean}	// [wv]。動画再生終了待ち（本家 SpritesMng.wv()）。fnはレイヤ名でなくファイル名。実際に待つのはScriptMngの担当なのでstep()はここで一旦返る
-	| {t: 'loadScript'; fn: string; label: string; idx: number}	// 別スクリプトへの移動要求。fetchはScriptMngの責務なのでstep()はここで一旦返る。ScriptMngはロード後 switchScript() を呼んで続行する（labelが空ならidxの位置へ）
+	| {t: 'loadScript'; fn: string; label: string; idx: number; macro?: string}	// 別スクリプトへの移動要求。fetchはScriptMngの責務なのでstep()はここで一旦返る。ScriptMngはロード後 switchScript() を呼んで続行する（labelが空ならidxの位置へ）
 ;
 
 export type T_TAG_PARSED = {
@@ -606,7 +606,29 @@ export class ScriptEngine {
 	//	実行が[macro]に到達した時点で開始位置だけを記録し、[endmacro]まで読み飛ばす。
 	//	呼び出し時は[call]と同じ枠組みでこの位置へジャンプし、[endmacro]は[return]と同じ処理で戻る
 	//	（本家 ScriptIterator.ts:100 hTag.endmacro = ()=> this.#return(o) と同じ規約）
-	readonly #hMacro = <{[name: string]: {fn: string; idx: number}}>Object.create(null);
+	//	定義元が[reload_script]・[load]で読み直されると idx がずれるので、定義のタグと
+	//	その出現順（tkn・nth）、位置を調べた Script（scr）も覚えておく（macroPos()）
+	readonly #hMacro = <{[name: string]: {fn: string; idx: number; scr: Script; tkn: string; nth: number}}>Object.create(null);
+
+	// マクロ本体の開始位置。定義元が読み直されていれば定義を探し直す。同じタグ（複数あれば
+	//	同じ順番）が無ければ name の直書きで探す（本家 ScriptIterator.ts #macro() の reseek）
+	macroPos(name: string, scr: Script): number {
+		const m = this.#hMacro[name]!;
+		if (m.scr === scr) return m.idx;
+
+		const a = scr.aToken.flatMap((t, i)=> t === m.tkn ?[i] :[]);
+		const i = a[m.nth] ?? scr.aToken.findIndex(t=> {
+			if (! t.startsWith('[macro')) return false;
+
+			const {name: nm, args} = ScriptEngine.parseTag(t);
+			return nm === 'macro' && args.name === name;
+		});
+		if (i < 0) throw `マクロ[${name}]の定義が見つかりません`;
+
+		m.scr = scr;
+		m.idx = i +1;
+		return m.idx;
+	}
 
 	// マクロ名に使えない文字（本家 ScriptIterator.ts:1362 #REG_NG4MAC_NM をそのまま移植）。
 	//	" ' # ; \ ] と全角空白。タグ記述やタグ引数解析と衝突するため
@@ -2202,7 +2224,9 @@ export class ScriptEngine {
 			if (macroName in this.#hMacro) throw `[macro] マクロ【${macroName}】は既に定義済みです`;
 			// 本体開始位置（[macro ...]の次のトークン。呼び出し時のジャンプ先）。
 			//	別ファイルから呼ばれてもよいよう、定義元のスクリプト名も覚えておく
-			this.#hMacro[macroName] = {fn: this.fn, idx: this.#idx};
+			const tkn = this.#script.aToken[this.#idx -1]!;
+			const nth = this.#script.aToken.slice(0, this.#idx -1).filter(t=> t === tkn).length;
+			this.#hMacro[macroName] = {fn: this.fn, idx: this.#idx, scr: this.#script, tkn, nth};
 
 			// [endmacro]まで読み飛ばす（本家同様、マクロ本体は定義時には実行しない）。
 			//	本家は最初に見つけた[endmacro]で終端とみなす（＝入れ子の[macro]定義は壊れる）が、
@@ -3051,10 +3075,10 @@ export class ScriptEngine {
 				'const.sn.macro'			: JSON.stringify({name}),
 			});
 			if (to.fn !== this.fn) {	// 別ファイルで定義されたマクロ
-				aAct.push({t: 'loadScript', fn: to.fn, label: '', idx: to.idx});
+				aAct.push({t: 'loadScript', fn: to.fn, label: '', idx: to.idx, macro: name});
 				return 'stop';
 			}
-			this.#idx = to.idx;
+			this.#idx = this.macroPos(name, this.#script);
 			return 'skip';
 		}
 		}

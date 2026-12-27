@@ -1,0 +1,19 @@
+; ***** [reload_script]の言語切り替え検査用シナリオ（reload.e2e.ts が使用）*****
+;	sub.sn は派生ファイル（sub@@@en.sn）を持つ
+[add_lay layer=base class=grp]
+[add_lay layer=mes class=txt]
+[current layer=mes]
+[let name=save:sn.userFnTail text=en]
+[call fn=sub]
+[p]
+
+; 基本の言語へ戻して読み直す。tmp:はしおりで巻き戻らないので、読み直しは一度だけ
+&save:sn.userFnTail = ''
+[record_place]
+[save place=0]
+[if exp='tmp:done != 1']
+	&tmp:done = 1
+	[reload_script]
+[endif]
+[call fn=sub]
+[s]
