@@ -55,6 +55,11 @@ export type T_LAY_STY = {
 	rotation?	: number;
 	scale_x?	: number;
 	scale_y?	: number;
+	// 画像レイヤの負の拡縮で反転した分のずらし（画像の幅・高さの何倍か）。本家 Layer.setXY() は位置を
+	//	決める時に座標へ幅を足すので、-1なら反転しても[left, left+幅]に出る。実寸はここでしか分からないので
+	//	CSSのtranslateで足す。[lay]で付き、[tsy]の相対移動では保ち、絶対指定の軸では0へ向かう
+	flip_x?		: number;
+	flip_y?		: number;
 	// 回転・拡縮の原点（本家 Layer.lay() のpivot_x/pivot_y＝pixiのDisplayObject.pivot）。
 	//	既定は左上＝CSSの transform-origin: 0 0 と同じなので、そのまま対応が付く。
 	//	**pixiのpivotはleft/top（＝pixiのx/y）の基準点も兼ねる**：pixiは
@@ -80,7 +85,7 @@ export type T_LAY_STY = {
 export const BTN_DEF_W = 100;
 export const BTN_DEF_H = 30;
 
-export const A_LAY_STY_KEY = <const>['visible', 'alpha', 'left', 'top', 'align_x', 'align_y', 's_right', 's_bottom', 'width', 'height', 'rotation', 'scale_x', 'scale_y', 'pivot_x', 'pivot_y', 'blendmode', 'aFlt', 'aFx'];
+export const A_LAY_STY_KEY = <const>['visible', 'alpha', 'left', 'top', 'align_x', 'align_y', 's_right', 's_bottom', 'width', 'height', 'rotation', 'scale_x', 'scale_y', 'flip_x', 'flip_y', 'pivot_x', 'pivot_y', 'blendmode', 'aFlt', 'aFx'];
 
 // `(string & {})`はリテラル候補（'grp'|'txt'）の補完を保ったまま任意文字列も許すTSのイディオム。
 //	本家[add_lay class=…]と同じく、プラグイン（3D/Live2D等）が独自clsのレイヤーを
@@ -100,6 +105,18 @@ export function applyTransform(
 	 && o.pivot_x === undefined && o.pivot_y === undefined) return;
 	sty.transform = `rotate(${String(o.rotation ?? 0)}deg) scale(${String(o.scale_x ?? 1)}, ${String(o.scale_y ?? 1)})`;
 	sty.transformOrigin = `${String(o.pivot_x ?? 0)}px ${String(o.pivot_y ?? 0)}px`;
+}
+
+// 寄せ（align_x/align_y）と反転のずらし（flip_x/flip_y）を1つのtranslateへ。どちらも自分の箱が基準
+function styTranslate(
+	o: {align_x?: 'center' | 'right'; align_y?: 'middle' | 'bottom'; flip_x?: number; flip_y?: number},
+): string | undefined {
+	if (o.align_x === undefined && o.align_y === undefined && ! o.flip_x && ! o.flip_y) return undefined;
+
+	const tx = (o.align_x === 'center' ? -50 : o.align_x === 'right' ? -100 : 0) + (o.flip_x ?? 0) * 100;
+	const ty = (o.align_y === 'middle' ? -50 : o.align_y === 'bottom' ? -100 : 0) + (o.flip_y ?? 0) * 100;
+	const css = (v: number)=> v === 0 ?'0' :`${String(v)}%`;
+	return `${css(tx)} ${css(ty)}`;
 }
 
 // 上のT_LAY_STYをCSSへ。**指定された属性だけ**を出す。
@@ -123,11 +140,8 @@ export function styLay(l: T_LAY_STY): CSSProperties {
 		sty.top = 'auto';
 	} else if (l.top !== undefined) sty.top = `${String(l.top - (l.pivot_y ?? 0))}px`;
 	// 寄せは独立translateプロパティで。transformと別なので回転・拡縮と混ざらない
-	if (l.align_x !== undefined || l.align_y !== undefined) {
-		const tx = l.align_x === 'center' ? '-50%' : l.align_x === 'right' ? '-100%' : '0';
-		const ty = l.align_y === 'middle' ? '-50%' : l.align_y === 'bottom' ? '-100%' : '0';
-		sty.translate = `${tx} ${ty}`;
-	}
+	const tl = styTranslate(l);
+	if (tl !== undefined) sty.translate = tl;
 	// opacity<1はCSS仕様上それ自体が新しいスタッキングコンテキストを作り、子孫（GrpLayerなら
 	//	face差分合成の各<img>）を先にグループとして不透明合成してから、まとめて透過を適用する。
 	//	本家の[tsy render=]（子要素群をRenderTextureへ焼いてから透過し、差分画像の境界が

@@ -342,7 +342,6 @@ export class ScriptMng {
 			const {fore, back} = this.$fncs.getPages();
 			const attrs = (l: (typeof fore)[number] | undefined)=> {
 				if (! l) return undefined;
-				const x = l.left ?? 0, y = l.top ?? 0;
 				// 実寸（width/height未指定時）の既定はレイヤ種別ごとに違う：
 				//	画像（grp）はSprite.tsの自然サイズキャッシュ、文字（txt）は[lay style=]の明示値。
 				//	プラグインレイヤーは実寸をエンジンが知らない（DOM側 PlgLayMng が持つ）ので0を返す
@@ -350,6 +349,11 @@ export class ScriptMng {
 				const wh = isGrpLay(l) ? (()=> {const n = getNatSize(l.src); return {w: n?.w ?? 0, h: n?.h ?? 0}})()
 					: isTxtLay(l) ? {w: styNum(l.style, 'width') ?? CmnLib.stageW, h: styNum(l.style, 'height') ?? CmnLib.stageH}
 					: {w: 0, h: 0};
+				// 反転のずらしも含める（本家はコンテナの座標そのもの）
+				//	寄せの指定がある軸は、ずらしのうち寄せ（CSSのtranslate）を打ち消す分を引く
+				const near = (flip = 0, center: boolean, far: boolean)=> flip ? flip - (center ? 0.5 : far ? 1 : 0) : 0;
+				const x = (l.left ?? 0) + near(l.flip_x, l.align_x === 'center', l.align_x === 'right' || l.s_right !== undefined) * (l.width ?? wh.w);
+				const y = (l.top ?? 0) + near(l.flip_y, l.align_y === 'middle', l.align_y === 'bottom' || l.s_bottom !== undefined) * (l.height ?? wh.h);
 				return {
 					visible	: l.visible !== false,	// 未指定は表示（本家もdefault visible）
 					alpha	: l.alpha ?? 1,
@@ -1108,6 +1112,17 @@ export class ScriptMng {
 			if (v === undefined) throw `[tsy] ${k} は [lay ${k}=…] で寸法を明示したレイヤにしか使えません`;
 			return v;
 		});
+		// 反転中のレイヤを絶対指定で動かす時は、ずらしも一緒に0へ動かす（本家は座標が目標値になるので、
+		//	ずらしの分も含めて滑らかに動く）。path=の相対指定の区間は開始時の座標が基準なので、開始時のずらし
+		for (const [k, flip] of <const>[['left', 'flip_x'], ['top', 'flip_y']]) {
+			const now = cur[flip];
+			const aHTo = [act.hTo, ...act.aPath ?? []];
+			if (! now || ! aHTo.some(h=> h[k] && ! h[k].rel)) continue;
+
+			from[flip] = now;
+			aPrp.push(flip);
+			aHTo.forEach((h, i)=> {if (h[k]) aTo[i]![flip] = h[k].rel ? now : 0});
+		}
 		// fromをそのまま（スプレッドで）ストアへ渡さず、動かす属性名（aPrp）だけ拾って新しい
 		//	オブジェクトにする。GSAP時代はこれを省くと対象オブジェクトへ自分用のキャッシュ
 		//	（_gsap。中からtargetを指し返す）が生え、レイヤが循環参照になってstructuredClone
@@ -1129,12 +1144,12 @@ export class ScriptMng {
 		this.#runTsy(act, from, aTo, ()=> {
 			const sty: T_LAY_STY_ARG = {};
 			for (const k of aPrp) Object.assign(sty, {[k]: from[k]});
-			this.$fncs.chgLay({nm: act.nm, page: act.page, sty, ...reposition ? {reposition} : {}});
+			this.$fncs.chgLay({nm: act.nm, page: act.page, sty, byTsy: true, ...reposition ? {reposition} : {}});
 		}, act.backlay ? ()=> {
 			// [tsy backlay=true]：終了時の最終値を反対側のページにも反映する（本家 CmnTween.ts backlay）
 			const sty: T_LAY_STY_ARG = {};
 			for (const k of aPrp) Object.assign(sty, {[k]: from[k]});
-			this.$fncs.chgLay({nm: act.nm, page: act.page === 'fore' ? 'back' : 'fore', sty, ...reposition ? {reposition} : {}});
+			this.$fncs.chgLay({nm: act.nm, page: act.page === 'fore' ? 'back' : 'fore', sty, byTsy: true, ...reposition ? {reposition} : {}});
 		} : undefined);
 	}
 
@@ -2349,7 +2364,7 @@ export class ScriptMng {
 			break;
 		}
 		case 'chgLay':
-			this.$fncs.chgLay({nm: act.nm, page: act.page, sty: act.sty, ...act.reposition ? {reposition: act.reposition} : {}});
+			this.$fncs.chgLay({nm: act.nm, page: act.page, sty: act.sty, ...act.reposition ? {reposition: act.reposition} : {}, ...act.stay ? {stay: true} : {}});
 			break;
 		case 'defChStyle':
 			this.$fncs.defChStyle({kind: act.kind, nm: act.nm, sty: act.sty});

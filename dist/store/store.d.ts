@@ -165,6 +165,8 @@ export type T_CHGLAY = {
     page: T_PAGE;
     sty: T_LAY_STY_ARG;
     reposition?: 'x' | 'y' | 'xy';
+    byTsy?: boolean;
+    stay?: boolean;
 };
 export type T_AUTOWC = {
     enabled: boolean;

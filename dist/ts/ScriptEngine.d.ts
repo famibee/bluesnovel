@@ -19,6 +19,8 @@ export type T_FACE = {
 export type T_PAGE = 'fore' | 'back';
 export type T_PAGE_BOTH = T_PAGE | 'both';
 export type T_LAY_STY_ARG = {
+    flip_x?: number;
+    flip_y?: number;
     visible?: boolean;
     alpha?: number;
     left?: number;
@@ -162,6 +164,7 @@ export type T_ENGINE_ACTION = {
     page: T_PAGE;
     sty: T_LAY_STY_ARG;
     reposition?: 'x' | 'y' | 'xy';
+    stay?: true;
 } | {
     t: 'defChStyle';
     kind: 'in' | 'out';

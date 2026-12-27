@@ -242,6 +242,8 @@ export type T_CHGLAY = {
 	//	どちらかは呼ぶ側（[lay] は ScriptEngine、[tsy] は ScriptMng）しか判断できないので
 	//	明示してもらう。store はキーの有無から推測しない（[fg2]→[fg2_squat] の再発防止）
 	reposition?: 'x' | 'y' | 'xy';
+	byTsy?: boolean;	// [tsy]の途中の値
+	stay?: boolean;		// [lay pos=stay]
 }
 // [autowc]：文字ごとのウェイト表（ミリ秒）。enabled=falseなら表を使わずchWaitへ落ちる
 export type T_AUTOWC = {enabled: boolean; h: {[ch: string]: number}};
@@ -271,7 +273,12 @@ export type T_CLEARTXTLAY = {
 	clearFilter	: boolean;	// [er clear_filter=true]。本家の既定はfalse
 }
 // [er]が既定へ戻す属性（本家 Layer.ts:420）。**visibleと位置は含まない**
-const A_ER_RESET_KEY = ['alpha', 'blendmode', 'pivot_x', 'pivot_y', 'rotation', 'scale_x', 'scale_y'] as const;
+// 本家は座標へ「拡縮込みの範囲×|scale|」（＝scale²×実寸）を足し引きする。寄せの指定ではその分が打ち消し合う
+const flipOf = (scale = 1, center: boolean, far: boolean)=> scale < 0
+	? center ? (scale * scale + 1) / 2 : far ? 1 : scale * scale
+	: 0;
+
+const A_ER_RESET_KEY = ['alpha', 'blendmode', 'pivot_x', 'pivot_y', 'rotation', 'scale_x', 'scale_y', 'flip_x', 'flip_y'] as const;
 // [add_filter]/[clear_filter]/[enable_filter]と[lay filter=…]。
 //	3タグを1つのアクションにまとめてあるのは、対象レイヤの選び方（aLayNm=nullは全レイヤ）と
 //	ページの扱い（both可）が全く同じで、違うのは配列をどういじるかだけのため
@@ -554,7 +561,7 @@ export const useStore = create<T_STATE>()((set, get)=> ({	// わざとカーリ�
 		return putPage(s, idx, aLay);
 	}),
 	// [lay]のレイヤ共通属性。書かれた属性だけを上書きする（本家 Layer.lay() も `'x' in hArg` で判定）
-	chgLay	: ({nm, page, sty, reposition}: T_CHGLAY)=> set(s=> {
+	chgLay	: ({nm, page, sty, reposition, byTsy, stay}: T_CHGLAY)=> set(s=> {
 		const {idx, aLay} = pickPage(s, page);
 		const e = aLay.find(e=> e.nm === nm);
 		if (! e) throw `存在しないレイヤ ${nm} です`;
@@ -594,6 +601,26 @@ export const useStore = create<T_STATE>()((set, get)=> ({	// わざとカーリ�
 			? {...sty, style: sty.style ? mergeCssText(e.style, sty.style) : ''}
 			: sty;
 		Object.assign(e, sty2);
+
+		// 反転のずらし。[lay]で位置か拡縮を指定したら決め直す（本家 Layer.setXY()）。画像レイヤだけ：
+		//	本家の文字レイヤは本文がDOMで範囲に入らず、[button]は setXY() を通らないので、ずれない。
+		//	[tsy]は保つ。絶対指定の軸は本家が座標をそのまま書くので外す（途中の値はstyで来る）
+		if (byTsy) {
+			if ((reposition === 'x' || reposition === 'xy') && sty.flip_x === undefined) delete e.flip_x;
+			if ((reposition === 'y' || reposition === 'xy') && sty.flip_y === undefined) delete e.flip_y;
+		}
+		else if (e.cls === 'grp' && ! stay) {	// pos=stayは座標を変えない（本家 setXYByPos()）
+			if (sty.scale_x !== undefined || sty.left !== undefined || sty.s_right !== undefined) {
+				const f = flipOf(e.scale_x, e.align_x === 'center', e.align_x === 'right' || e.s_right !== undefined);
+				if (f) e.flip_x = f;
+				else delete e.flip_x;
+			}
+			if (sty.scale_y !== undefined || sty.top !== undefined || sty.s_bottom !== undefined) {
+				const f = flipOf(e.scale_y, e.align_y === 'middle', e.align_y === 'bottom' || e.s_bottom !== undefined);
+				if (f) e.flip_y = f;
+				else delete e.flip_y;
+			}
+		}
 		return putPage(s, idx, aLay);
 	}),
 	// [tsy]（トゥイーン）の開始値を読むための唯一の読み出し口。setterではないのでgetを使う。

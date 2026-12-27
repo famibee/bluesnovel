@@ -19,6 +19,8 @@ export type T_LAY_STY = {
     rotation?: number;
     scale_x?: number;
     scale_y?: number;
+    flip_x?: number;
+    flip_y?: number;
     pivot_x?: number;
     pivot_y?: number;
     blendmode?: string;
@@ -27,7 +29,7 @@ export type T_LAY_STY = {
 };
 export declare const BTN_DEF_W = 100;
 export declare const BTN_DEF_H = 30;
-export declare const A_LAY_STY_KEY: readonly ['visible', 'alpha', 'left', 'top', 'align_x', 'align_y', 's_right', 's_bottom', 'width', 'height', 'rotation', 'scale_x', 'scale_y', 'pivot_x', 'pivot_y', 'blendmode', 'aFlt', 'aFx'];
+export declare const A_LAY_STY_KEY: readonly ['visible', 'alpha', 'left', 'top', 'align_x', 'align_y', 's_right', 's_bottom', 'width', 'height', 'rotation', 'scale_x', 'scale_y', 'flip_x', 'flip_y', 'pivot_x', 'pivot_y', 'blendmode', 'aFlt', 'aFx'];
 export type T_LAY_IDX = T_LAY_STY & {
     cls: 'grp' | 'txt' | (string & {});
     nm: string;

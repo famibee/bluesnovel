@@ -4547,7 +4547,7 @@ ${i.replaceAll(/(<\/?ruby>)/g, "\n$1\n").replaceAll(/<(br|\/span)>/g, "<$1>\n")}
 		e.defBuiltin("const.sn.lay", () => {
 			let { fore: e, back: t } = this.$fncs.getPages(), n = (e) => {
 				if (!e) return;
-				let t = e.left ?? 0, n = e.top ?? 0, r = T(e) ? (() => {
+				let t = T(e) ? (() => {
 					let t = m(e.src);
 					return {
 						w: t?.w ?? 0,
@@ -4559,16 +4559,16 @@ ${i.replaceAll(/(<\/?ruby>)/g, "\n$1\n").replaceAll(/<(br|\/span)>/g, "<$1>\n")}
 				} : {
 					w: 0,
 					h: 0
-				};
+				}, n = (e = 0, t, n) => e ? e - (t ? .5 : +!!n) : 0, r = (e.left ?? 0) + n(e.flip_x, e.align_x === "center", e.align_x === "right" || e.s_right !== void 0) * (e.width ?? t.w), i = (e.top ?? 0) + n(e.flip_y, e.align_y === "middle", e.align_y === "bottom" || e.s_bottom !== void 0) * (e.height ?? t.h);
 				return {
 					visible: e.visible !== !1,
 					alpha: e.alpha ?? 1,
-					x: t,
-					y: n,
-					left: t,
-					top: n,
-					width: e.width ?? r.w,
-					height: e.height ?? r.h
+					x: r,
+					y: i,
+					left: r,
+					top: i,
+					width: e.width ?? t.w,
+					height: e.height ?? t.h
 				};
 			}, r = {};
 			for (let i of e) r[i.nm] = {
@@ -4949,7 +4949,14 @@ ${i.replaceAll(/(<\/?ruby>)/g, "\n$1\n").replaceAll(/<(br|\/span)>/g, "<$1>\n")}
 			let t = n[e] ?? o[e];
 			if (t === void 0) throw `[tsy] ${e} は [lay ${e}=…] で寸法を明示したレイヤにしか使えません`;
 			return t;
-		}), s = [t.hTo, ...t.aPath ?? []], c = (e) => a.includes(e) && s.some((t) => t[e] && !t[e].rel), l = c("left"), u = c("top"), d = l ? u ? "xy" : "x" : u ? "y" : void 0;
+		});
+		for (let [e, o] of [["left", "flip_x"], ["top", "flip_y"]]) {
+			let s = n[o], c = [t.hTo, ...t.aPath ?? []];
+			s && c.some((t) => t[e] && !t[e].rel) && (r[o] = s, a.push(o), c.forEach((t, n) => {
+				t[e] && (i[n][o] = t[e].rel ? s : 0);
+			}));
+		}
+		let s = [t.hTo, ...t.aPath ?? []], c = (e) => a.includes(e) && s.some((t) => t[e] && !t[e].rel), l = c("left"), u = c("top"), d = l ? u ? "xy" : "x" : u ? "y" : void 0;
 		this.#Ie(t, r, i, () => {
 			let e = {};
 			for (let t of a) Object.assign(e, { [t]: r[t] });
@@ -4957,6 +4964,7 @@ ${i.replaceAll(/(<\/?ruby>)/g, "\n$1\n").replaceAll(/<(br|\/span)>/g, "<$1>\n")}
 				nm: t.nm,
 				page: t.page,
 				sty: e,
+				byTsy: !0,
 				...d ? { reposition: d } : {}
 			});
 		}, t.backlay ? () => {
@@ -4966,6 +4974,7 @@ ${i.replaceAll(/(<\/?ruby>)/g, "\n$1\n").replaceAll(/<(br|\/span)>/g, "<$1>\n")}
 				nm: t.nm,
 				page: t.page === "fore" ? "back" : "fore",
 				sty: e,
+				byTsy: !0,
 				...d ? { reposition: d } : {}
 			});
 		} : void 0);
@@ -5842,7 +5851,8 @@ ${i.replaceAll(/(<\/?ruby>)/g, "\n$1\n").replaceAll(/<(br|\/span)>/g, "<$1>\n")}
 					nm: t.nm,
 					page: t.page,
 					sty: t.sty,
-					...t.reposition ? { reposition: t.reposition } : {}
+					...t.reposition ? { reposition: t.reposition } : {},
+					...t.stay ? { stay: !0 } : {}
 				});
 				break;
 			case "defChStyle":

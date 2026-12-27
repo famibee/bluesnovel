@@ -1976,7 +1976,8 @@ var ut = /* @__PURE__ */ e({ ScriptEngine: () => $ }), $ = class e {
 			nm: a,
 			page: r,
 			sty: c,
-			...f ? { reposition: f } : {}
+			...f ? { reposition: f } : {},
+			...!s && t.pos === "stay" ? { stay: !0 } : {}
 		}), t.filter !== void 0 && n.push({
 			t: "addFilter",
 			aLayNm: [a],

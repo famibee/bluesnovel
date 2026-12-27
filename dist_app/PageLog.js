@@ -478,6 +478,8 @@ var v = [
 	"rotation",
 	"scale_x",
 	"scale_y",
+	"flip_x",
+	"flip_y",
 	"pivot_x",
 	"pivot_y",
 	"blendmode",
@@ -489,13 +491,19 @@ function y(e, t) {
 }
 function b(e) {
 	let t = {};
-	e.s_right === void 0 ? e.left !== void 0 && (t.left = `${String(e.left - (e.pivot_x ?? 0))}px`) : (t.right = `${String(e.s_right)}px`, t.left = "auto"), e.s_bottom === void 0 ? e.top !== void 0 && (t.top = `${String(e.top - (e.pivot_y ?? 0))}px`) : (t.bottom = `${String(e.s_bottom)}px`, t.top = "auto"), (e.align_x !== void 0 || e.align_y !== void 0) && (t.translate = `${e.align_x === "center" ? "-50%" : e.align_x === "right" ? "-100%" : "0"} ${e.align_y === "middle" ? "-50%" : e.align_y === "bottom" ? "-100%" : "0"}`), e.alpha !== void 0 && (t.opacity = e.alpha), e.width !== void 0 && (t.width = `${String(e.width)}px`), e.height !== void 0 && (t.height = `${String(e.height)}px`), y(e, t);
-	let n = e.blendmode ?? (e.aFlt === void 0 ? void 0 : function(e) {
+	e.s_right === void 0 ? e.left !== void 0 && (t.left = `${String(e.left - (e.pivot_x ?? 0))}px`) : (t.right = `${String(e.s_right)}px`, t.left = "auto"), e.s_bottom === void 0 ? e.top !== void 0 && (t.top = `${String(e.top - (e.pivot_y ?? 0))}px`) : (t.bottom = `${String(e.s_bottom)}px`, t.top = "auto");
+	let n = function(e) {
+		if (e.align_x === void 0 && e.align_y === void 0 && !e.flip_x && !e.flip_y) return;
+		let t = (e.align_x === "center" ? -50 : e.align_x === "right" ? -100 : 0) + (e.flip_x ?? 0) * 100, n = (e.align_y === "middle" ? -50 : e.align_y === "bottom" ? -100 : 0) + (e.flip_y ?? 0) * 100, r = (e) => e === 0 ? "0" : `${String(e)}%`;
+		return `${r(t)} ${r(n)}`;
+	}(e);
+	n !== void 0 && (t.translate = n), e.alpha !== void 0 && (t.opacity = e.alpha), e.width !== void 0 && (t.width = `${String(e.width)}px`), e.height !== void 0 && (t.height = `${String(e.height)}px`), y(e, t);
+	let r = e.blendmode ?? (e.aFlt === void 0 ? void 0 : function(e) {
 		let t;
 		for (let n of e) n.enabled && n.blendmode !== void 0 && (t = n.blendmode);
 		return t;
 	}(e.aFlt));
-	if (n !== void 0 && (t.mixBlendMode = n), e.aFlt !== void 0) {
+	if (r !== void 0 && (t.mixBlendMode = r), e.aFlt !== void 0) {
 		let n = e.aFlt.filter((e) => e.enabled).map((e) => e.css).join(" ");
 		n && (t.filter = n);
 	}
