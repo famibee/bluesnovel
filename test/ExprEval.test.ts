@@ -770,3 +770,9 @@ it('bluesnovel_powerIsRightAssoc', ()=> {
 	expect(ev.parse('2**3**2')).toBe(512);	// 2**(3**2)
 	expect(ev.parse('10-3-2')).toBe(5);		// 減算は左結合：(10-3)-2
 });
+
+// 指数関数的バックトラックが戻ると、ここでタイムアウトする
+it('unclosed_string_with_escapes_no_hang', ()=> {
+	const p = new ExprEval(new ValTest, '\\');
+	expect(()=> p.parse('"'+ '\\\''.repeat(1000))).toThrow();
+});

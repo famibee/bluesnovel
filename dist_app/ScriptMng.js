@@ -4426,7 +4426,11 @@ ${i.replaceAll(/(<\/?ruby>)/g, "\n$1\n").replaceAll(/<(br|\/span)>/g, "<$1>\n")}
 	}
 	#N;
 	async #P(e) {
-		return this.#n[e] ??= new gt(e, await this.#Bt(e), this.#I());
+		try {
+			return this.#n[e] ??= new gt(e, await this.#Bt(e), this.#I());
+		} catch (e) {
+			throw this.#Q = !0, e;
+		}
 	}
 	#F;
 	#I() {

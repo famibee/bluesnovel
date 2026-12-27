@@ -1151,28 +1151,13 @@ it('test_let_ml_2022/10/15_1', ()=> {
 `[let_ml name=ml
 	aaa
 `;
-	const {aToken, len} = grm.resolveScript(sScr);
-
-	expect(len).toBe(5);
-	expect(aToken[0]).toBe('let_ml name=ml');// [ が飛ばされるのは正規表現のくせ
-	expect(aToken[1]).toBe(`
-`);
-	expect(aToken[2]).toBe('	');
-	expect(aToken[3]).toBe('aaa');
-	expect(aToken[4]).toBe(`
-`);
+	expect(()=> grm.resolveScript(sScr)).toThrow('タグが閉じていません（1行目）');
 });
 it('test_let_ml_2022/10/15_2_負荷100%', ()=> {
 	const sScr =
 `[let_ml name=aa
 `;
-	const {aToken, len} = grm.resolveScript(sScr);
-
-	expect(len).toBe(2);
-	expect(aToken[0]).toBe('let_ml name=aa');
-		// [ が飛ばされるのは正規表現のくせ
-	expect(aToken[1]).toBe(`
-`);
+	expect(()=> grm.resolveScript(sScr)).toThrow('タグが閉じていません（1行目）');
 });
 
 it('test_let_ml_2023/04/06 [let_ml]の[if]はさまない', ()=> {
@@ -1494,4 +1479,58 @@ it('20221003_test_multilang_token', ()=> {
 	expect(aToken[3]).toBe('[¿Como_esta?]');
 	expect(aToken[4]).toBe('[أهلا]');
 	expect(aToken[5]).toBe('[𣛠𩙻]');
+});
+
+// ---- 閉じていないタグ ----
+it('unclosed_tag_throws', ()=> {
+	expect(()=> grm.resolveScript('あ\n[lay layer=mes style=\'a: "b", c;\n\t[grp bg=white time=0]\n本文[l]\n'))
+	.toThrow('タグが閉じていません（2行目）');
+});
+it('unclosed_tag_long_no_hang', ()=> {
+	// 指数関数的バックトラックが戻ると、ここでタイムアウトする
+	const sScr = '[lay '+ 'a'.repeat(10_000) +'\n'+ '本文;コメント\n'.repeat(100);
+	expect(()=> grm.resolveScript(sScr)).toThrow('タグが閉じていません（1行目）');
+});
+// 引用符の文字が奇数個でも、行内で ] まで書いてあればタグ（以前から読めた形）
+it('tag_odd_quotes_in_line', ()=> {
+	for (const tag of ['[lay text=\'it\'s\']', '[a b=#x c=#y d=#z]', '[lay text=\'it\'s\'\n b=1]']) {
+		expect(grm.resolveScript(tag +'\nあ').aToken).toEqual([tag, '\n', 'あ']);
+	}
+});
+it('tag_closed_in_comment', ()=> {
+	expect(grm.resolveScript('[lay a=1 ; c]\nあ').aToken).toEqual(['[lay a=1 ; c]', '\n', 'あ']);
+});
+it('tag_multiline_comment_with_bracket', ()=> {
+	expect(grm.resolveScript('[lay ; c]\nb=1]').aToken).toEqual(['[lay ; c]\nb=1]']);
+});
+it('unclosed_tag_throws_esc', ()=> {
+	grm.setEscape('\\');
+	expect(()=> grm.resolveScript('[lay a="\\"'+ '\\"'.repeat(1000) +' b\n')).toThrow('タグが閉じていません（1行目）');
+});
+it('tag_escaped_quote_closed_in_comment', ()=> {
+	grm.setEscape('\\');
+	expect(grm.resolveScript('[lay a="\\"x" ;c]').aToken).toEqual(['[lay a="\\"x" ;c]']);
+});
+it('tag_value_ends_with_escape_char', ()=> {
+	grm.setEscape('\\');
+	expect(grm.resolveScript('[lay a=\'\\\']\n\'b\']').aToken.slice(0, 2)).toEqual(['[lay a=\'\\\']', '\n']);
+});
+it('tag_escaped_quote_with_bracket', ()=> {
+	grm.setEscape('\\');
+	expect(grm.resolveScript('[lay a="\\"[x]\\"" b=1]').aToken).toEqual(['[lay a="\\"[x]\\"" b=1]']);
+});
+
+it('tag_value_ends_with_escape_char_then_quote', ()=> {
+	grm.setEscape('\\');
+	expect(grm.resolveScript('[let name=p text=\'a\\\'] it\'s[l]').aToken).toEqual(['[let name=p text=\'a\\\']', ' it\'s', '[l]']);
+});
+it.each(['', '\\'])('tag_bracket_in_quote_with_odd_apostrophe（escape=%s）', ce=> {
+	if (ce) grm.setEscape(ce);
+	for (const s of [
+		'[button text=\'[x]\' label=*a hint=\'it\'s\']',
+		'[log text=\'A[0] it\'s\']',
+		'[lay\n exp=\'a[0]\'\n hint=\'it\'s\']',
+		'[lay a=it\'s]',
+	]) expect(grm.resolveScript(s).aToken).toEqual([s]);
+	expect(grm.resolveScript('[lay a=it\'s] he said \'x\'').aToken).toEqual(['[lay a=it\'s]', ' he said \'x\'']);
 });

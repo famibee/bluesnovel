@@ -540,8 +540,16 @@ export class ScriptMng {
 	#mark?: T_MARK;
 
 	async #getScript(fn: string): Promise<Script> {
-		const scr = this.#hScript[fn] ??= new Script(fn, await this.#fetchScript(fn), this.#getGrm());
-		return scr;
+		try {
+			const scr = this.#hScript[fn] ??= new Script(fn, await this.#fetchScript(fn), this.#getGrm());
+			return scr;
+		}
+		catch (e) {
+			// 読めない・解析できないときは[s]と同じ停止にする。位置は前のスクリプトのままなので、
+			//	止めないとクリックで[jump]の先へ進んでしまう（本家 ScriptIterator #resolveScript()）
+			this.#stopped = true;
+			throw e;
+		}
 	}
 
 	// 字句解析器はプロジェクトで1つだけ作って全スクリプトで共有する。

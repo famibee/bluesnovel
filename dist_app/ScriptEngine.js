@@ -261,7 +261,9 @@ ne = /\[[^\]]+\]/g, re = /^0x[0-9a-fA-F]+/, x = /^(0|[1-9][0-9]*)\.[0-9]+/, ie =
 	#t;
 	#n = /^(?:(?:tmp|sys|game|save|mp):)?[^\s!-/:-@[-^`{-~]+(?:\.[^\s!-/:-@[-^`{-~]+|\[[^\]]+\])*/;
 	constructor(e, t = "\\") {
-		this.val = e, this.#e = t, this.#t = RegExp(`^(?:"(?:\\${t}["'#\\n]|[^"])*"|'(?:\\${t}["'#\\n]|[^'])*'|\\#(?:\\${t}["'#\\n]|[^#])*\\#)`);
+		this.val = e, this.#e = t;
+		let n = (e) => `${e}(?:\\${t}["'#\\n]|(?!\\${t}${"[\"'#\\n]".replace(e, "")})[^${e}])*${e}`;
+		this.#t = RegExp(`^(?:${n("\"")}|${n("'")}|${n("#")})`);
 	}
 	#r(e) {
 		let t = [], n = 0;
@@ -575,12 +577,12 @@ var w = class {
 	}
 }, 
 // src/sn/Grammar.ts
-T = /(?<name>[^\s;\]]+)/, E = /\r\n?/g, D = /^([^\]]+?])(.*)$/s, O = /^\[let_ml\s/, le = /^\[endlet_ml\s*]/, ue = /\n/g;
-function de(e) {
-	return (e.match(ue) ?? []).length;
+le = /(?<name>[^\s;\]]+)/, ue = /\r\n?/g, T = /^([^\]]+?])(.*)$/s, E = /^\[let_ml\s/, D = /^\[endlet_ml\s*]/, de = /\n/g;
+function O(e) {
+	return (e.match(de) ?? []).length;
 }
 function k(e) {
-	let t = T.exec(e.slice(1, -1))?.groups;
+	let t = le.exec(e.slice(1, -1))?.groups;
 	if (!t) throw `タグ記述【${e}】異常です(タグ解析)`;
 	let n = t.name;
 	return [n, e.slice(1 + n.length, -1)];
@@ -597,7 +599,8 @@ var A = class {
 	}
 	setEscape(e) {
 		if (this.#u && e in this.#u) throw "[エスケープ文字] char【" + e + "】が登録済みの括弧マクロまたは一文字マクロです";
-		this.#e = RegExp((e ? `\\${e}\\S|` : "") + `\\n+|\\t+|\\[let_ml\\s+[^\\]]+\\].+?(?=\\[endlet_ml[\\]\\s])|\\[(?:[^"'#;\\]]+|(["'#]).*?\\1|;[^\\n]*)*?]|;[^\\n]*|&[^&\\n]+&|&&?(?:[^"'#;\\n&]+|(["'#]).*?\\2)+|^\\*[^\\s\\[&;\\\\]+|[^\\n\\t\\[;${e ? `\\${e}` : ""}]+`, "gs"), this.#n = RegExp(`[\\w\\s;[\\]*=&｜《》${e ? `\\${e}` : ""}]`), this.#d = RegExp(`[\\n\\t;\\[*&${e ? `\\${e}` : ""}]`), this.#t = e;
+		let t = (e, t = "") => `(?:[^"'#;\\]]+(?![^"'#;\\]])|(["'#])(?:${t ? `\\${t}.|(?!\\${String(e)})[^\\${t}\\n]` : `(?!\\${String(e)}).`})*\\${String(e)}` + (t ? `(?=[\\s\\];\\${t}]|$)` : "") + "|;[^\\n]*\\n)*", n = [...e ? [e] : [], ""], r = [...n.map((e, n) => "\\[" + t(n + 1, e) + "]"), ...n.map((e, r) => "\\[" + t(n.length + r + 1, e) + ";[^\\n]*]")].join("|"), i = [...["\\]\\n", "\\[\\]"].map((e) => `\\[(?:'[^'\\n]*'|"[^"\\n]*"|[^${e}"'])*(?:'(?![^'\\n]*')[^${e}]*|"(?![^"\\n]*")[^${e}]*)?]`), "\\[(?:[^\\]\\n]*|[^\\[\\]]*)]"].join("|");
+		this.#e = RegExp((e ? `\\${e}\\S|` : "") + "\\n+|\\t+|\\[let_ml\\s+[^\\]]+\\].+?(?=\\[endlet_ml[\\]\\s])|" + r + "|" + i + "|\\[|;[^\\n]*|&[^&\\n]+&|&&?(?:[^\"'#;\\n&]+|([\"'#]).*?\\" + String(n.length * 2 + 1) + `)+|^\\*[^\\s\\[&;\\\\]+|[^\\n\\t\\[;${e ? `\\${e}` : ""}]+`, "gs"), this.#n = RegExp(`[\\w\\s;[\\]*=&｜《》${e ? `\\${e}` : ""}]`), this.#d = RegExp(`[\\n\\t;\\[*&${e ? `\\${e}` : ""}]`), this.#t = e;
 	}
 	bracket2macro(e, t, n, r) {
 		let { name: i, text: a } = e;
@@ -632,18 +635,22 @@ var A = class {
 		this.#i += `${e}|`, this.#a += t, this.#r = RegExp(`(${this.#i}[^${this.#a}]+)`, "g");
 	}
 	resolveScript(e) {
-		let t = e.replaceAll(E, "\n").match(this.#e)?.flatMap((e) => {
+		let t = e.replaceAll(ue, "\n").match(this.#e)?.flatMap((e, t, n) => {
+			if (e === "[") {
+				let e = 1 + O(n.slice(0, t).join("")), [r] = n.slice(t, t + 20).join("").split("\n");
+				throw `タグが閉じていません（${String(e)}行目）【${r.slice(0, 80)}】引用符の対応も確認してください`;
+			}
 			if (!this.testTagLetml(e)) return e;
-			let t = D.exec(e);
-			if (!t) return e;
-			let [, n, r] = t;
-			return [n, r];
+			let r = T.exec(e);
+			if (!r) return e;
+			let [, i, a] = r;
+			return [i, a];
 		}) ?? [], n = {
 			aToken: t,
 			len: t.length,
 			aLNum: []
 		}, r = 1;
-		for (let e = 0; e < t.length; ++e) n.aLNum[e] = r, r += de(t[e]);
+		for (let e = 0; e < t.length; ++e) n.aLNum[e] = r, r += O(t[e]);
 		return this.#f(n), this.#c(n), n;
 	}
 	#o = /^\[(call|loadplugin)\s/;
@@ -671,10 +678,10 @@ var A = class {
 	}
 	#l = new w();
 	testTagLetml(e) {
-		return O.test(e);
+		return E.test(e);
 	}
 	testTagEndLetml(e) {
-		return le.test(e);
+		return D.test(e);
 	}
 	#u = void 0;
 	#d;

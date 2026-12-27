@@ -220,7 +220,7 @@ var ee = { save: "game" }, te = class e {
 	}
 }, 
 // src/ts/ExprEval.ts
-ne = /\[[^\]]+\]/g, re = /^0x[0-9a-fA-F]+/, x = /^(0|[1-9][0-9]*)\.[0-9]+/, ie = /^(0|[1-9][0-9]*)/, S = /^(true|false)/, ae = /^[A-Za-z_][A-Za-z0-9_]*/, C = (e) => Object.prototype.toString.call(e) === "[object String]", oe = {
+ne = /\[[^\]]+\]/g, re = /^0x[0-9a-fA-F]+/, ie = /^(0|[1-9][0-9]*)\.[0-9]+/, ae = /^(0|[1-9][0-9]*)/, x = /^(true|false)/, S = /^[A-Za-z_][A-Za-z0-9_]*/, C = (e) => Object.prototype.toString.call(e) === "[object String]", oe = {
 	"**": {
 		bp: 13,
 		right: !0
@@ -261,7 +261,9 @@ ne = /\[[^\]]+\]/g, re = /^0x[0-9a-fA-F]+/, x = /^(0|[1-9][0-9]*)\.[0-9]+/, ie =
 	#t;
 	#n = /^(?:(?:tmp|sys|game|save|mp):)?[^\s!-/:-@[-^`{-~]+(?:\.[^\s!-/:-@[-^`{-~]+|\[[^\]]+\])*/;
 	constructor(e, t = "\\") {
-		this.val = e, this.#e = t, this.#t = RegExp(`^(?:"(?:\\${t}["'#\\n]|[^"])*"|'(?:\\${t}["'#\\n]|[^'])*'|\\#(?:\\${t}["'#\\n]|[^#])*\\#)`);
+		this.val = e, this.#e = t;
+		let n = (e) => `${e}(?:\\${t}["'#\\n]|(?!\\${t}${"[\"'#\\n]".replace(e, "")})[^${e}])*${e}`;
+		this.#t = RegExp(`^(?:${n("\"")}|${n("'")}|${n("#")})`);
 	}
 	#r(e) {
 		let t = [], n = 0;
@@ -272,14 +274,14 @@ ne = /\[[^\]]+\]/g, re = /^0x[0-9a-fA-F]+/, x = /^(0|[1-9][0-9]*)\.[0-9]+/, ie =
 				continue;
 			}
 			let i = e.slice(n), a;
-			if ((a = re.exec(i)) || (a = x.exec(i))) {
+			if ((a = re.exec(i)) || (a = ie.exec(i))) {
 				t.push({
 					t: "NUM",
 					v: ["!num!", Number(a[0])]
 				}), n += a[0].length;
 				continue;
 			}
-			if ((a = ie.exec(i)) !== null) {
+			if ((a = ae.exec(i)) !== null) {
 				t.push({
 					t: "NUM",
 					v: ["!num!", o(a[0])]
@@ -293,7 +295,7 @@ ne = /\[[^\]]+\]/g, re = /^0x[0-9a-fA-F]+/, x = /^(0|[1-9][0-9]*)\.[0-9]+/, ie =
 				}), n += 4;
 				continue;
 			}
-			if ((a = S.exec(i)) !== null) {
+			if ((a = x.exec(i)) !== null) {
 				t.push({
 					t: "BOOL",
 					v: ["!bool!", a[0] === "true"]
@@ -334,7 +336,7 @@ ne = /\[[^\]]+\]/g, re = /^0x[0-9a-fA-F]+/, x = /^(0|[1-9][0-9]*)\.[0-9]+/, ie =
 				t.push({ t: l }), ++n;
 				continue;
 			}
-			let u = ae.exec(i);
+			let u = S.exec(i);
 			if (u && i.charAt(u[0].length) === "(") t.push({
 				t: "FUNC",
 				v: u[0]
@@ -575,9 +577,9 @@ var T = class {
 	}
 }, 
 // src/sn/Grammar.ts
-E = /(?<name>[^\s;\]]+)/, ce = /\r\n?/g, le = /^([^\]]+?])(.*)$/s, ue = /^\[let_ml\s/, D = /^\[endlet_ml\s*]/, O = /\n/g;
-function de(e) {
-	return (e.match(O) ?? []).length;
+E = /(?<name>[^\s;\]]+)/, ce = /\r\n?/g, le = /^([^\]]+?])(.*)$/s, ue = /^\[let_ml\s/, D = /^\[endlet_ml\s*]/, de = /\n/g;
+function O(e) {
+	return (e.match(de) ?? []).length;
 }
 function k(e) {
 	let t = E.exec(e.slice(1, -1))?.groups;
@@ -597,7 +599,8 @@ var A = class {
 	}
 	setEscape(e) {
 		if (this.#u && e in this.#u) throw "[エスケープ文字] char【" + e + "】が登録済みの括弧マクロまたは一文字マクロです";
-		this.#e = RegExp((e ? `\\${e}\\S|` : "") + `\\n+|\\t+|\\[let_ml\\s+[^\\]]+\\].+?(?=\\[endlet_ml[\\]\\s])|\\[(?:[^"'#;\\]]+|(["'#]).*?\\1|;[^\\n]*)*?]|;[^\\n]*|&[^&\\n]+&|&&?(?:[^"'#;\\n&]+|(["'#]).*?\\2)+|^\\*[^\\s\\[&;\\\\]+|[^\\n\\t\\[;${e ? `\\${e}` : ""}]+`, "gs"), this.#n = RegExp(`[\\w\\s;[\\]*=&｜《》${e ? `\\${e}` : ""}]`), this.#d = RegExp(`[\\n\\t;\\[*&${e ? `\\${e}` : ""}]`), this.#t = e;
+		let t = (e, t = "") => `(?:[^"'#;\\]]+(?![^"'#;\\]])|(["'#])(?:${t ? `\\${t}.|(?!\\${String(e)})[^\\${t}\\n]` : `(?!\\${String(e)}).`})*\\${String(e)}` + (t ? `(?=[\\s\\];\\${t}]|$)` : "") + "|;[^\\n]*\\n)*", n = [...e ? [e] : [], ""], r = [...n.map((e, n) => "\\[" + t(n + 1, e) + "]"), ...n.map((e, r) => "\\[" + t(n.length + r + 1, e) + ";[^\\n]*]")].join("|"), i = [...["\\]\\n", "\\[\\]"].map((e) => `\\[(?:'[^'\\n]*'|"[^"\\n]*"|[^${e}"'])*(?:'(?![^'\\n]*')[^${e}]*|"(?![^"\\n]*")[^${e}]*)?]`), "\\[(?:[^\\]\\n]*|[^\\[\\]]*)]"].join("|");
+		this.#e = RegExp((e ? `\\${e}\\S|` : "") + "\\n+|\\t+|\\[let_ml\\s+[^\\]]+\\].+?(?=\\[endlet_ml[\\]\\s])|" + r + "|" + i + "|\\[|;[^\\n]*|&[^&\\n]+&|&&?(?:[^\"'#;\\n&]+|([\"'#]).*?\\" + String(n.length * 2 + 1) + `)+|^\\*[^\\s\\[&;\\\\]+|[^\\n\\t\\[;${e ? `\\${e}` : ""}]+`, "gs"), this.#n = RegExp(`[\\w\\s;[\\]*=&｜《》${e ? `\\${e}` : ""}]`), this.#d = RegExp(`[\\n\\t;\\[*&${e ? `\\${e}` : ""}]`), this.#t = e;
 	}
 	bracket2macro(e, t, n, r) {
 		let { name: i, text: a } = e;
@@ -632,18 +635,22 @@ var A = class {
 		this.#i += `${e}|`, this.#a += t, this.#r = RegExp(`(${this.#i}[^${this.#a}]+)`, "g");
 	}
 	resolveScript(e) {
-		let t = e.replaceAll(ce, "\n").match(this.#e)?.flatMap((e) => {
+		let t = e.replaceAll(ce, "\n").match(this.#e)?.flatMap((e, t, n) => {
+			if (e === "[") {
+				let e = 1 + O(n.slice(0, t).join("")), [r] = n.slice(t, t + 20).join("").split("\n");
+				throw `タグが閉じていません（${String(e)}行目）【${r.slice(0, 80)}】引用符の対応も確認してください`;
+			}
 			if (!this.testTagLetml(e)) return e;
-			let t = le.exec(e);
-			if (!t) return e;
-			let [, n, r] = t;
-			return [n, r];
+			let r = le.exec(e);
+			if (!r) return e;
+			let [, i, a] = r;
+			return [i, a];
 		}) ?? [], n = {
 			aToken: t,
 			len: t.length,
 			aLNum: []
 		}, r = 1;
-		for (let e = 0; e < t.length; ++e) n.aLNum[e] = r, r += de(t[e]);
+		for (let e = 0; e < t.length; ++e) n.aLNum[e] = r, r += O(t[e]);
 		return this.#f(n), this.#c(n), n;
 	}
 	#o = /^\[(call|loadplugin)\s/;
