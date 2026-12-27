@@ -295,17 +295,23 @@ var { appendFile: W, copy: G, ensureFile: K, existsSync: q, outputFile: J, remov
 			return Promise.race([e, new Promise((e, r) => {
 				n = setTimeout(() => r(/* @__PURE__ */ Error(`${t}が時間内に返りません`)), 3e3);
 			})]).finally(() => clearTimeout(n));
-		}, c = async (e) => {
-			let n = t.webContents;
-			if (n.debugger.isAttached()) return console.error("capturePage: すでにデバッガが使われているので capturePage() で撮ります"), s(n.capturePage(e), "capturePage()");
+		}, c = async (e, n) => {
+			let r = n === "image/jpeg" ? {
+				format: "jpeg",
+				quality: 100
+			} : {
+				format: "png",
+				optimizeForSpeed: !0
+			}, i = t.webContents;
+			if (i.debugger.isAttached()) return console.error("capturePage: すでにデバッガが使われているので capturePage() で撮ります"), s(i.capturePage(e), "capturePage()");
 			try {
-				n.debugger.attach("1.3");
+				i.debugger.attach("1.3");
 			} catch (t) {
-				return console.error(`capturePage: デバッガを使えないので capturePage() で撮ります ${String(t)}`), s(n.capturePage(e), "capturePage()");
+				return console.error(`capturePage: デバッガを使えないので capturePage() で撮ります ${String(t)}`), s(i.capturePage(e), "capturePage()");
 			}
 			try {
-				let { data: t } = await s(n.debugger.sendCommand("Page.captureScreenshot", {
-					format: "png",
+				let { data: t } = await s(i.debugger.sendCommand("Page.captureScreenshot", {
+					...r,
 					fromSurface: !0,
 					clip: {
 						x: e.x,
@@ -317,18 +323,18 @@ var { appendFile: W, copy: G, ensureFile: K, existsSync: q, outputFile: J, remov
 				}), "Page.captureScreenshot");
 				return f.createFromBuffer(Buffer.from(t, "base64"));
 			} catch (t) {
-				return console.error(`capturePage: Page.captureScreenshot に失敗したので capturePage() で撮ります ${String(t)}`), await s(n.capturePage(e), "capturePage()");
+				return console.error(`capturePage: Page.captureScreenshot に失敗したので capturePage() で撮ります ${String(t)}`), await s(i.capturePage(e), "capturePage()");
 			} finally {
 				try {
-					n.debugger.detach();
+					i.debugger.detach();
 				} catch {}
 			}
-		}, d = Promise.resolve(), p = (e) => {
-			let t = d.then(() => c(e), () => c(e));
-			return d = t.catch(() => {}), t;
+		}, d = Promise.resolve(), p = (e, t) => {
+			let n = d.then(() => c(e, t), () => c(e, t));
+			return d = n.catch(() => {}), n;
 		};
 		o.handle("capturePage", async (e, t, n, r, i) => {
-			let a = await p(t);
+			let a = await p(t, i);
 			if (a.isEmpty()) throw Error("撮影した画像が空です");
 			let o = a.resize({
 				width: n,

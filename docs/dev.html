@@ -470,7 +470,7 @@ h3.tag:hover .hash,h3.tag:focus-within .hash{opacity:.7;}
 	（初期値="s"）
 </td></tr>
 <tr><td>sys:sn.sound.BGM.vol_mul_talking</td><td>1.0</td><td>0.0〜1.0</td><td>
-	ボイス（VOICEバッファの音声）再生中のBGM音量への乗数（本家 SndBuf.ts:143-157）。<b>bluesnovel</b>：[<a href="tag.html#playse" target="_blank" rel="noopener">playse buf=VOICE</a>]の開始時にこの乗数を読み、今鳴っているBGMの実効音量へ直接反映する（<code>save:</code>は触れない一時的な上書き）。VOICE停止時（自然終了・[stopse]・[stop_allse]のどれでも）にBGM音量を素の実効音量へ戻す（本家 SndBuf.ts:505-512 StStop相当）。<br/>
+	ボイス（VOICEバッファの音声）再生中のBGM音量への乗数（本家 SndBuf.ts:143-157）。<b>bluesnovel</b>：VOICEバッファに音がある間、BGMにこの乗数を掛ける（目標音量やフェードとは別のGainNodeなので、フェードの最中でもすぐ掛かる。<code>save:</code>は触れない）。<br/>
 	1.0より小さい数字にすると、ボイス再生中のBGM音量を絞ることができる。ボイス再生終了次第、BGMの音量は元に戻る。<br/>
 	1.0にすると、この機能をOFFにできる。（後方互換）
 </td></tr>
