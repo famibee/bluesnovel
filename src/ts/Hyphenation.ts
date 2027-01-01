@@ -1,7 +1,7 @@
 // 添字や直前の条件で値があると分かる所に `!` を使う（本家と同じく許す）
 /* eslint-disable @typescript-eslint/no-non-null-assertion */
 /* ***** BEGIN LICENSE BLOCK *****
-	Copyright (c) 2026-2026 Famibee (famibee.blog38.fc2.com)
+	Copyright (c) 2026-2027 Famibee (famibee.blog38.fc2.com)
 
 	This software is released under the MIT License.
 	http://opensource.org/licenses/mit-license.php
