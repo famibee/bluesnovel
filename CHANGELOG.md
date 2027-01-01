@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.20.2](https://github.com/famibee/bluesnovel/compare/v0.20.1...v0.20.2) (2027-01-01)
+
+
+### Bug Fixes
+
+* **Grammar:** 閉じていないタグなどで固まる不具合を修正 ([6edf101](https://github.com/famibee/bluesnovel/commit/6edf1018b8715694019b2d125df621925733fdd7))
+* **lay:** 負の拡縮の画像の位置を本家に合わせる ([a38a076](https://github.com/famibee/bluesnovel/commit/a38a076e352959f33ebbf40e3ea53ed93a038d13))
+* **ScriptEngine:** [reload_script]で編集や言語の切り替えが反映されないのを修正 ([b550095](https://github.com/famibee/bluesnovel/commit/b5500956f2b027e1f4cbfa12cb7592ad525bde58))
+* **ScriptEngine:** 誤りがあれば停止し、停止・しおり・予約まわりの不具合を直す ([0a8a16b](https://github.com/famibee/bluesnovel/commit/0a8a16b3bd7b7388791aeacc5e922c2ac1bfb73d))
+* **snd:** BGMの絞りと、フェードアウトまわりの不具合を直す ([4420ba5](https://github.com/famibee/bluesnovel/commit/4420ba53ed500e757d29a1b79acdad5f63d8fbd7))
+
+
+### Performance Improvements
+
+* **snapshot:** アプリ版の[snapshot]撮影を速くする ([dc8136f](https://github.com/famibee/bluesnovel/commit/dc8136fb72074f9342952909a358a5c424970c7f))
+
 ## [0.20.1](https://github.com/famibee/bluesnovel/compare/v0.20.0...v0.20.1) (2026-12-09)
 
 
