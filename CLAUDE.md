@@ -125,7 +125,7 @@ electron メインで `app.commandLine.appendSwitch('mute-audio')`（自動メ�
 
 - 共通部分の不具合を直すときは、他の2つに同じ不具合が無いか確かめる。直す場合は同じ内容にそろえる。
 - 他のプロジェクトを別のセッションが作業中なら、直接書き換えず `SendMessage` で協調する。
-- 意図した違い: 拡張機能の `Grammar.resolveScript()` は例外を投げず、呼び出し側で診断を出す（解析全体を止めないため）。
+- 意図した違い: 拡張機能の `Grammar.resolveScript()` は例外を投げず、呼び出し側で診断を出す（解析全体を止めないため）。`ConfigBase.searchPath()` のエラー文は英語キーで、`setTr()` で差し替えて訳す（拡張機能だけ）。
 
 ## mac↔Windows の2環境（Syncthing）
 

@@ -45,7 +45,7 @@ pngアニメ（スプライト方式）の方が実装コストと制御性の�
 ## 4. bluesnovel既存実装の確認結果
 
 `sn_gallery` の `ext_fg2`（`gallery/?cur=ext_fg2`）で使われている `fg_squat`/`fg_shake`/
-`fg_sidestep` は、`ext_fg.sn`（[sn_gallery/public/prj/ext_fg2/mat/ext_fg.sn:107-176](../sn_gallery/public/prj/ext_fg2/mat/ext_fg.sn#L107-L176)）で
+`fg_sidestep` は、`ext_fg.sn`（[sn_gallery/public/prj/ext_fg2/mat/ext_fg.sn:107-176](../../../sn_gallery/public/prj/ext_fg2/mat/ext_fg.sn#L107-L176)）で
 **`[tsy]`の`path=`属性による複数キーフレーム列**として実装済みだった。
 
 ```
@@ -64,7 +64,7 @@ pngアニメ（スプライト方式）の方が実装コストと制御性の�
 - イージング自体を区間ごとに変えたい（例：沈み込みはCubic.In、跳ね返りはBack.Out）場合にだけ
   `Tw.ts`/`motion`側の拡張が要る。
 - パーツを実際に変形させたい（パペットワープ相当）要求が明確に出た場合のみ、Spine/Live2D/Rive
-  導入を検討する。`[add_lay]`のプラグインレイヤー機構（[sn_gallery/src/plugin/3d_layer](../sn_gallery/src/plugin/3d_layer)と同系統）に載せる形になる想定。
+  導入を検討する。`[add_lay]`のプラグインレイヤー機構（[sn_gallery/src/plugin/3d_layer](../../../sn_gallery/src/plugin/3d_layer)と同系統）に載せる形になる想定。
 
 ## 6. WebGL 系 React ライブラリの評価（2026-08-28）
 
