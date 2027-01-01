@@ -49,7 +49,7 @@
 
 ---
 ## 拡張機能 / Extension
- - [SKYNovel - Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=famibee.skynovel)
+ - [BlueSNovel / SKYNovel（GitHub Releases の vsix）](https://github.com/famibee/bluesnovel-vsce/releases)
 
 ---
 ## License ... [MIT](LICENSE)
